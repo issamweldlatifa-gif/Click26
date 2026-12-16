@@ -1,0 +1,131 @@
+{
+  "version": "4.2.0",
+  "name": "ZAYROVI A — Official Identity",
+  "accentShare": {
+    "scope": "app",
+    "total": 0.03,
+    "violet": 0.02,
+    "violetLight": 0.01
+  },
+  "accentAreaLimit": 0.1,
+  "accentAreaExclusions": [
+    "product-images"
+  ],
+  "colors": {
+    "canvas": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "ink": "#0A0A0A",
+    "action": "#571EF6",
+    "actionHover": "#491ACC",
+    "onAction": "#FFFFFF",
+    "muted": "#666666",
+    "info": "#666666",
+    "infoSoft": "#FFFFFF",
+    "line": "#E5E5E5",
+    "lineControl": "#888888",
+    "accent": "#571EF6",
+    "accentText": "#571EF6",
+    "onAccent": "#FFFFFF",
+    "accentSoft": "#C5B2F4",
+    "onAccentSoft": "#0A0A0A",
+    "success": "#236044",
+    "danger": "#A52D2D",
+    "focus": "#571EF6",
+    "secondary": "#333333",
+    "shimmer": "#F2F2F2"
+  },
+  "darkColors": {
+    "canvas": "#0A0A0A",
+    "surface": "#171717",
+    "ink": "#FFFFFF",
+    "action": "#571EF6",
+    "actionHover": "#491ACC",
+    "onAction": "#FFFFFF",
+    "muted": "#BDBDBD",
+    "info": "#BDBDBD",
+    "infoSoft": "#171717",
+    "line": "#525252",
+    "lineControl": "#6E6E6E",
+    "accent": "#571EF6",
+    "accentText": "#926DF9",
+    "onAccent": "#FFFFFF",
+    "accentSoft": "#C5B2F4",
+    "onAccentSoft": "#0A0A0A",
+    "success": "#90D6AF",
+    "danger": "#FFABAB",
+    "focus": "#926DF9",
+    "secondary": "#E5E5E5",
+    "shimmer": "#171717"
+  },
+  "fonts": [
+    {
+      "family": "Zalando Sans",
+      "file": "/fonts/editorial/zalando-sans.woff2",
+      "weight": "200 900",
+      "stretch": "75% 125%",
+      "style": "normal",
+      "role": "latin-ui-and-numbers",
+      "license": "/fonts/editorial/zalando-sans-OFL.txt",
+      "sha256": "ba6fc11db691debbd271564b194e37d96fab6d3d58c96574c58ce15696196a8f"
+    },
+    {
+      "family": "Noto Sans Arabic",
+      "file": "/fonts/editorial/noto-sans-arabic.woff2",
+      "weight": "100 900",
+      "style": "normal",
+      "role": "arabic-ui",
+      "license": "/fonts/editorial/noto-sans-arabic-OFL.txt",
+      "sha256": "a83d688c5a2bf59b3e912958833780faecf957e4820c547233ff86dc86198e06"
+    }
+  ],
+  "geometry": {
+    "ctaRadius": 999,
+    "controlRadius": 12,
+    "cardRadius": 16,
+    "sheetRadius": 32,
+    "mediaRadius": 0,
+    "minTarget": 44,
+    "controlHeight": 48,
+    "contentMax": 1280,
+    "iconGrid": 24,
+    "iconStroke": 1.5
+  },
+  "space": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64,
+    96
+  ],
+  "type": {
+    "caption": 12,
+    "label": 14,
+    "body": 16,
+    "lead": 18,
+    "title": 28,
+    "display": 40
+  },
+  "motion": {
+    "fast": 120,
+    "standard": 180,
+    "reduced": 0
+  },
+  "typography": {
+    "preset": "ayrovi-a",
+    "stack": "'Zalando Sans', 'Noto Sans Arabic', sans-serif",
+    "headingWidth": "100%",
+    "bodyWeight": 500,
+    "headingWeight": 650,
+    "labelWeight": 700,
+    "priceWeight": 600,
+    "bodyLineHeight": 1.4,
+    "arabicLineHeight": 1.55,
+    "headingLineHeight": 1.18,
+    "arabicHeadingLineHeight": 1.42,
+    "letterSpacing": "0em"
+  }
+}

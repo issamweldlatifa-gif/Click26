@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "scope": "All client application source, including administration. Exceptions are brand marks and data visualizations, never legacy interface glyphs.",
+  "rawSvg": {
+    "client/src/design/editorial/Icon.tsx": {
+      "count": 1,
+      "reason": "The single interface icon renderer backed by glyphs.json."
+    },
+    "client/src/components/assistant/VoiceLevel.tsx": {
+      "count": 1,
+      "attribute": "data-visualization",
+      "value": "audio-level",
+      "reason": "Waveform driven by the real audio level, not a static icon."
+    },
+    "client/src/main.tsx": {
+      "count": 1,
+      "attribute": "data-brand",
+      "value": "zayrovi-loader",
+      "reason": "ZAYROVI loading screen: the official Z brand mark inside its ring (same drawing as the static loader of client/index.html), not an interface icon."
+    }
+  },
+  "brandModule": "client/src/design/BrandIcon.tsx",
+  "brandImports": {
+    "react-icons/fc": [
+      "FcGoogle"
+    ],
+    "react-icons/fa6": [
+      "FaApple",
+      "FaFacebookF",
+      "FaInstagram",
+      "FaTiktok",
+      "FaWhatsapp"
+    ]
+  }
+}

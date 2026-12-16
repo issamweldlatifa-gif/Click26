@@ -1,0 +1,730 @@
+/* ============================================================================
+   BOUTIQUE v2 — feuille AUTONOME (25/09/2026).
+
+   Elle ne dépend d'aucune des onze feuilles existantes : tout vient des jetons
+   officiels (`design/editorial/tokens.generated.css`, issus de identity.json).
+   Les rayons, la typographie et l’action viennent de l’identité éditoriale générée.
+   CTA capsule noire, contrôles 12 px, cartes 16 px, média plein cadre; cible 44 px.
+   Les états info restent neutres; rouge/vert sont réservés aux promotions et états.
+
+   Convention : toutes les classes commencent par `s-`. Aucune classe d'ici ne
+   doit apparaître ailleurs, et aucune classe d'ailleurs ne doit apparaître ici —
+   c'est ce qui rend l'ancien écran supprimable sans effet de bord.
+   ========================================================================== */
+
+.s-root {
+  --s-canvas: var(--ay-e-canvas, #fff);
+  --s-surface: var(--ay-e-surface, #f2f2f2);
+  --s-ink: var(--ay-e-ink, #0a0a0a);
+  --s-muted: var(--ay-e-muted, #666666);
+  --s-info: var(--ay-e-info, #666666);
+  --s-info-soft: var(--ay-e-info-soft, #f2f2f2);
+  --s-line: var(--ay-e-line, #e5e5e5);
+  /* Frontière des CONTRÔLES sélectionnables (radio de moyen de paiement, vignettes,
+     pastilles, pas-de-quantité). `--s-line` reste le filet décoratif : à 1,41:1 il ne
+     peut pas identifier un composant (WCAG 1.4.11 exige 3:1), mais il suffit pour un
+     séparateur. La valeur vient de l'identité générée. */
+  --s-line-control: var(--ay-e-line-control, #888888);
+  --s-cta-radius: var(--ay-e-cta-radius, 999px);
+  --s-control-radius: var(--ay-e-control-radius, 12px);
+  --s-card-radius: var(--ay-e-card-radius, 16px);
+  --s-sheet-radius: var(--ay-e-sheet-radius, 32px);
+  --s-action: var(--ay-e-action, #571ef6);
+  --s-on-action: var(--ay-e-on-action, #fff);
+  --s-danger: var(--ay-e-danger, #a52d2d);
+  --s-success: var(--ay-e-success, #236044);
+  --s-target: 44px;
+  --s-control: 48px;
+  --s-appbar-height: 64px;
+  --s-fast: 120ms;
+  --s-standard: 180ms;
+  --s-sheet: 240ms;
+  --s-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: var(--ay-font-stack);
+  color: var(--s-ink);
+  background: var(--s-canvas);
+  font-weight: var(--ay-font-body-weight, 500);
+  line-height: var(--ay-font-body-line-height, 1.4);
+}
+
+[dir="rtl"] .s-root { line-height: var(--ay-font-arabic-line-height, 1.55); }
+
+.s-root *,
+.s-root *::before,
+.s-root *::after { box-sizing: border-box; }
+
+.s-root button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--s-control-radius);
+}
+
+/* ── Grille et carte ─────────────────────────────────────────────────────── */
+.s-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 12px;
+}
+
+@media (min-width: 768px) {
+  .s-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+}
+
+.s-card { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+.s-card__media {
+  position: relative;
+  aspect-ratio: 9 / 13;
+  background: var(--s-surface);
+  overflow: hidden;
+}
+
+.s-card__media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.s-card__flags {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.s-flag { padding: 3px 8px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; }
+.s-flag--deal { background: var(--s-ink); color: var(--s-on-action); }
+.s-flag--info { background: var(--s-info-soft); color: var(--s-info); border: 1px solid var(--s-line); }
+
+.s-card__brand,
+.s-card__title {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s-card__brand { font-weight: 700; }
+
+/* Le descriptif se lit EXACTEMENT comme la ligne de prix barrée. */
+.s-card__desc,
+.s-card__was {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  color: var(--s-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s-card__price { margin-top: 3px; font-size: 1rem; font-weight: 700; }
+.s-card__price[data-deal="true"] { color: var(--s-danger); }
+.s-card__off { font-size: 0.75rem; line-height: 1rem; font-weight: 700; color: var(--s-danger); }
+.s-card__stock { justify-self: start; align-self: flex-start; margin-top: 4px; min-height: 36px; padding: 0 12px; border: 1px solid currentColor; border-radius: 999px; background: transparent; font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
+.s-card__stock:disabled { cursor: wait; opacity: 0.6; }
+.s-card__stock-note { font-size: 0.75rem; line-height: 1rem; color: var(--s-muted); }
+
+/* Checkout is a real full-screen surface layered over the app shell. The host App
+   keeps the underlying Lens session mounted for Back, but its page chrome cannot
+   leak into the checkout viewport or receive pointer/scroll interaction. */
+.shop-checkout-route {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--s-canvas, #fff);
+}
+
+.shop-checkout-route > .s-root { min-height: 100%; }
+
+/* ── Fiche produit ───────────────────────────────────────────────────────── */
+.s-page { position: relative; display: flex; flex-direction: column; min-height: 100%; }
+
+.s-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--s-appbar-height);
+  padding: 8px 10px;
+  background: var(--s-canvas);
+  border-bottom: 1px solid var(--s-line);
+}
+
+.s-iconbtn {
+  display: grid;
+  place-items: center;
+  width: var(--s-target);
+  height: var(--s-target);
+  transition: background var(--s-fast) var(--s-ease);
+}
+
+.s-iconbtn:active { background: var(--s-surface); }
+
+.s-appbar__title { flex: 1; min-width: 0; text-align: center; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; }
+.s-appbar__title small { display: -webkit-box; overflow: hidden; color: var(--s-muted); font-weight: 400; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.s-appbar__spacer { width: var(--s-target); flex: none; }
+
+.s-stage { position: relative; flex: 0 0 auto; min-height: 0; }
+/* The full-height photo is the first mobile screen. It sticks under the app bar;
+   the ordinary product sheet scrolls above it and casts the transition shadow. */
+.s-media { position: sticky; top: var(--s-appbar-height); z-index: 1; height: calc(100dvh - var(--s-appbar-height) - env(safe-area-inset-bottom, 0px)); min-height: 420px; background: var(--s-surface); }
+.s-media__viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.s-media__track { display: flex; height: 100%; transition: transform var(--s-sheet) var(--s-ease); }
+.s-media__slide { flex: 0 0 100%; height: 100%; min-height: 0; }
+.s-media__slide img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* Image actions stay anchored to the photo while the sheet moves over it. */
+.s-media__empty { display: grid; place-items: center; height: 100%; padding: 24px; color: var(--s-muted); text-align: center; }
+.s-media__zoom { transform: none; }
+.s-product__flags { top: 10px; bottom: auto; inset-inline-start: 10px; z-index: 6; }
+.s-gallery-progress { position: absolute; inset-inline: 12px; bottom: 12px; z-index: 6; display: flex; gap: 5px; }
+.s-gallery-progress button { display: flex; flex: 1 1 0; align-items: center; min-width: 0; min-height: 24px; padding: 8px 0; }
+.s-gallery-progress button span { display: block; width: 100%; height: 3px; border-radius: 99px; background: rgb(0 0 0 / 24%); }
+.s-gallery-progress button[aria-current="true"] span { background: var(--s-ink); }
+.s-gallery-desktop-only { display: none; }
+
+@media (min-width: 768px) {
+  .s-gallery-progress { display: none; }
+  .s-gallery-desktop-only { display: block; }
+  .s-rail--sheet { display: none; }
+  .s-rail--desktop { display: flex; inset-inline-end: 12px; bottom: 12px; z-index: 7; }
+  .s-counter { position: absolute; inset-inline-start: 12px; bottom: 12px; z-index: 6; padding: 3px 8px; background: var(--s-canvas); font-size: 0.6875rem; font-weight: 700; }
+  .s-gallery-nav { position: absolute; inset-inline-start: 12px; bottom: 56px; z-index: 7; display: flex; gap: 8px; }
+  .s-gallery-nav .s-rail__btn { width: 40px; height: 40px; }
+  .s-gallery-thumbs { position: absolute; inset-inline: 0; bottom: 16px; z-index: 7; display: flex; gap: 8px; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
+  .s-gallery-thumbs button { flex: 0 0 56px; width: 56px; height: 64px; border: 1px solid var(--s-line-control)!important; background: var(--s-canvas)!important; }
+  .s-gallery-thumbs button[aria-current="true"] { outline: 2px solid var(--s-ink); outline-offset: -2px; }
+  .s-gallery-thumbs img { display: block; width: 100%; height: 100%; object-fit: contain; }
+}
+
+/* Mobile actions ride the sheet edge; the desktop rail stays on the image. */
+.s-rail { position: absolute; inset-inline-end: 0; bottom: calc(100% + 6px); z-index: 8; display: flex; flex-direction: column; gap: 10px; }
+.s-rail--desktop { display: none; }
+
+.s-rail__btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--s-canvas);
+  box-shadow: 0 8px 20px -14px rgb(0 0 0 / 50%);
+  transition: transform var(--s-fast) var(--s-ease);
+}
+
+/* Posé SUR la photo produit : encre noire. Le violet ne touche jamais l'image (v4.2.0). */
+.s-rail__btn[data-solid="true"] { background: var(--s-ink); color: var(--s-canvas); }
+.s-rail__btn:active { transform: scale(0.9); }
+
+/* The sheet remains in normal document flow but stacks above the sticky image.
+   Its shadow makes the photo-to-details handoff visible during vertical scrolling. */
+.s-sheet { position: relative; z-index: 4; background: var(--s-canvas); border: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 44px rgb(0 0 0 / 24%), 0 -3px 12px rgb(0 0 0 / 10%); padding: 16px 16px 24px; }
+@media (max-width: 767px) {
+  .s-sheet { background: color-mix(in srgb, var(--s-canvas) 96%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+}
+
+.s-swatches { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+.s-swatches::-webkit-scrollbar { display: none; }
+
+.s-swatch {
+  flex: 0 0 62px;
+  height: 82px;
+  border: 1px solid transparent;
+  background: var(--s-surface);
+  overflow: hidden;
+  transition: border-color var(--s-standard) var(--s-ease);
+}
+
+.s-swatch[aria-pressed="true"] { border-color: var(--s-ink); }
+.s-swatch img { width: 100%; height: 100%; object-fit: contain; }
+
+.s-brand { margin-top: 8px; font-size: 1.125rem; font-weight: 700; }
+.s-title { margin: 2px 0 0; font-size: 1.375rem; font-weight: var(--ay-font-heading-weight, 650); line-height: var(--ay-font-heading-line-height, 1.18); overflow-wrap: anywhere; }
+.s-root:dir(rtl) .s-title { line-height: var(--ay-font-arabic-heading-line-height, 1.42); }
+.s-merchant { margin: 6px 0 0; font-size: 0.8125rem; color: var(--s-muted); }
+.s-desc { margin: 10px 0 0; font-size: 0.8125rem; line-height: var(--ay-font-body-line-height, 1.4); color: var(--s-muted); }
+.s-capacity { margin: 8px 0 0; font-size: 0.875rem; font-weight: 600; }
+
+.s-price { margin-top: 14px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.s-price__label { flex: 0 0 100%; color: var(--s-muted); font-size: 0.6875rem; letter-spacing: .04em; text-transform: uppercase; }
+.s-price strong { font-size: 1.5rem; font-weight: 700; }
+.s-price[data-deal="true"] strong { color: var(--s-danger); }
+.s-price__note { font-size: 0.75rem; color: var(--s-muted); }
+.s-was { margin-top: 3px; font-size: 0.75rem; line-height: 1rem; color: var(--s-muted); }
+.s-was b { color: var(--s-danger); }
+
+.s-stock { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-top: 14px; padding: 10px 0; border-block: 1px solid var(--s-line); font-size: 0.75rem; color: var(--s-muted); }
+.s-stock span:first-child { color: var(--s-ink); font-weight: 700; }
+
+/* Barre d'achat : l'action principale ne demande jamais de remonter la page. */
+.s-buybar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: var(--s-canvas);
+  border-top: 1px solid var(--s-line);
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Product purchase controls are part of the document, after the image/details.
+   Checkout and cart keep their separate sticky action bar above. */
+.s-buybar--product { position: relative; bottom: auto; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; border-top: 1px solid var(--s-line); padding: 14px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.s-buybar--product > .s-select__label, .s-buybar--product > .s-select, .s-buybar--product > .s-refusal, .s-buybar--product > .s-cta--ghost { grid-column: 1 / -1; }
+.s-buybar--product > .s-qty { grid-column: 1; grid-row: 1; margin: 0; }
+.s-buybar--product > .s-cta:not(.s-cta--ghost) { grid-column: 2; grid-row: 1; margin: 0; }
+.s-buybar--product:has(> .s-select) > .s-qty, .s-buybar--product:has(> .s-select) > .s-cta:not(.s-cta--ghost) { grid-row: 3; }
+.s-buybar--product:has(> .s-refusal) > .s-qty, .s-buybar--product:has(> .s-refusal) > .s-cta:not(.s-cta--ghost) { grid-row: 4; }
+.s-buybar--product > .s-cta--ghost { min-height: 40px; margin: 0; border: 0; text-decoration: underline; font-weight: 500; }
+.s-buybar--product .s-select__label { margin: 0; }
+.s-buybar--product .s-refusal { margin: 0; }
+
+.s-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--s-control);
+  padding: 0 14px;
+  border: 1px solid var(--s-ink);
+  background: var(--s-canvas);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.s-select[data-error="true"] { border-color: var(--s-danger); animation: s-shake 280ms var(--s-ease); }
+
+@keyframes s-shake {
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.s-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--s-control);
+  margin-top: 10px;
+  background: var(--s-action);
+  color: var(--s-on-action);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  border-radius: var(--s-cta-radius);
+  transition: opacity var(--s-standard) var(--s-ease), transform var(--s-fast) var(--s-ease);
+}
+
+.s-root button.s-cta { border-radius: var(--s-cta-radius); }
+/* La remise à zéro `.s-root button` (0,1,1 : fond nul, couleur héritée) l'emportait
+   sur `.s-cta` (0,1,0) : le fond d'action n'était JAMAIS appliqué et « Ajouter au
+   panier », « Continuer vers le paiement », « Confirmer » s'affichaient en texte nu
+   (fond calculé transparent, mesuré dans le navigateur). Même sélecteur que la
+   remise à zéro + la classe ⇒ l'action principale garde son fond et son libellé.
+   Marge intérieure de 16 px : sur téléphone la fiche dimensionne la CTA à son
+   contenu (`minmax(0, 1fr) auto`) — sans elle, le libellé toucherait les bords de
+   la capsule. Le bouton fantôme (`.s-cta--ghost`) n'est pas concerné. */
+.s-root button.s-cta:not(.s-cta--ghost) { padding-inline: 16px; background: var(--s-action); color: var(--s-on-action); }
+.s-cta:active { transform: scale(0.99); }
+.s-cta:disabled { opacity: 0.35; cursor: not-allowed; }
+.s-cta[data-done="true"],
+.s-root button.s-cta[data-done="true"] { background: var(--s-success); }
+
+.s-refusal {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--s-surface);
+  border-inline-start: 3px solid var(--s-danger);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--s-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ── Drap (tailles) : il MONTE, il n'apparaît pas ────────────────────────── */
+.s-drape { position: fixed; inset: 0; z-index: 60; }
+.s-drape__backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 45%); animation: s-fade var(--s-sheet) var(--s-ease); }
+
+.s-drape__panel {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  max-height: 76%;
+  display: flex;
+  flex-direction: column;
+  background: var(--s-canvas);
+  border-radius: var(--s-sheet-radius) var(--s-sheet-radius) 0 0;
+  animation: s-rise var(--s-sheet) var(--s-ease);
+}
+
+@keyframes s-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes s-rise { from { transform: translateY(100%); } to { transform: none; } }
+
+.s-drape__head { flex: none; padding: 8px 16px 0; }
+.s-drape__head h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
+
+.s-scales { display: flex; border-bottom: 1px solid var(--s-line); margin-top: 12px; }
+.s-scales button { position: relative; flex: 1; min-height: var(--s-target); font-size: 0.875rem; font-weight: 700; color: var(--s-muted); }
+.s-scales button[aria-selected="true"] { color: var(--s-ink); }
+.s-scales button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--s-action);
+}
+
+.s-sizes { flex: 1; overflow-y: auto; padding: 0 16px 20px; }
+
+.s-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--s-line);
+  text-align: start;
+  transition: background var(--s-fast) var(--s-ease);
+}
+
+.s-size:active { background: var(--s-surface); }
+.s-size strong { font-size: 1rem; font-weight: 700; }
+.s-size small { display: block; font-size: 0.75rem; font-weight: 400; color: var(--s-muted); }
+.s-size__meta { font-size: 0.78125rem; color: var(--s-muted); }
+.s-size__meta[data-low="true"] { color: var(--s-danger); font-weight: 700; }
+.s-size[data-state="unavailable"] { color: #a6a6a6; }
+.s-size[data-state="unavailable"] strong,
+.s-size[data-state="unknown"] strong { font-weight: 400; }
+.s-size[aria-pressed="true"] { outline: 1px solid var(--s-ink); outline-offset: -1px; }
+
+/* ── Chargement ──────────────────────────────────────────────────────────── */
+.s-loading { display: grid; place-items: center; gap: 12px; padding: 64px 16px; text-align: center; }
+.s-loading__spin { animation: s-spin 900ms linear infinite; }
+.s-loading p { margin: 0; font-size: 0.8125rem; color: var(--s-muted); }
+
+@keyframes s-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .s-root *,
+  .s-root *::before,
+  .s-root *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Quantité : conservée de l'ancienne fiche — sans elle, le client devrait
+   commander une pièce à la fois. */
+.s-qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.s-cta--ghost { background: var(--s-canvas); color: var(--s-ink); }
+
+.s-media__open { display: block; width: 100%; height: 100%; padding: 0; cursor: zoom-in; }
+.s-media__open img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.s-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--s-canvas);
+  animation: s-fade var(--s-standard) var(--s-ease);
+}
+
+.s-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.s-zoom__close { position: absolute; top: 8px; inset-inline-end: 8px; }
+
+/* Champs repliés de l'équipe d'achat : lien fourni et note. */
+.s-details { margin-top: 16px; border-top: 1px solid var(--s-line); }
+.s-details summary { list-style: none; padding: 14px 0; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+.s-details summary::-webkit-details-marker { display: none; }
+.s-details label { display: block; margin-bottom: 12px; }
+.s-details label span { display: block; font-size: 0.75rem; color: var(--s-muted); margin-bottom: 6px; }
+.s-details input {
+  width: 100%;
+  min-height: var(--s-control);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.9375rem;
+  border: 1px solid var(--s-ink);
+  border-radius: var(--s-control-radius);
+  background: var(--s-canvas);
+}
+
+.s-price--pending { font-size: 0.9375rem; color: var(--s-muted); font-weight: 400; }
+
+.s-media__placeholder { display: block; width: 100%; height: 100%; background: var(--s-surface); }
+
+.s-select__label { display: block; font-size: 0.75rem; font-weight: 700; margin-bottom: 6px; }
+
+.s-drape__trust { margin: 10px 16px 0; font-size: 0.75rem; line-height: 1rem; color: var(--s-muted); }
+
+/* Le panier garde sa forme de tiroir latéral : il ouvre PAR-DESSUS la page
+   qu'on quittait, et y revient en se refermant. */
+.s-bag-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 100%;
+  max-width: 512px;
+  display: flex;
+  flex-direction: column;
+  background: var(--s-canvas);
+  animation: s-slide-end var(--s-sheet) var(--s-ease);
+}
+
+.s-bag-panel[data-side="start"] {
+  inset-inline: 0 auto;
+  animation-name: s-slide-start;
+}
+
+@keyframes s-slide-end { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes s-slide-start { from { transform: translateX(-100%); } to { transform: none; } }
+
+/* ── Stepper Zalando Checkout ──────────────────────────────────────────────── */
+.s-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  padding: 16px 20px;
+  background: var(--s-canvas);
+  border-bottom: 1px solid var(--s-line);
+}
+
+.s-stepper__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+}
+
+.s-stepper__circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 2px solid var(--s-line);
+  background: var(--s-canvas);
+  color: var(--s-muted);
+  transition: all var(--s-fast) var(--s-ease);
+}
+
+.s-stepper__item[data-active="true"] .s-stepper__circle,
+.s-stepper__item[data-done="true"] .s-stepper__circle {
+  border-color: var(--s-ink);
+  background: var(--s-ink);
+  color: var(--s-on-action);
+}
+
+.s-stepper__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--s-muted);
+}
+
+.s-stepper__item[data-active="true"] .s-stepper__label,
+.s-stepper__item[data-done="true"] .s-stepper__label {
+  color: var(--s-ink);
+}
+
+.s-stepper__line {
+  position: absolute;
+  top: 30px;
+  inset-inline: 15%;
+  height: 2px;
+  background: var(--s-line);
+  z-index: 1;
+}
+
+/* ── Trust Banner ─────────────────────────────────────────────────────────── */
+.s-trust-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--s-ink);
+  padding: 12px 16px;
+  text-align: center;
+  margin-top: 6px;
+}
+
+/* Keep the existing compact drawer proportions at desktop/tablet widths; the
+   larger product column is a phone-only reference treatment. */
+.s-bag-line { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid var(--s-line); }
+.s-bag-line__media { flex: 0 0 88px; height: 116px; overflow: hidden; background: var(--s-surface); }
+.s-bag-line__media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.s-bag-line__placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: var(--s-muted); }
+.s-bag-line__details { flex: 1; min-width: 0; }
+.s-bag-line__heading { display: flex; align-items: flex-start; gap: 4px; }
+.s-bag-line__identity { flex: 1; min-width: 0; }
+.s-bag-line__title { overflow: hidden; font-size: .875rem; font-weight: 700; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.s-bag-line__remove { flex: 0 0 var(--s-target); width: var(--s-target); height: var(--s-target); color: var(--s-muted); }
+.s-bag-line__variant { margin-top: 5px; color: var(--s-muted); font-size: .75rem; line-height: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-bag-line__price { margin-top: 3px; font-size: 1rem; font-weight: 700; line-height: normal; }
+.s-bag-line__price[data-deal="true"] { color: var(--s-danger); }
+.s-bag-stock { display: grid; gap: 2px; margin-top: 10px; padding: 12px 14px; background: var(--s-surface); color: var(--s-ink); border-inline-start: 3px solid var(--s-danger); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.s-bag-stock strong { color: var(--s-ink); font-size: .8125rem; font-weight: 400; }
+.s-bag-stock small { color: var(--s-muted); font-size: .6875rem; }
+.s-bag-stock[data-state="available"] { display: none; }
+.s-bag-quantity { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .875rem; }
+.s-bag-quantity .s-iconbtn { width: var(--s-target); height: var(--s-target); }
+.s-bag-quantity .s-iconbtn:disabled { opacity: .4; cursor: default; }
+.s-bag-summary__row { display: flex; justify-content: space-between; font-size: .875rem; }
+.s-bag-summary__total { display: flex; justify-content: space-between; font-size: 1.0625rem; font-weight: 700; margin: 10px 0 4px; }
+.s-bag-summary__total strong { font-size: inherit; font-weight: inherit; }
+.s-bag-summary__note { margin: 0; color: var(--s-muted); font-size: .75rem; white-space: normal; }
+.s-bag-policy { margin-top: 0; font-size: .875rem; }
+.s-bag-policy summary { padding: 14px 0; }
+.s-bag-policy p { margin: 0; white-space: normal; }
+.s-bag-page .s-refusal .s-cta--ghost { margin-top: 8px; }
+.s-bag-blocked { margin: 7px 0 0; color: var(--s-muted); font-size: .6875rem; line-height: 1.3; }
+.s-bag-checkout { margin-top: 8px; min-height: 48px; }
+.s-payment-strip { display: grid; gap: 7px; margin-top: 12px; }
+.s-payment-strip__heading { display: none; }
+.s-payment-strip__heading strong { font-size: .6875rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
+.s-payment-strip__heading small { color: var(--s-muted); font-size: .625rem; }
+.s-payment-strip__marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow: visible; padding: 0; }
+.s-payment-strip__marks::-webkit-scrollbar { display: none; }
+.s-payment-mark { display: grid; place-items: center; flex: 0 0 auto; min-width: 52px; height: 34px; padding: 0 8px; border: 1px solid var(--s-line-control); background: var(--s-canvas); }
+.s-payment-mark img { display: block; max-width: 46px; max-height: 20px; object-fit: contain; }
+.s-payment-mark small { font-size: .5625rem; font-weight: 700; white-space: nowrap; }
+
+@media (min-width: 768px) {
+  .s-bag-summary__row { margin: 0; color: inherit; }
+  .s-bag-summary__row + .s-bag-summary__row { margin-top: 6px; }
+  .s-bag-summary__total { margin: 10px 0 4px; padding: 0; border: 0; }
+  .s-bag-summary__note { margin: 0; font-size: .8125rem; }
+  .s-bag-policy { margin-top: 0; font-size: .875rem; }
+  .s-bag-policy summary { padding: 14px 0; }
+  .s-bag-policy p { margin: 0; }
+  .s-bag-quantity__spacer { flex: 1; }
+
+  /* This iteration is deliberately phone-only. */
+  .s-availability { display: none; }
+}
+
+/* ── Panier mobile ZAYROVI ──────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .s-bag-page { height: 100%; min-height: 0; overflow: hidden; }
+  .s-bag-page > .s-appbar { flex: none; }
+  .s-bag-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .s-bag-line { display: flex; align-items: flex-start; gap: 13px; padding: 14px 16px; border-bottom: 1px solid var(--s-line); }
+  .s-bag-line__media { flex: 0 0 clamp(104px, 30vw, 144px); aspect-ratio: 4 / 5; overflow: hidden; background: var(--s-surface); }
+  .s-bag-line__media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .s-bag-line__placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: var(--s-muted); }
+  .s-bag-line__details { flex: 1 1 auto; min-width: 0; }
+  .s-bag-line__heading { display: flex; align-items: flex-start; gap: 4px; }
+  .s-bag-line__identity { flex: 1; min-width: 0; }
+  .s-bag-line__identity .s-card__brand { font-size: .6875rem; line-height: 1.2; }
+  .s-bag-line__title { display: -webkit-box; overflow: hidden; font-size: .875rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .s-bag-line__remove { flex: 0 0 var(--s-target); width: var(--s-target); height: var(--s-target); color: var(--s-muted); }
+  .s-bag-line__variant { margin-top: 5px; color: var(--s-muted); font-size: .75rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+  .s-bag-line__price { margin-top: 8px; font-size: 1rem; font-weight: 800; line-height: 1.2; }
+  .s-bag-line__price[data-deal="true"] { color: var(--s-danger); }
+  .s-bag-stock { display: grid; gap: 2px; margin-top: 8px; padding: 6px 8px; background: var(--s-info-soft); color: var(--s-info); border-inline-start: 2px solid var(--s-line); font-size: .6875rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .s-bag-stock strong { color: var(--s-ink); font-size: .6875rem; font-weight: 700; }
+  .s-bag-stock small { font-size: .625rem; }
+  .s-bag-stock[data-state="available"] { display: grid; border-inline-start-color: var(--s-ink); }
+  .s-bag-quantity { display: inline-flex; align-items: center; flex: 1; gap: 5px; margin-top: 7px; border: 1px solid var(--s-line-control); border-radius: var(--s-control-radius); padding: 0 3px; font-size: .8125rem; font-weight: 700; }
+  .s-bag-quantity .s-iconbtn { width: 34px; height: 34px; }
+  .s-bag-quantity .s-iconbtn:disabled { opacity: .4; cursor: default; }
+  .s-bag-summary { flex: none; position: relative; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 24px rgb(0 0 0 / 7%); }
+  .s-bag-summary__row { display: flex; justify-content: space-between; gap: 16px; margin: 2px 0; color: var(--s-muted); font-size: .8125rem; line-height: 1.3; }
+  .s-bag-summary__total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--s-line); font-size: 1rem; font-weight: 800; }
+  .s-bag-summary__total strong { font-size: 1.125rem; }
+  .s-bag-summary__note { margin: 0; color: var(--s-muted); font-size: .75rem; white-space: normal; }
+  .s-bag-policy { margin-top: 0; font-size: .875rem; }
+  .s-bag-policy summary { padding: 14px 0; }
+  .s-bag-policy p { margin: 0; white-space: normal; }
+.s-bag-page .s-refusal .s-cta--ghost { margin-top: 8px; }
+  .s-bag-blocked { margin: 7px 0 0; color: var(--s-muted); font-size: .6875rem; line-height: 1.3; }
+  .s-bag-checkout { margin-top: 8px; min-height: 48px; }
+  .s-payment-strip { display: grid; gap: 7px; margin-top: 9px; }
+  .s-payment-strip__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .s-payment-strip__heading strong { font-size: .6875rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
+  .s-payment-strip__heading small { color: var(--s-muted); font-size: .625rem; }
+  .s-payment-strip__marks { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; padding: 1px 0 3px; scrollbar-width: none; }
+  .s-payment-strip__marks::-webkit-scrollbar { display: none; }
+  .s-payment-mark { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-width: 52px; min-height: 34px; padding: 4px 8px; border: 1px solid var(--s-line-control); border-radius: 8px; background: var(--s-canvas); }
+  .s-payment-mark img { display: block; max-width: 52px; max-height: 23px; object-fit: contain; }
+  .s-payment-mark small { font-size: .5625rem; font-weight: 700; white-space: nowrap; }
+
+  /* Availability sits immediately above the size choice and purchase action. */
+  .s-buybar--product { grid-template-columns: minmax(0, 1fr) auto; }
+  .s-buybar--product > .s-availability { grid-column: 1 / -1; }
+  .s-buybar--product > .s-select__label,
+  .s-buybar--product > .s-select,
+  .s-buybar--product > .s-refusal,
+  .s-buybar--product > .s-cta--ghost { grid-column: 1 / -1; }
+  .s-buybar--product > .s-qty,
+  .s-buybar--product:has(> .s-select) > .s-qty,
+  .s-buybar--product:has(> .s-refusal) > .s-qty { grid-column: 1; grid-row: auto; }
+  .s-buybar--product > .s-cta:not(.s-cta--ghost),
+  .s-buybar--product:has(> .s-select) > .s-cta:not(.s-cta--ghost),
+  .s-buybar--product:has(> .s-refusal) > .s-cta:not(.s-cta--ghost) { grid-column: 2; grid-row: auto; }
+}
+
+@media (max-width: 767px) {
+  .s-availability { display: grid; gap: 2px; width: 100%; padding: 8px 10px; background: var(--s-info-soft); color: var(--s-info); font-size: .75rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .s-availability strong { color: var(--s-ink); font-size: .75rem; font-weight: 700; }
+  .s-availability small { color: var(--s-muted); font-size: .6875rem; }
+  .s-availability[data-state="unavailable"] { border-inline-start: 3px solid var(--s-danger); }
+  .s-availability[data-state="available"] { border-inline-start: 3px solid var(--s-ink); }
+}
+
+/* Local payment brands in checkout are marks, never selectable by themselves. */
+@media (max-width: 767px) {
+  .s-payment-options { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .s-payment-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border-bottom: 1px solid var(--s-line)!important; border-radius: 0!important; text-align: start; }
+  .s-payment-option[aria-disabled="true"] { opacity: .56; cursor: not-allowed; }
+  .s-payment-option__mark { flex: 0 0 56px; height: 36px; display: grid; place-items: center; border: 1px solid var(--s-line-control); border-radius: 8px; background: var(--s-canvas); }
+  .s-payment-option__mark img { display: block; max-width: 48px; max-height: 25px; object-fit: contain; }
+  .s-payment-option__copy { flex: 1; min-width: 0; }
+  .s-payment-option__copy b { display: block; font-size: .90625rem; }
+  .s-payment-option__copy small { display: block; color: var(--s-muted); font-size: .75rem; line-height: 1.25; }
+  .s-payment-option__radio { position: relative; flex: none; width: 20px; height: 20px; border: 1.5px solid var(--s-line-control); border-radius: 50%; }
+  .s-payment-option__radio[data-selected="true"] { border-color: var(--s-ink); }
+  .s-payment-option__radio > span { position: absolute; inset: 3px; border-radius: 50%; background: var(--s-ink); }
+  .s-card-networks { display: flex; gap: 8px; padding: 12px 16px; }
+  .s-card-network { display: grid; place-items: center; min-width: 46px; height: 30px; padding: 0 8px; border: 1px solid var(--s-line-control); border-radius: 7px; }
+  .s-card-network img { max-width: 40px; max-height: 17px; object-fit: contain; }
+  .s-payment-empty { margin: 12px 16px; }
+  .s-payment-total { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 1.0625rem; font-weight: 800; }
+}

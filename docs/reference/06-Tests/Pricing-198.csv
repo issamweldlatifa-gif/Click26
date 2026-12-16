@@ -1,0 +1,199 @@
+﻿File,Test,Status
+admin-product-integration-ui.test.tsx,"Product Integration — admin par défaut : contenu normal, aucune recherche, aucun aperçu de carte",passed
+admin-product-integration-ui.test.tsx,Product Integration — admin Shoppable : la recherche interroge le catalogue par nom/SKU/référence et filtre les produits non vendables,passed
+admin-product-integration-ui.test.tsx,"Product Integration — admin choisir un produit n’écrit que le mode et l’identifiant, puis affiche l’aperçu",passed
+admin-product-integration-ui.test.tsx,"Product Integration — admin Créer un produit temporaire : pas de recherche catalogue, création publiée puis association par identifiant",passed
+admin-product-integration-ui.test.tsx,"Product Integration — admin un produit temporaire lié se signale comme tel, et « Aucun produit » délie sans recherche",passed
+admin-product-integration-ui.test.tsx,Product Integration — admin édition : le produit lié est relu dans le catalogue ; « Délier » vide le lien,passed
+admin-product-integration-ui.test.tsx,"Product Integration — admin produit introuvable (supprimé) : message clair, pas de carte cassée",passed
+admin-product-integration-ui.test.tsx,Product Integration — admin aperçu d’une story sans produit : indique qu’aucune carte ne sera affichée,passed
+cart-catalog-price.test.ts,POST /api/cart/catalog le prix de la ligne est `final_price` — PAS un prix recalculé,passed
+cart-catalog-price.test.ts,"POST /api/cart/catalog un produit SANS prix publié est refusé (409 NO_PRICE), pas ajouté à 0.00",passed
+cart-catalog-price.test.ts,POST /api/cart/catalog un produit épuisé est refusé (409 OUT_OF_STOCK),passed
+cart-catalog-price.test.ts,POST /api/cart/catalog un identifiant invalide est refusé (400) — pas de requête SQL,passed
+cart-catalog-price.test.ts,"POST /api/cart/catalog un produit inexistant est 404, pas 500",passed
+cart-catalog-price.test.ts,POST /api/cart/catalog la quantité est bornée à 1..99,passed
+cart-catalog-price.test.ts,POST /api/cart/catalog le même produit deux fois ⇒ la ligne est FUSIONNÉE (pas dupliquée),passed
+cart-price-trust.test.ts,caisse : le prix doit être prouvé AU MOMENT de la commande une cotation signée et fraîche commande normalement,passed
+cart-price-trust.test.ts,caisse : le prix doit être prouvé AU MOMENT de la commande une cotation expirée refuse la commande SANS en créer une,passed
+cart-price-trust.test.ts,caisse : le prix doit être prouvé AU MOMENT de la commande un prix de ligne modifié après l’ajout est refusé (le jeton ne correspond plus),passed
+cart-price-trust.test.ts,caisse : le prix doit être prouvé AU MOMENT de la commande l’ancien chemin manuel n’est pas cassé : une ligne PENDING_MANUAL commande encore,passed
+cart-price-trust.test.ts,caisse : le prix doit être prouvé AU MOMENT de la commande le panier annonce la même décision que la caisse,passed
+cart-price-trust.test.ts,"service de confiance : limites exactes une ligne récente sans jeton (écrite avant la preuve persistée) reste acceptable, une ligne ancienne non",passed
+cart-price-trust.test.ts,"service de confiance : limites exactes la frontière d’expiration est celle du jeton, pas une approximation",passed
+cart-price-trust.test.ts,service de confiance : limites exactes une ligne PENDING_MANUAL n’est jamais bloquée par la preuve de prix,passed
+pricing.test.ts,ZAYROVI CIF pricing engine millimes avoid binary float drift,passed
+pricing.test.ts,ZAYROVI CIF pricing engine effective EUR rate applies the 3% buffer,passed
+pricing.test.ts,ZAYROVI CIF pricing engine JPY effective rate keeps 6-decimal precision (audit 23/09/2026),passed
+pricing.test.ts,ZAYROVI CIF pricing engine French titles classify correctly (Lens operates with country=fr),passed
+pricing.test.ts,"ZAYROVI CIF pricing engine HOME_DECOR_LIVING classifies decor/kitchenware titles, plurals included (matrice 23/09/2026)",passed
+pricing.test.ts,ZAYROVI CIF pricing engine MIXED_CHINESE_MARKET is the fallback basket for the OCREX flow (matrice 23/09/2026),passed
+pricing.test.ts,ZAYROVI CIF pricing engine live matrix seeds the two management categories with their rates,passed
+pricing.test.ts,"ZAYROVI CIF pricing engine heavy cargo (> 5 kg) flags requires_weight_validation, quantity included (matrice 23/09/2026)",passed
+pricing.test.ts,ZAYROVI CIF pricing engine Lens estimates expose the effective (buffered) rate actually used,passed
+pricing.test.ts,ZAYROVI CIF pricing engine sanity cap is exported for the order tunnel,passed
+pricing.test.ts,"ZAYROVI CIF pricing engine classifies shoes, computers and restricted drones",passed
+pricing.test.ts,ZAYROVI CIF pricing engine 50 EUR sneaker lands on the published CIF example,passed
+pricing.test.ts,ZAYROVI CIF pricing engine restricted items never produce a payable total,passed
+pricing.test.ts,ZAYROVI CIF pricing engine line quotes omit local delivery so the cart adds it once,passed
+pricing.test.ts,ZAYROVI CIF pricing engine live database rules seed the market-aligned CIF parameters,passed
+product-card-v2.test.tsx,P1 — compréhension produit (pure) classe le produit à partir du titre et de la description,passed
+product-card-v2.test.tsx,P1 — compréhension produit (pure) extrait la capacité nette sans jamais sommer les mentions prix/100,passed
+product-card-v2.test.tsx,P1 — compréhension produit (pure) calcule le prix /100 comme la référence Zalando,passed
+product-card-v2.test.tsx,"P1 — compréhension produit (pure) présente des tailles honnêtes : variantes marchand, jetons du titre, jamais inventées",passed
+product-card-v2.test.tsx,P2 — la page produit comprend ce qu’elle vend beauty shows documented capacity but no computed unit price based on an unrelated estimate,passed
+product-card-v2.test.tsx,P2 — la page produit comprend ce qu’elle vend shoes offer one source-backed pointure sheet with no fabricated stock,passed
+product-card-v2.test.tsx,"P2 — la page produit comprend ce qu’elle vend link, quantity and note live in one details section, no duplicate variant controls",passed
+product-card-v2.test.tsx,"P2 — la page produit comprend ce qu’elle vend typographie dictée par le client : description GRISE et fine, barré gris fin, remisé le plus fort",passed
+product-card-v2.test.tsx,"P2 — la page produit comprend ce qu’elle vend isolation d’arrière-plan : TOUTE la galerie est proxyfiée, jamais les images locales",passed
+product-card-v2.test.tsx,"P2 — la page produit comprend ce qu’elle vend photo cliquable plein écran : ✕, flèches, swipe — et trust line honnête",passed
+product-card-v2.test.tsx,P2 — la page produit comprend ce qu’elle vend l’en-tête Lens : retour ‹ + catégorie du produit + panier (2ᵉ calcul conservé),passed
+product-card-v2.test.tsx,P1 — la description atteint enfin les cartes candidateToProduct (Lens + Sonim) biche la description au lieu de la jeter,passed
+product-card-v2.test.tsx,P1 — la description atteint enfin les cartes la carte liste : titre encre + description grise dessous + prix même style,passed
+product-page-currency-evidence.test.ts,product page currency evidence accepts an explicit ISO currency code from structured product data,passed
+product-page-currency-evidence.test.ts,product page currency evidence does not treat a bare dollar sign as proof of USD,passed
+product-page-currency-evidence.test.ts,product page currency evidence accepts an unambiguous euro symbol in contextual price text,passed
+product-page-currency-evidence.test.ts,product page currency evidence Amazon trusts an explicit currencyCode field but not a bare price symbol,passed
+product-page-live-stock.test.ts,fiche produit — lecture marchande à l'ouverture n attends pas un second kacht si la grille a deja tailles et prix,passed
+product-page-live-stock.test.ts,fiche produit — lecture marchande à l'ouverture n'exige plus une dispo confirmée pour activer le panier — seule la rupture bloque,passed
+product-page-live-stock.test.ts,fiche produit — lecture marchande à l'ouverture nettoie le titre SerpApi (suffixe boutique + liste de coloris),passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant uses the general offer when no preference is given,passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant accepts the one exact match with all its own quote fields,passed
+product-selection.test.ts,"selection is deterministic and does not manufacture a specific variant does not select a color by input order {""id"":""blue"",""label"":""M · Bleu"",""size"":""M"",""color"":""Bleu"",""price"":27,""currency"":""EUR"",""priceTnd"":108,""priceToken"":""eyJ2IjoxLCJwcmljZSI6MjcsImN1cnJlbmN5IjoiRVVSIiwidGl0bGUiOiJQcm9kdWN0IiwicmVmZXJlbmNlVXJsIjoiaHR0cHM6Ly9leGFtcGxlLm9yZy9wcm9kdWN0Iiwic3RhdHVzIjoiVkVSSUZJRUQiLCJleHBpcmVzQXQiOjE3OTc0NjYxNjM2NjV9.ZMtAUjnBgGLFFxOD3ut19n1FJbnpRTZWSKYsf6nmvNk"",""available"":true}",passed
+product-selection.test.ts,"selection is deterministic and does not manufacture a specific variant does not select a color by input order {""id"":""red"",""label"":""M · Rouge"",""size"":""M"",""color"":""Rouge"",""price"":35,""currency"":""EUR"",""priceTnd"":140,""priceToken"":""eyJ2IjoxLCJwcmljZSI6MzUsImN1cnJlbmN5IjoiRVVSIiwidGl0bGUiOiJQcm9kdWN0IiwicmVmZXJlbmNlVXJsIjoiaHR0cHM6Ly9leGFtcGxlLm9yZy9wcm9kdWN0Iiwic3RhdHVzIjoiVkVSSUZJRUQiLCJleHBpcmVzQXQiOjE3OTc0NjYxNjM2NjZ9.nlC5DumScvQX3KYJbMtkO2HtX_WHvXOZ9GXQ-REnSoI"",""available"":true}",passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant does not select an unrequested size from several matches,passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant does not hide duplicate size/color quotes behind the first row,passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant keeps a custom manual request without inventing a variant ID,passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant matches case and surrounding whitespace without changing the merchant object,passed
+product-selection.test.ts,selection is deterministic and does not manufacture a specific variant excludes explicitly disabled and malformed eligibility,passed
+product-selection.test.ts,"selection is deterministic and does not manufacture a specific variant allows a single remaining eligible option, and does not copy it",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing uses the whole general offer for a completely unpriced option",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing never borrows a missing price from the base quote",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing never borrows a missing currency from the base quote",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing never borrows a missing priceToken from the base quote",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not pair the variant price with the general TND estimate",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not fall back from an invalid variant price 0",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not fall back from an invalid variant price -1",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not fall back from an invalid variant price null",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not fall back from an invalid variant price null",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not fall back from an invalid variant price ""27""",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not replace an invalid variant currency """"",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not replace an invalid variant currency "" eur """,passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not replace an invalid variant currency ""EURO""",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not replace an invalid variant currency null",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not borrow a base token when the variant token is """"",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not borrow a base token when the variant token is ""   """,passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not borrow a base token when the variant token is null",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing does not borrow a base token when the variant token is undefined",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing preserves a complete non-EUR variant quote without inheriting base currency",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing preserves detected-price products through their populated product offer",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing produces a quote the actual server verifier accepts, for both general and variant offers",passed
+product-selection.test.ts,"one monetary source, no independent fallback mixing the server rejects the former mixed base token / variant price",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase places details after the gallery and binds mobile action icons to the rising sheet",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase keeps a full-height sticky photo and lets the natural-flow details sheet slide over it",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase shows at most four source photos in the integrated mobile swipe gallery",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase anchors action icons to the rising sheet edge and strengthens the reveal shadow",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase uses the isolated transparent asset before the catalogue composition in the hero",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase keeps product purchase controls in normal flow after facts and variants",passed
+product-sheet.test.ts,"mobile product page: image, details, then purchase loads the single authoritative shop stylesheet",passed
+product-size-ui.test.tsx,"source-backed product options on the mobile detail page shoes open one bottom sheet and sort only sourced pointures, without invented stock or conversions",passed
+product-size-ui.test.tsx,source-backed product options on the mobile detail page enables a size only when the source-backed contract is fresh and names that exact variant,passed
+product-size-ui.test.tsx,"source-backed product options on the mobile detail page clothing shows sourced sizes, no fake recommendation or merchant-specific chart",passed
+product-size-ui.test.tsx,source-backed product options on the mobile detail page beauty shows capacity variants only if the merchant listed them; otherwise shows the title capacity alone,passed
+product-size-ui.test.tsx,source-backed product options on the mobile detail page a laptop without variants has no apparel size selector or fake capacity,passed
+product-size-ui.test.tsx,source-backed product options on the mobile detail page electronics display only source-provided storage capacities with a storage label,passed
+product-variants.test.ts,"nature des valeurs déduit la nature de la valeur, pas du nom du groupe",passed
+product-variants.test.ts,nature des valeurs normalise sans détruire la valeur affichée,passed
+product-variants.test.ts,compréhension de la fiche nomme l’attribut par sa nature et garde le chemin JSON de chaque variante,passed
+product-variants.test.ts,"compréhension de la fiche écarte un attribut incompatible avec la catégorie, en donnant la raison",passed
+product-variants.test.ts,compréhension de la fiche n’invente aucune variante quand la source n’en publie pas,passed
+product-variants.test.ts,disponibilité à trois états laisse « inconnu » quand la source ne dit rien (product_results.sizes),passed
+product-variants.test.ts,disponibilité à trois états lit un drapeau explicite quand il existe,passed
+product-variants.test.ts,disponibilité à trois états refuse de commander une variante non disponible,passed
+product-variants.test.ts,résolution du stock par appel dédié (option 1) lit une réponse marchande : offre réelle = disponible,passed
+product-variants.test.ts,"résolution du stock par appel dédié (option 1) lit une rupture annoncée, dans n’importe quelle langue",passed
+product-variants.test.ts,résolution du stock par appel dédié (option 1) reste « inconnu » si la réponse est vide ou en erreur — jamais « disponible »,passed
+product-variants.test.ts,"résolution du stock par appel dédié (option 1) n’appelle que les variantes inconnues ET identifiables, puis met en cache",passed
+product-variants.test.ts,"résolution du stock par appel dédié (option 1) un appel qui échoue laisse « inconnu », il ne suppose rien",passed
+product-variants.test.ts,porte de commande côté serveur autorise la variante réellement disponible,passed
+product-variants.test.ts,"porte de commande côté serveur refuse la rupture, l’inconnu et l’inexistant",passed
+product-variants.test.ts,porte de commande côté serveur préserve la demande manuelle sans contrat sans transformer son statut en disponibilité,passed
+product-variants.test.ts,porte de commande côté serveur un contrat arrivé à expiration repasse à inconnu et ne reprend pas la voie manuelle,passed
+product-variants.test.ts,chaîne complète : JSON → fiche → stock résolu → contrat résout les pointures sans disponibilité puis verrouille la commande,passed
+promo-engine.test.ts,Moteur de promotions — résolution pure précédence PRODUIT > CATÉGORIE > JOUR,passed
+promo-engine.test.ts,Moteur de promotions — résolution pure règle inactive ou hors fenêtre ignorée,passed
+promo-engine.test.ts,Moteur de promotions — résolution pure plafond : la commission ne descend jamais sous le plancher,passed
+promo-engine.test.ts,Moteur de promotions — résolution pure jour tunisien (UTC+1 fixe) — frontière de minuit,passed
+promo-engine.test.ts,"Moteur de promotions — résolution pure la base seed la grille jour légère (1-2 % semaine, 3-4 % week-end)",passed
+promo-engine.test.ts,"Moteur de promotions — panier, estimations et commandes la ligne du panier porte la promo du jour : original barré + prix remisé",passed
+promo-engine.test.ts,"Moteur de promotions — panier, estimations et commandes les estimations Lens portent la promo (prix remisé + original)",passed
+promo-engine.test.ts,"Moteur de promotions — panier, estimations et commandes jour désactivé → aucune promo nulle part",passed
+promo-engine.test.ts,"Moteur de promotions — panier, estimations et commandes la commande gèle la promo : discount ligne + promo_json",passed
+promo-engine.test.ts,"Moteur de promotions — panier, estimations et commandes commerce-config expose l'offre du jour pour les badges",passed
+promo-engine.test.ts,Moteur de promotions — administration GET /promos : grille + garde-fous exposés,passed
+promo-engine.test.ts,"Moteur de promotions — administration PUT jour + règle catégorie qui surcharge, plafonnée au cap",passed
+promo-engine.test.ts,Moteur de promotions — administration un rôle sans pricing:write est refusé en écriture,passed
+quiet-card.test.tsx,Quiet Card v2 — cadre studio unifié toute image produit passe par le cadre : blanc + hairline + multiply,passed
+quiet-card.test.tsx,Quiet Card v2 — cadre studio unifié le placeholder studio remplace une image absente (plus de carré muet),passed
+quiet-card.test.tsx,Quiet Card v2 — cadre studio unifié la fiche produit et la vignette panier utilisent le canvas blanc (plus de fond surface/cover),passed
+quiet-card.test.tsx,"Quiet Card v2 — promo rouge, référence Zalando le prix partagé rend : original barré gris + remisé rouge + badge rouge",passed
+quiet-card.test.tsx,"Quiet Card v2 — promo rouge, référence Zalando sans promo : un seul prix noir, aucun badge — pas de promo fantôme",passed
+quiet-card.test.tsx,"Quiet Card v2 — promo rouge, référence Zalando la ligne de résultats porte la promo rouge et le cadre studio",passed
+quiet-card.test.tsx,"Quiet Card v2 — promo rouge, référence Zalando the product detail waits for the current cart quote, not an unrelated stale promotion object",passed
+shared-card-stock-and-catalog.test.tsx,carte boutique partagée — vérifier le stock (Lens uniquement) ne montre le bouton que si la grille reçoit un gestionnaire ET un lien marchand public,passed
+shared-card-stock-and-catalog.test.tsx,carte boutique partagée — vérifier le stock (Lens uniquement) n’invente jamais un bouton pour un produit sans lien public,passed
+shared-card-stock-and-catalog.test.tsx,"carte boutique partagée — vérifier le stock (Lens uniquement) affiche le résultat frais avec son heure, ou « Stock non confirmé » en cas d’échec",passed
+shared-card-stock-and-catalog.test.tsx,"carte boutique partagée — vérifier le stock (Lens uniquement) pendant la lecture, le bouton est occupé et désactivé",passed
+shared-card-stock-and-catalog.test.tsx,carte boutique — « Combinaisons disponibles » seulement si le marchand publie des couleurs affiche le repère quand la source publie des couleurs,passed
+shared-card-stock-and-catalog.test.tsx,carte boutique — « Combinaisons disponibles » seulement si le marchand publie des couleurs n’affiche rien d’inventé sans couleur publiée,passed
+shared-card-stock-and-catalog.test.tsx,"grille d’accueil — produits du catalogue dans la carte boutique mappe le prix final, la marque et le lien marchand",passed
+shared-card-stock-and-catalog.test.tsx,grille d’accueil — produits du catalogue dans la carte boutique un produit épuisé porte un repère « Épuisé » et ne revendique aucun stock,passed
+shared-card-stock-and-catalog.test.tsx,"grille d’accueil — produits du catalogue dans la carte boutique sans prix final valable, la carte dit « Prix à confirmer » au lieu d’afficher 0",passed
+shop-checkout-screen.test.tsx,caisse v2 — le contrat la commande est créée AVANT le paiement,passed
+shop-checkout-screen.test.tsx,caisse v2 — le contrat la session et le jeton CSRF voyagent avec la requête,passed
+shop-checkout-screen.test.tsx,"caisse v2 — le contrat les refus viennent des règles extraites, jamais d’une copie locale",passed
+shop-checkout-screen.test.tsx,caisse v2 — le contrat une session absente ouvre l’authentification au lieu d’échouer en silence,passed
+shop-checkout-screen.test.tsx,caisse v2 — le contrat un code de refus inconnu reste VISIBLE pour le support,passed
+shop-checkout-screen.test.tsx,caisse v2 — le contrat les modes de livraison ne sont jamais supposés,passed
+shop-checkout-screen.test.tsx,caisse v2 — rendu s’affiche sur l’étape adresse sans réseau,passed
+shop-checkout-screen.test.tsx,"caisse v2 — rendu fermée, elle ne rend rien",passed
+shop-checkout-screen.test.tsx,caisse v2 — récupération des conditions de paiement distingue une erreur de chargement d’une boutique sans moyen encaissable,passed
+shop-checkout-screen.test.tsx,"caisse v2 — position et paiement par carte la position est FACULTATIVE et demandée après la saisie, jamais à l’ouverture",passed
+shop-checkout-screen.test.tsx,caisse v2 — position et paiement par carte un refus de géolocalisation n’empêche pas la commande,passed
+shop-checkout-screen.test.tsx,caisse v2 — position et paiement par carte le paiement par carte est RATTACHÉ à une commande déjà créée,passed
+shop-checkout-screen.test.tsx,"caisse v2 — position et paiement par carte si l’initiation échoue, la commande reste valide — l’achat n’est jamais perdu",passed
+shop-v2.test.tsx,boutique v2 — contrat une taille non confirmée n’est JAMAIS commandable,passed
+shop-v2.test.tsx,"boutique v2 — contrat le refus dit LAQUELLE des deux raisons, jamais un message vague",passed
+shop-v2.test.tsx,boutique v2 — contrat l’échelle marque exige au moins deux correspondances réelles,passed
+shop-v2.test.tsx,boutique v2 — adaptateur reporte les trois états du moteur sans en promouvoir aucun,passed
+shop-v2.test.tsx,boutique v2 — adaptateur ne publie JAMAIS une quantité : aucune source ne l’expose,passed
+shop-v2.test.tsx,boutique v2 — adaptateur n’invente pas de marque ni de description absentes,passed
+shop-v2.test.tsx,boutique v2 — adaptateur l’image passe par la composition ZAYROVI en premier,passed
+shop-v2.test.tsx,"boutique v2 — rendu la carte montre le descriptif et le prix barré, et rien d’inventé",passed
+shop-v2.test.tsx,boutique v2 — rendu la carte sans prix annonce une confirmation au lieu d’un zéro,passed
+shop-v2.test.tsx,"boutique v2 — rendu la fiche garde le prix, les informations de stock source et le choix d’option",passed
+shop-v2.test.tsx,boutique v2 — rendu le drap affiche la quantité seulement quand la source la donne,passed
+shop-v2.test.tsx,boutique v2 — rendu le panier bloque la commande tant qu’une ligne n’est pas confirmée,passed
+shop-v2.test.tsx,boutique v2 — rendu le paiement dit POURQUOI un moyen est bloqué,passed
+shop-v2.test.tsx,boutique v2 — rendu le chargement n’invente pas de message,passed
+shop-v2.test.tsx,"boutique v2 — indépendance les cartes, miniatures, couleurs et zoom consomment réellement les replis média",passed
+shop-v2.test.tsx,boutique v2 — indépendance aucun écran v2 n’importe un composant ancien,passed
+shop-v2.test.tsx,boutique v2 — indépendance la feuille v2 n’utilise que ses propres classes et aucun orange,passed
+shop-v2.test.tsx,boutique v2 — installée dans l’application les trois surfaces affichent désormais l’écran v2,passed
+shop-v2.test.tsx,boutique v2 — installée dans l’application le conteneur garde l’interface de l’ancienne fiche — retour arrière possible,passed
+shop-v2.test.tsx,boutique v2 — installée dans l’application la quantité n’a pas été perdue dans la bascule,passed
+shop-v2.test.tsx,boutique v2 — installée dans l’application « Calculer un autre article » n’a pas été perdu non plus,passed
+shop-v2.test.tsx,"boutique v2 — installée dans l’application le prix affiché vient du serveur, jamais d’un calcul dans l’écran",passed
+shop-v2.test.tsx,boutique v2 — rien perdu de l’ancienne fiche la photo s’agrandit à nouveau,passed
+shop-v2.test.tsx,boutique v2 — rien perdu de l’ancienne fiche le lien et la note de l’équipe d’achat sont de retour,passed
+shop-v2.test.tsx,boutique v2 — rien perdu de l’ancienne fiche le lien part sous le nom EXACT du contrat de commande,passed
+shop-v2.test.tsx,boutique v2 — rien perdu de l’ancienne fiche un lien vidé ne produit jamais une ligne de panier sans adresse,passed
+shop-v2.test.tsx,"boutique v2 — panier l’application affiche le panier v2, plus l’ancien tiroir",passed
+shop-v2.test.tsx,boutique v2 — panier une rupture ou un stock inconnu bloque la commande jusqu’à confirmation,passed
+shop-v2.test.tsx,"boutique v2 — panier sans conditions serveur confirmées, la commande ne part pas",passed
+shop-v2.test.tsx,boutique v2 — panier le panier n’écrit aucune règle de paiement : il lit la source unique,passed
+shop-v2.test.tsx,boutique v2 — grille produit mobile garde les actions image dans la galerie et place les détails après celle-ci,passed
+shop-v2.test.tsx,boutique v2 — grille produit mobile remplit le premier écran par la photo puis laisse le panneau la recouvrir au défilement,passed
+shop-v2.test.tsx,boutique v2 — grille produit mobile montre les actions flottantes seulement quand leur hôte les fournit,passed
+shop-v2.test.tsx,"boutique v2 — la cascade ne peut plus l’écraser la feuille est importée dans SA couche, déclarée après celles de Tailwind",passed
+shop-v2.test.tsx,boutique v2 — la cascade ne peut plus l’écraser l’ordre déclaré place la boutique en dernier — une couche tardive l’emporte,passed

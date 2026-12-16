@@ -1,0 +1,612 @@
+/* ZAYROVI DESIGN SYSTEM v1.1 — legacy compatibility tokens for screens outside
+   CustomerIdentity (notably the admin). Customer-facing v3.1 values are authored
+   in editorial/identity.json and injected by customerTheme.ts. The legacy aliases
+   below must not override that customer-scoped identity.
+   Charte : palette officielle du 2026-10-15 — noir #0A0A0A, blanc #FFFFFF, violet électrique
+   #571EF6, gris clair #F2F2F2 (« Monochrome Premium × Violet d'action »).
+
+   1. UNE SEULE ÉCHELLE NEUTRE (P0 de P4/T2, exécuté) :
+      #FFFFFF canvas · #F8F9FA surface · #EAEAEA filet · #111111 encre ·
+      #666666 encre secondaire · #0A0A0A surface sombre premium · #3F3F46
+      élément doux sur sombre. Toute l'échelle slate héritée
+      (#111318/#1d2130/#6b7280/#f8f9fe/#e2e8f0/#5b6472/#050505) est absorbée ;
+      les anciens noms survivent UNIQUEMENT comme alias sans valeur propre.
+   2. Le VIOLET ÉLECTRIQUE (#571EF6, point du logo) n'est jamais décoratif : il est
+      réservé à l'action principale (ajout au panier, caisse, paiement, connexion),
+      aux liens importants, à l'onglet / l'élément de navigation actif, au contour
+      d'une option choisie et au focus. Texte sur violet : #FFFFFF (7,19:1, AAA).
+      Le VIOLET CLAIR (#C5B2F4) est secondaire : fond d'une option choisie ou d'un
+      état actif, toujours avec un texte #0A0A0A (10,4:1) et jamais seul pour
+      signaler l'état. Jamais de grande surface violette.
+      Repère global (v4.2.0) : ≈ 3 % de l'application (2 % violet + 1 % violet
+      clair) — un repère d'ensemble, pas un quota par écran (identity.json →
+      accentShare). Plafond de sécurité par écran : identity.json → accentAreaLimit.
+      L'orange des chartes précédentes (#FF6900, #FF7900) est retiré partout ;
+      les réglages CMS qui le portent encore sont relus en violet
+      (shared/identityPolicy.ts).
+   3. Le NOIR (#0A0A0A) est l'encre premium des SURFACES : hero, announcement
+      bar, coquille Lens, rails. Jamais une dixième nuance de noir.
+   4. États : vert (#15803D) succès, rouge (#DC2626) erreur, neutre sinon.
+      Le token --ayrovi-warning (kهرماني) est supprimé : 0 usage UI (P4/T2 §1.2).
+   5. Rayons : 12 px contrôle · 16 px carte · 999 px chip. Ombres : xs/card/
+      overlay (+dark). Mouvement : 140/200/320 ms, ease-out (.22, 1, .36, 1).
+      Documentation complète : docs/DESIGN_SYSTEM.md. */
+@theme inline {
+  --color-brand: var(--ayrovi-primary);
+  --color-brand-dark: var(--ayrovi-primary-dark);
+  --color-brand-light: var(--ayrovi-primary-light);
+  --color-brand-deep: var(--ayrovi-neutral-950);
+  --color-ink-deep: var(--ayrovi-ink-deep);
+  --color-ink-soft: var(--ayrovi-ink-soft);
+  --color-cta: var(--ayrovi-cta);
+  --color-cta-dark: var(--ayrovi-cta-dark);
+  --color-cta-hover: var(--ayrovi-cta-hover);
+  --color-cta-active: var(--ayrovi-cta-active);
+  --color-cta-ink: var(--ayrovi-cta-ink);
+  --color-accent: var(--ayrovi-accent);
+  --color-accent-deep: var(--ayrovi-accent-deep);
+  --color-accent-soft: var(--ayrovi-accent-soft);
+  --color-on-accent-soft: var(--ayrovi-on-accent-soft);
+  --color-success: var(--ayrovi-success);
+  --color-success-soft: var(--ayrovi-success-soft);
+  --color-info: var(--ayrovi-info);
+  --color-info-soft: var(--ayrovi-info-soft);
+  --color-danger: var(--ayrovi-danger);
+  --color-danger-soft: var(--ayrovi-danger-soft);
+  --color-whatsapp: var(--ayrovi-whatsapp);
+  --color-whatsapp-hover: var(--ayrovi-whatsapp-hover);
+  --color-ink: var(--ayrovi-neutral-900);
+  --color-muted: var(--ayrovi-neutral-500);
+  --color-surface: var(--ayrovi-neutral-50);
+  --color-line: var(--ayrovi-neutral-200);
+  --radius-chip: var(--ayrovi-radius-chip);
+  --radius-icon: var(--ayrovi-radius-icon);
+  --shadow-xs: var(--ayrovi-shadow-xs);
+  --shadow-card-dark: var(--ayrovi-shadow-card-dark);
+  --font-sans: var(--font-primary);
+  --font-display: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+  --font-serif: var(--font-primary);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.333;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.429;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.167;
+  --text-5xl: 2.25rem;
+  --text-5xl--line-height: 1.167;
+  --text-6xl: 2.25rem;
+  --text-6xl--line-height: 1.167;
+  --text-7xl: 2.25rem;
+  --text-7xl--line-height: 1.167;
+  --radius-cta: var(--ayrovi-radius-cta);
+  --radius-control: var(--ayrovi-radius-control);
+  --radius-card: var(--ayrovi-radius-card);
+  --shadow-card: var(--ayrovi-shadow-card);
+  --shadow-overlay: var(--ayrovi-shadow-overlay);
+}
+
+@layer base {
+  /* ─────────────────────────────────────────────────────────────────────────
+   Thème sombre du back-office (E8). Bloc additif placé AVANT les blocs clairs :
+   à l'exécution il gagne par spécificité (html[data-theme='dark'] > :root), et
+   les valeurs canoniques claires restent les dernières occurrences textuelles
+   pour les verrous qui lisent le fichier à plat. On ne redéfinit que les rôles
+   sémantiques (encres, surfaces, filets) ; les tons de données (--admin-tone-*)
+   et le dégradé produit restent ceux du thème clair. Le défaut reste clair.
+   ───────────────────────────────────────────────────────────────────────── */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --admin-ink:var(--ayrovi-white);
+  --admin-ink-strong:var(--admin-ink);
+  --admin-ink-black:var(--admin-ink);
+  --admin-ink-muted:#bdbdbd;
+  --admin-text-soft:var(--admin-ink-muted);
+  --admin-surface-page:var(--ayrovi-ink-deep);
+  --admin-surface-card:#171717;
+  --admin-surface-sunken:var(--admin-surface-card);
+  --admin-surface-tint:var(--admin-surface-card);
+  --admin-surface-soft:var(--admin-surface-card);
+  --admin-line:#2a2735;
+  --admin-line-control:var(--ay-e-line-control); /* frontière des contrôles — voir la note du thème clair */
+  --admin-line-soft:#221f2c;
+  --admin-line-firm:#322e40;
+  --admin-danger-strong:#f0716b;
+  --admin-danger-text:#f08a84;
+  --admin-danger-ink:#ff8a80;
+  /* Rail & encre-sur-sombre découplés du texte dans le thème sombre : le rail
+     reste sombre et son texte reste clair (valeurs sombres ≠ valeurs claires). */
+  --admin-rail:var(--admin-surface-page);
+  --admin-on-dark:var(--ayrovi-white);
+}
+
+:root {
+    color-scheme: light;
+
+    /* — les six jetons canoniques de la charte (verrouillés par tests/design-zalando.test.ts) — */
+    --ayrovi-bg-main: #ffffff;              /* Canvas — fond pur de toutes les pages */
+    --ayrovi-bg-surface: #f2f2f2;           /* Gris clair officiel : cartes, listes, squelettes */
+    --ayrovi-border-soft: #e5e5e5;          /* Filets 1px, séparateurs fins */
+    --ayrovi-text-primary: #0a0a0a;         /* Noir officiel : titres, marques, prix, texte */
+    --ayrovi-text-secondary: #666666;       /* Encre secondaire : légendes, méta */
+    --ayrovi-color-brand-accent: #571ef6;   /* Violet électrique officiel (point du logo) — déclencheur d'action UNIQUE */
+    --ayrovi-color-brand-accent-soft: #c5b2f4; /* Violet clair (secondaire) : fond d'une option choisie, jamais une grande surface */
+
+    /* — surfaces sombres premium : la SEULE famille de noir — */
+    --ayrovi-ink-deep: #0a0a0a;             /* Hero, announcement, coquille Lens, rails */
+    --ayrovi-ink-soft: #3f3f46;             /* Éléments doux sur sombre (liseré, icône au repos) */
+
+    /* — chaîne accent : une seule source de vérité, dérivations incluses — */
+    --ayrovi-cta: var(--ayrovi-color-brand-accent);
+    --ayrovi-accent: var(--ayrovi-color-brand-accent);
+    --ayrovi-accent-soft: var(--ayrovi-color-brand-accent-soft);
+    --ayrovi-on-accent-soft: #0a0a0a;                  /* texte SUR violet clair : 10,4:1 ; le blanc y est interdit (1,9:1) */
+    --ayrovi-on-accent: #ffffff;                       /* texte SUR violet : 7,19:1, AAA */
+    --ayrovi-accent-on-dark: #926df9;                  /* violet SUR noir (panneaux sombres) : 5,45:1 */
+    --ayrovi-cta-ink: var(--ayrovi-on-accent);
+    --ayrovi-cta-hover: color-mix(in srgb, var(--ayrovi-color-brand-accent) 87%, var(--ayrovi-text-primary));
+    --ayrovi-cta-active: color-mix(in srgb, var(--ayrovi-color-brand-accent) 72%, var(--ayrovi-text-primary));
+    --ayrovi-cta-dark: var(--ayrovi-cta-hover);        /* alias compat (hover) */
+    --ayrovi-accent-dark: var(--ayrovi-cta-hover);     /* alias compat */
+    --ayrovi-accent-deep: var(--ayrovi-cta-active);    /* alias compat (pressé) */
+
+    /* — états : succès / erreur uniquement ; le kهرماني est retiré (0 usage UI) — */
+    --ayrovi-success: #15803d;
+    --ayrovi-success-soft: #e6f5ec;
+    --ayrovi-info: var(--ay-e-info, #666666);
+    --ayrovi-info-soft: var(--ay-e-info-soft, #f2f2f2);
+    --ayrovi-danger: #dc2626;
+    --ayrovi-danger-soft: #fdecec;
+
+    /* — commerce : prix remisé + badge promo (référence Zalando, 2026-09-23) —
+       SEUL accent rouge de la vitrine ; réservé au prix promo et à son badge. */
+    --ayrovi-promo: #dc2626;
+
+    /* — échelle neutre : alias de la canonique (la slate est absorbée, P0 P4/T2) — */
+    --ayrovi-primary: var(--ayrovi-text-primary);
+    --ayrovi-primary-dark: var(--ayrovi-ink-deep);
+    --ayrovi-primary-light: var(--ayrovi-ink-soft);
+    --ayrovi-neutral-50: var(--ayrovi-bg-surface);
+    --ayrovi-neutral-200: var(--ayrovi-border-soft);
+    --ayrovi-neutral-500: var(--ayrovi-text-secondary);
+    --ayrovi-neutral-900: var(--ayrovi-text-primary);
+    --ayrovi-neutral-950: var(--ayrovi-ink-deep);
+    --ayrovi-white: #ffffff;
+    --ayrovi-black: var(--ayrovi-ink-deep);
+    --ayrovi-whatsapp: #25d366;
+    --ayrovi-whatsapp-hover: #1fae53;
+    --ayrovi-gradient: linear-gradient(135deg, var(--ayrovi-ink-deep) 0%, var(--ayrovi-text-primary) 100%);
+
+    /* — focus ring (remplace l'alias mensonger --ayrovi-purple) — */
+    --ayrovi-focus-ring: var(--ayrovi-color-brand-accent);
+    --ayrovi-focus-ring-inverse: var(--ayrovi-white);
+
+    --font-primary: var(--ay-font-stack);
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --text-display: 2.5rem;
+    --text-display--line-height: 2.5rem;
+    --text-h1: 1.625rem;
+    --text-h1--line-height: 1.875rem;
+    --text-h2: 1.5rem;
+    --text-h2--line-height: 1.875rem;
+    --text-h3: 1.25rem;
+    --text-h3--line-height: 1.625rem;
+    --text-body-lg: 1.125rem;
+    --text-body-lg--line-height: 1.6875rem;
+    --text-body: 1rem;
+    --text-body--line-height: 1.5rem;
+    --text-body-md: 0.9375rem;
+    --text-body-md--line-height: 1.375rem;
+    --text-small: 0.875rem;
+    --text-small--line-height: 1.25rem;
+    --text-caption: 0.75rem;
+    --text-caption--line-height: 1rem;
+    --text-button: 0.9375rem;
+    --text-button--line-height: 1.25rem;
+    --text-nav: 0.875rem;
+    --text-nav--line-height: 1.25rem;
+    --ayrovi-font-display: var(--font-primary);
+    --ayrovi-font-body: var(--font-primary);
+    /* — forme : 3 rayons, c'est tout (contrôle / carte / chip) — */
+    --ayrovi-radius-cta: var(--ay-e-cta-radius, 999px); /* capsule d’action client */
+    --ayrovi-radius-control: 0.75rem;      /* legacy controls */
+    --ayrovi-radius-card: 1rem;            /* cartes, panneaux, modales */
+    --ayrovi-radius-chip: 999px;           /* badges, pills, pastilles  */
+    --ayrovi-radius-icon: 0.625rem;        /* boutons-icônes carrés     */
+    --ayrovi-icon-stroke: 1.5;
+
+    /* — élévation : 3 niveaux clairs + 1 sombre — */
+    --ayrovi-shadow-xs: 0 1px 2px rgb(17 19 24 / 6%);
+    --ayrovi-shadow-card: 0 12px 30px -22px rgb(17 19 24 / 22%);
+    --ayrovi-shadow-overlay: 0 24px 70px -32px rgb(17 19 24 / 35%);
+    --ayrovi-shadow-card-dark: 0 12px 30px -18px rgb(0 0 0 / 55%);
+
+    /* Customer screens v1.1 — opt-in sizing, no global restyling. */
+    --ayrovi-space-1: 0.25rem;
+    --ayrovi-space-2: 0.5rem;
+    --ayrovi-space-3: 0.75rem;
+    --ayrovi-space-4: 1rem;
+    --ayrovi-space-5: 1.25rem;
+    --ayrovi-space-6: 1.5rem;
+    --ayrovi-space-8: 2rem;
+    --ayrovi-control-height: 3rem;
+    --ayrovi-touch-target: 2.75rem;
+    --ayrovi-form-max-width: 28.75rem;
+    --ayrovi-radius-sheet: 2rem;
+    --ayrovi-auth-title-size: 1.75rem;
+
+    /* — rythme de page : gouttières et sections — */
+    --ayrovi-gutter: 1rem;
+    --ayrovi-gutter-md: 1.5rem;
+    --ayrovi-gutter-lg: 2rem;
+    --ayrovi-container: 75rem;
+    --ayrovi-container-narrow: 56rem;
+    --ayrovi-section-y-mobile: 3rem;
+    --ayrovi-section-y-desktop: 4.5rem;
+    --ayrovi-page-gap-mobile: 2rem;
+    --ayrovi-page-gap-desktop: 3rem;
+
+    /* — mouvement : 3 durées, 2 courbes ; respect de prefers-reduced-motion — */
+    --ayrovi-motion-fast: 140ms;
+    --ayrovi-motion-base: 200ms;
+    --ayrovi-motion-slow: 320ms;
+    --ayrovi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ayrovi-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+
+    /* — calques : la seule échelle z autorisée dans la vitrine — */
+    --ayrovi-z-header: 20;
+    --ayrovi-z-fab: 25;
+    --ayrovi-z-bottomnav: 30;
+    --ayrovi-z-drawer: 40;
+    --ayrovi-z-lens: 45;
+    --ayrovi-z-modal: 50;
+    --ayrovi-z-toast: 60;
+
+    /* Alias d'historique (Admin legacy) : sans valeur propre, en voie de retrait. */
+    --ayrovi-purple: var(--ayrovi-primary);
+    --ayrovi-purple-dark: var(--ayrovi-primary-dark);
+    --ayrovi-purple-light: var(--ayrovi-primary-light);
+    --ayrovi-yellow: var(--ayrovi-accent);
+    --ayrovi-deep: var(--ayrovi-neutral-950);
+    --ayrovi-ink: var(--ayrovi-neutral-900);
+    --ayrovi-muted: var(--ayrovi-neutral-500);
+    --ayrovi-surface: var(--ayrovi-neutral-50);
+    --ayrovi-border: var(--ayrovi-neutral-200);
+    --ayrovi-shadow: var(--ayrovi-shadow-card);
+    --ayrovi-font: var(--ayrovi-font-body);
+    --hostinger-purple: var(--ayrovi-primary);
+    --hostinger-purple-dark: var(--ayrovi-primary-dark);
+    --hostinger-purple-light: var(--ayrovi-primary-light);
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --text-display: 3rem;
+      --text-display--line-height: 3.25rem;
+      --text-h1: 2.25rem;
+      --text-h1--line-height: 2.625rem;
+      --text-h2: 1.75rem;
+      --text-h2--line-height: 2.125rem;
+      --text-h3: 1.375rem;
+      --text-h3--line-height: 1.75rem;
+      --text-5xl: 3rem;
+      --text-5xl--line-height: 1.083;
+      --text-6xl: 3rem;
+      --text-6xl--line-height: 1.083;
+      --text-7xl: 3rem;
+      --text-7xl--line-height: 1.083;
+    }
+  }
+}
+
+:root {
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     Noms canoniques de la couche back-office (P3/T2). Les valeurs sont celles de
+     T1, caractère par caractère : seul le NOM change, parce que huit des neuf
+     variables héritées mentaient sur leur rôle (« purple » pour un noir,
+     « yellow » pour un pêche). Les alias dépréciés en bas de bloc gardent la
+     cascade ouverte pour tout consommateur que cette phase ne réécrit pas.
+     ───────────────────────────────────────────────────────────────────────── */
+  --admin-ink-strong:var(--admin-ink); /* c'est un noir, pas un violet */
+  --admin-ink-black:var(--admin-ink); /* noir profond du rail et des dégradés */
+  --admin-warm-accent:var(--ayrovi-accent-on-dark); /* violet clair (accent officiel éclairci, 5,45:1 sur le noir) : marqueurs actifs du rail sombre et des cartes ; remplace la pêche orangée */
+  --admin-ink-muted:#595959; /* encre atténuée, pas une couleur « muette » */
+  --admin-surface-page:var(--admin-surface-card); /* surface de page */
+  --admin-surface-card:var(--ayrovi-white); /* surface de carte */
+  --admin-rail: var(--admin-ink); /* même encre que le texte : une seule valeur dans le fichier */
+
+  /* — alias dépréciés, conservés pour ne rien casser — */
+  --admin-purple: var(--admin-ink-strong); /* alias déprécié — plus aucun usage dans client/src */
+  --admin-purple-dark: var(--admin-ink-black); /* alias déprécié — plus aucun usage dans client/src */
+  --admin-yellow: var(--admin-warm-accent); /* alias déprécié — plus aucun usage dans client/src */
+  --admin-muted: var(--admin-ink-muted); /* alias déprécié — plus aucun usage dans client/src */
+  --admin-bg: var(--admin-surface-page); /* alias déprécié — plus aucun usage dans client/src */
+  --admin-card: var(--admin-surface-card); /* alias déprécié — plus aucun usage dans client/src */
+  --admin-sidebar: var(--admin-rail); /* alias déprécié — plus aucun usage dans client/src */
+
+}
+
+:root {
+  /* ─────────────────────────────────────────────────────────────────────────
+     Couche back-office (P3/T1). Les valeurs ci-dessous sont les littéraux exacts
+     que portaient `admin.css`, `back-office.css` et `interface-studio.css`. Elles
+     sont déplacées ici caractère par caractère : aucun rendu ne change. Les neuf
+     `--admin-*` gardent leurs noms actuels — `arrival-ingestion.css` (feuille gelée
+     depuis P2.0) et `AdminApp.tsx` y font référence ; les renommer en noms sémantiques
+     se fera en T2, quand cette feuille rejoindra les primitives.
+
+     Les `--admin-tone-*` sont une dette MESURÉE, pas une palette : chacune porte la
+     valeur littérale qu’elle remplace, pour que T2 consolide la longue traîne des
+     teintes en mesurant l’écart. `tests/design-tokens.test.ts` interdit tout
+     littéral dans les feuilles du back-office et fait baisser leur nombre de refs.
+     ───────────────────────────────────────────────────────────────────────── */
+  --admin-ink:var(--ayrovi-text-primary); /* déplacé depuis admin.css — jamais renommé ni retouché */
+  --admin-line:#d9d9d9; /* déplacé depuis admin.css — jamais renommé ni retouché */
+  /* Frontière des CONTRÔLES (champs, listes déroulantes) : un rôle distinct de `--admin-line`,
+     qui reste le filet décoratif des séparateurs. `--admin-line` vaut 1,41:1 sur blanc, sous le
+     seuil 3:1 que WCAG 1.4.11 demande pour identifier un composant ; les séparateurs, eux, ne
+     portent aucune information d'identification et restent donc inchangés. La valeur vient de
+     l'identité générée (`--ay-e-line-control`), pas d'un littéral ajouté ici : 3,28:1 sur blanc
+     et 3,00:1 sur la surface du thème clair, donc un seul nom couvre les deux thèmes de la console.
+     Les valeurs sont mesurées par `tests/color-contrast.test.ts`, pas affirmées ici. */
+  --admin-line-control:var(--ay-e-line-control);
+  --admin-surface-sunken:#f5f5f5; /* surface en creux des panneaux */
+  --admin-surface-tint:var(--admin-surface-sunken); /* surface teintée (fonds de groupe) */
+  --admin-surface-soft:var(--admin-surface-sunken); /* surface adoucie (encadrés, listes) */
+  --admin-line-soft:#e5e5e5; /* filet clair (listes, encadrés) */
+  --admin-line-firm:var(--admin-line); /* filet renforcé (champs, séparateurs) */
+  --admin-text-soft:var(--admin-ink-muted); /* texte tertiaire */
+  --admin-on-dark:var(--ayrovi-white); /* blanc unique : la carte et l'encre-sur-sombre partagent la valeur */
+  --admin-danger-strong:#c9362b; /* danger soutenu (bandeaux, badges) */
+  --admin-danger-text:#b42318; /* texte en erreur */
+  --admin-danger-ink:#b6251c; /* erreur profonde (barre latérale) */
+  --admin-violet:var(--ayrovi-color-brand-accent); /* accent produit (Lens, IA) = violet officiel */
+  /* — accent officiel dans la console : teintes du violet (sélection, focus, décor) — dérivées
+       d'UNE source par color-mix ; elles remplacent les teintes orangées rgba(254,112,3,…). Les états
+       « alerte » et « erreur » gardent leurs tons chauds : ce sont des significations, pas la marque. */
+  --admin-accent-tint-06:color-mix(in srgb, var(--ayrovi-color-brand-accent) 6%, transparent);
+  --admin-accent-tint-08:color-mix(in srgb, var(--ayrovi-color-brand-accent) 8%, transparent);
+  --admin-accent-tint-12:color-mix(in srgb, var(--ayrovi-color-brand-accent) 12%, transparent);
+  --admin-accent-tint-14:color-mix(in srgb, var(--ayrovi-color-brand-accent) 14%, transparent);
+  --admin-accent-tint-16:color-mix(in srgb, var(--ayrovi-color-brand-accent) 16%, transparent);
+  --admin-accent-tint-24:color-mix(in srgb, var(--ayrovi-color-brand-accent) 24%, transparent);
+  --admin-accent-tint-32:color-mix(in srgb, var(--ayrovi-color-brand-accent) 32%, transparent);
+  --admin-accent-tint-35:color-mix(in srgb, var(--ayrovi-color-brand-accent) 35%, transparent);
+  --admin-text: var(--admin-ink); /* P3/T2c — `arrival-ingestion.css:244` appelait ce nom sans qu'il existe ; alias, valeur = encre du thème */
+  --admin-danger: var(--ayrovi-danger); /* P3/T2 — AdminApp.tsx appelait cette variable sans qu'elle existe ; alias, aucune valeur nouvelle */
+
+  /* — tons verbatims : 164 valeurs longue traîne (à absorber en T2) — */
+  --admin-tone-047857:#047857;
+  --admin-tone-059669:#059669;
+  --admin-tone-0b7044:#0b7044;
+  --admin-tone-0f7147:#0f7147;
+  --admin-tone-145f40:#145f40;
+  --admin-tone-14734b:#14734b;
+  --admin-tone-168253:#168253;
+  --admin-tone-21172e:#21172e;
+  --admin-tone-23183a:#23183a;
+  --admin-tone-241735:#241735;
+  --admin-tone-25104f:#25104f;
+  --admin-tone-2a1358:#2a1358;
+  --admin-tone-2c2100:#2c2100;
+  --admin-tone-34d399:#34d399;
+  --admin-tone-3730a3:#3730a3;
+  --admin-tone-374151:#374151;
+  --admin-tone-39285a:#39285a;
+  --admin-tone-392a00:#392a00;
+  --admin-tone-473a10:#473a10;
+  --admin-tone-475569:#475569;
+  --admin-tone-4b5563:#4b5563;
+  --admin-tone-4c2bb1:#4c2bb1;
+  --admin-tone-4e27a6:#4e27a6;
+  --admin-tone-5230a4:#5230a4;
+  --admin-tone-534961:#534961;
+  --admin-tone-5a477b:#5a477b;
+  --admin-tone-5b4b70:#5b4b70;
+  --admin-tone-5d4100:#5d4100;
+  --admin-tone-5f39bf:#5f39bf;
+  --admin-tone-5f586b:#5f586b;
+  --admin-tone-5f5b66:#5f5b66;
+  --admin-tone-604700:#604700;
+  --admin-tone-685f72:#685f72;
+  --admin-tone-6c6779:#6c6779;
+  --admin-tone-6d6476:#6d6476;
+  --admin-tone-6f3a10:#6f3a10;
+  --admin-tone-6f647b:#6f647b;
+  --admin-tone-71677c:#71677c;
+  --admin-tone-746a7d:#746a7d;
+  --admin-tone-756b80:#756b80;
+  --admin-tone-756b83:#756b83;
+  --admin-tone-7650db:#7650db;
+  --admin-tone-7951df:#7951df;
+  --admin-tone-795400:#795400;
+  --admin-tone-7b7288:#7b7288;
+  --admin-tone-7d7889:#7d7889;
+  --admin-tone-7f7588:#7f7588;
+  --admin-tone-805700:#805700;
+  --admin-tone-8069bc:#8069bc;
+  --admin-tone-81778b:#81778b;
+  --admin-tone-867d91:#867d91;
+  --admin-tone-898491:#898491;
+  --admin-tone-8a4a17:#8a4a17;
+  --admin-tone-8b352b:#8b352b;
+  --admin-tone-8b88a0:#8b88a0;
+  --admin-tone-8c5b00:#8c5b00;
+  --admin-tone-8c8395:#8c8395;
+  --admin-tone-8f8c98:#8f8c98;
+  --admin-tone-918c9d:#918c9d;
+  --admin-tone-9994a0:#9994a0;
+  --admin-tone-9a3412:#9a3412;
+  --admin-tone-9aa0b4:#9aa0b4;
+  --admin-tone-9c2d25:#9c2d25;
+  --admin-tone-9c98a2:#9c98a2;
+  --admin-tone-9c98a5:#9c98a5;
+  --admin-tone-9ca3af:#9ca3af;
+  --admin-tone-a12a21:#a12a21;
+  --admin-tone-a1392f:#a1392f;
+  --admin-tone-a19daf:#a19daf;
+  --admin-tone-a1a1aa:#a1a1aa;
+  --admin-tone-a3a0b4:#a3a0b4;
+  --admin-tone-a53128:#a53128;
+  --admin-tone-a5a1ae:#a5a1ae;
+  --admin-tone-aaa6b1:#aaa6b1;
+  --admin-tone-b0adb8:#b0adb8;
+  --admin-tone-b3261e:#b3261e;
+  --admin-tone-b45309:#b45309;
+  --admin-tone-b6b2bf:#b6b2bf;
+  --admin-tone-b8dfcd:#b8dfcd;
+  --admin-tone-b91c1c:#b91c1c;
+  --admin-tone-b9acd8:#b9acd8;
+  --admin-tone-b9b7c0:#b9b7c0;
+  --admin-tone-bbf7d0:#bbf7d0;
+  --admin-tone-bcb0dc:#bcb0dc;
+  --admin-tone-c4c0ca:#c4c0ca;
+  --admin-tone-c7d2fe:#c7d2fe;
+  --admin-tone-ccc8d1:#ccc8d1;
+  --admin-tone-d1d5db:#d1d5db;
+  --admin-tone-d7cff0:#d7cff0;
+  --admin-tone-d9cef3:#d9cef3;
+  --admin-tone-d9d1e7:#d9d1e7;
+  --admin-tone-d9d3df:#d9d3df;
+  --admin-tone-d9d3e3:#d9d3e3;
+  --admin-tone-dad2ec:#dad2ec;
+  --admin-tone-dcd7e3:#dcd7e3;
+  --admin-tone-ddd5ee:#ddd5ee;
+  --admin-tone-ddd6e9:#ddd6e9;
+  --admin-tone-ddd8e6:#ddd8e6;
+  --admin-tone-ddd8ec:#ddd8ec;
+  --admin-tone-dfdbe4:#dfdbe4;
+  --admin-tone-e1ddea:#e1ddea;
+  --admin-tone-e3dfe7:#e3dfe7;
+  --admin-tone-e4f7ec:#e4f7ec;
+  --admin-tone-e5e2ee:#e5e2ee;
+  --admin-tone-e5e7ef:#e5e7ef;
+  --admin-tone-e6e2ea:#e6e2ea;
+  --admin-tone-e6f7ef:#e6f7ef;
+  --admin-tone-e9c3a3:#e9c3a3;
+  --admin-tone-e9e6f2:#e9e6f2;
+  --admin-tone-eadc9b:#eadc9b;
+  --admin-tone-ecfdf5:#ecfdf5;
+  --admin-tone-eeeaf3:#eeeaf3;
+  --admin-tone-eeeeee:#eeeeee;
+  --admin-tone-eef2ff:#eef2ff;
+  --admin-tone-efedf2:#efedf2;
+  --admin-tone-f0ebfb:#f0ebfb;
+  --admin-tone-f0ebff:#f0ebff;
+  --admin-tone-f1f5f9:#f1f5f9;
+  --admin-tone-f3d9c4:#f3d9c4;
+  --admin-tone-f4f2fa:#f4f2fa;
+  --admin-tone-f4f4f5:#f4f4f5;
+  --admin-tone-f5f1ff:#f5f1ff;
+  --admin-tone-f7c948:#f7c948;
+  --admin-tone-f7f4ff:#f7f4ff;
+  --admin-tone-fca5a5:#fca5a5;
+  --admin-tone-fde68a:#fde68a;
+  --admin-tone-fed7aa:#fed7aa;
+  --admin-tone-ffcb9f:#ffcb9f;
+  --admin-tone-ffd7bd:#ffd7bd;
+  --admin-tone-ffebe8:#ffebe8;
+  --admin-tone-fff0bd:#fff0bd;
+  --admin-tone-fff2c6:#fff2c6;
+  --admin-tone-fff5cf:#fff5cf;
+  --admin-tone-fff5d9:#fff5d9;
+  --admin-tone-fff7ed:#fff7ed;
+  --admin-tone-fff8d8:#fff8d8;
+  --admin-tone-fffbeb:#fffbeb;
+  --admin-tone-rgba-0-0-0-08:rgba(0,0,0,.08);
+  --admin-tone-rgba-0-0-0-25:rgba(0,0,0,.25);
+  --admin-tone-rgba-0-0-0-3:rgba(0,0,0,.3);
+  --admin-tone-rgba-0-0-0-4:rgba(0,0,0,.4);
+  --admin-tone-rgba-0-0-0-45:rgba(0,0,0,.45);
+  --admin-tone-rgba-0-0-0-55:rgba(0,0,0,.55);
+  --admin-tone-rgba-0-0-0-7:rgba(0,0,0,.7);
+  --admin-tone-rgba-103-61-230-08:rgba(103,61,230,.08);
+  --admin-tone-rgba-17-18-23-45:rgba(17,18,23,.45);
+  --admin-tone-rgba-17-18-23-88:rgba(17,18,23,.88);
+  --admin-tone-rgba-17-19-24-18:rgba(17,19,24,.18);
+  --admin-tone-rgba-17-19-24-34:rgba(17,19,24,.34);
+  --admin-tone-rgba-17-19-24-42:rgba(17,19,24,.42);
+  --admin-tone-rgba-17-19-24-55:rgba(17,19,24,.55);
+  --admin-tone-rgba-18-15-24-65:rgba(18,15,24,.65);
+  --admin-tone-rgba-20-18-24-85:rgba(20,18,24,.85);
+  --admin-tone-rgba-247-201-72-22:rgba(247,201,72,.22);
+  --admin-tone-rgba-254-112-3-12:rgba(254,112,3,.12);
+  --admin-tone-rgba-254-112-3-2:rgba(254,112,3,.2);
+  --admin-tone-rgba-255-255-255-025:rgba(255,255,255,.025);
+  --admin-tone-rgba-255-255-255-05:rgba(255,255,255,.05);
+  --admin-tone-rgba-255-255-255-055:rgba(255,255,255,.055);
+  --admin-tone-rgba-255-255-255-06:rgba(255,255,255,.06);
+  --admin-tone-rgba-255-255-255-07:rgba(255,255,255,.07);
+  --admin-tone-rgba-255-255-255-08:rgba(255,255,255,.08);
+  --admin-tone-rgba-255-255-255-1:rgba(255,255,255,.1);
+  --admin-tone-rgba-255-255-255-12:rgba(255,255,255,.12);
+  --admin-tone-rgba-255-255-255-75:rgba(255,255,255,.75);
+  --admin-tone-rgba-255-255-255-85:rgba(255,255,255,.85);
+  --admin-tone-rgba-255-255-255-92:rgba(255,255,255,.92);
+  --admin-tone-rgba-28-16-64-35:rgba(28,16,64,.35);
+  --admin-tone-rgba-30-20-50-15:rgba(30,20,50,.15);
+  --admin-tone-rgba-48-22-103-8:rgba(48,22,103,.8);
+  --admin-tone-rgba-5-5-5-35:rgba(5,5,5,.35);
+  --admin-tone-rgba-57-25-118-65:rgba(57,25,118,.65);
+
+  /* — ajout T2c (47 tons portés par arrival-ingestion.css) — */
+  --admin-tone-166534:#166534;
+  --admin-tone-1d4ed8:#1d4ed8;
+  --admin-tone-1e3a8a:#1e3a8a;
+  --admin-tone-2563eb:#2563eb;
+  --admin-tone-64748b:#64748b;
+  --admin-tone-7c2d12:#7c2d12;
+  --admin-tone-991b1b:#991b1b;
+  --admin-tone-9f1239:#9f1239;
+  --admin-tone-bbb7c3:#bbb7c3;
+  --admin-tone-bfdbfe:#bfdbfe;
+  --admin-tone-c05621:#c05621;
+  --admin-tone-c2410c:#c2410c;
+  --admin-tone-c9c6cc:#c9c6cc;
+  --admin-tone-cecbd3:#cecbd3;
+  --admin-tone-d4d4d8:#d4d4d8;
+  --admin-tone-d97706:#d97706;
+  --admin-tone-d9d6dc:#d9d6dc;
+  --admin-tone-e2dfe4:#e2dfe4;
+  --admin-tone-eff6ff:#eff6ff;
+  --admin-tone-f0fdf4:#f0fdf4;
+  --admin-tone-f1f1f3:#f1f1f3;
+  --admin-tone-fdba74:#fdba74;
+  --admin-tone-fecaca:#fecaca;
+  --admin-tone-fff1f2:#fff1f2;
+  --admin-tone-fff3e9:#fff3e9;
+  --admin-tone-rgba-148-163-184-15:rgba(148,163,184,.15);
+  --admin-tone-rgba-148-163-184-4:rgba(148,163,184,.4);
+  --admin-tone-rgba-17-19-24-08:rgba(17,19,24,.08);
+  --admin-tone-rgba-20-18-28-1:rgba(20,18,28,.1);
+  --admin-tone-rgba-239-68-68-12:rgba(239,68,68,.12);
+  --admin-tone-rgba-239-68-68-4:rgba(239,68,68,.4);
+  --admin-tone-rgba-255-255-255-18:rgba(255,255,255,.18);
+  --admin-tone-rgba-34-197-94-12:rgba(34,197,94,.12);
+  --admin-tone-rgba-34-197-94-14:rgba(34,197,94,.14);
+  --admin-tone-rgba-34-197-94-35:rgba(34,197,94,.35);
+  --admin-tone-rgba-34-197-94-4:rgba(34,197,94,.4);
+  --admin-tone-rgba-47-124-246-10:rgba(47,124,246,.10);
+  --admin-tone-rgba-47-124-246-28:rgba(47,124,246,.28);
+}

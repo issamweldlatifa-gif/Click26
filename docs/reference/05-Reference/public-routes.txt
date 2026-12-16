@@ -1,0 +1,264 @@
+Source: src/public/routes.ts | annotated excerpts, not executable
+351:   router.get('/hero-slides', (_req, res) => {
+352:     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+353:     const settings = db.get<any>("SELECT * FROM hero_carousel_settings WHERE id='global'");
+354:     const maxCards = Math.max(1, Math.min(12, Number(settings?.max_cards) || 6));
+355:     const rows = publishedRows(db).map((row) => ({ id: String(row.id), values: liveValues(row), palette: row.palette ? String(row.palette) : null }));
+356:     const cards = toPublicCards(db, rows, Date.now(), maxCards);
+357:     res.json({ success: true, data: cards });
+358:   });
+359: 
+360:   /* Section « à la une » de l'accueil mobile : une publication PUBLIÉE, ou rien. */
+361:   router.get('/home-featured', (_req, res) => {
+362:     const row = db.get<any>("SELECT * FROM home_featured_settings WHERE id='global'");
+363:     const settings: FeaturedSettings = row ? {
+364:       enabled: row.enabled !== 0,
+365:       source: row.source === 'pinned' ? 'pinned' : 'latest',
+366:       publicationId: String(row.publication_id || ''),
+367:       ctaLabel: String(row.cta_label || ''),
+368:     } : DEFAULT_FEATURED_SETTINGS;
+369:     const rows = db.all<any>("SELECT id,title,subtitle,image_url,publish_at,status FROM publications WHERE status='publie'");
+370:     const publication = resolveFeaturedPublication(settings, rows, Date.now());
+371:     res.json({ success: true, data: { publication, ctaLabel: settings.ctaLabel } });
+372:   });
+373: 
+374:   router.get('/hero-carousel-settings', (_req, res) => {
+375:     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+376:     const row = db.get<any>("SELECT * FROM hero_carousel_settings WHERE id='global'");
+377:     res.json({
+378:       success: true,
+379:       data: {
+380:         enabled: !row || row.enabled !== 0,
+381:         maxCards: Math.max(1, Math.min(12, Number(row?.max_cards) || 6)),
+382:         autoplay: row?.autoplay === 1,
+383:         autoplayIntervalMs: Math.max(1000, Math.min(60000, Number(row?.autoplay_interval_ms) || 5000)),
+384:         transitionMs: Math.max(100, Math.min(2000, Number(row?.transition_ms) || 300)),
+385:         paginationVisible: !row || row.pagination_visible !== 0,
+386:       },
+387:     });
+388:   });
+389: 
+390:   // Télémétrie carrousel — mesurer ne doit jamais casser l'expérience : toujours 200.
+391:   router.post('/hero-events', (req, res) => {
+392:     try {
+393:       const body = req.body && typeof req.body === 'object' ? req.body : {};
+394:       const event = String(body.event || '');
+395:       const cardId = String(body.cardId || '').trim().slice(0, 100);
+396:       if ((event === 'impression' || event === 'click') && cardId) {
+397:         const session = keyedHash(`hero:${req.ip || ''}:${req.headers['user-agent'] || ''}`).slice(0, 32);
+398:         db.run(
+399:           `INSERT INTO hero_events (id,card_id,event,destination_type,locale,session,created_at) VALUES (?,?,?,?,?,?,?)`,
+400:           `hev_${randomUUID()}`,
+401:           cardId,
+402:           event,
+403:           String(body.destinationType || '').trim().slice(0, 40),
+404:           String(body.locale || '').trim().slice(0, 12),
+405:           session,
+406:           new Date().toISOString(),
+407:         );
+408:       }
+409:     } catch (error) {
+410:       console.warn('[hero-events]', error instanceof Error ? error.message : 'failed');
+411:     }
+412:     res.json({ success: true });
+413:   });
+414: 
+490:   router.get('/products', (req, res) => {
+491:     const limit = Math.min(Math.max(Number(req.query.limit) || 12, 1), 50);
+492:     const arrivalId = typeof req.query.arrivalId === 'string' ? req.query.arrivalId : '';
+493:     const params: any[] = [];
+494:     const filter = arrivalId ? 'AND EXISTS (SELECT 1 FROM product_arrivals f WHERE f.product_id=p.id AND f.arrival_id=?)' : '';
+495:     if (arrivalId) params.push(arrivalId);
+496:     const rows = db.all<any>(`SELECT p.*,GROUP_CONCAT(pa.arrival_id) arrival_ids FROM products p
+497:       LEFT JOIN product_arrivals pa ON pa.product_id=p.id WHERE p.status='ACTIVE' AND p.visibility='CATALOG' ${filter}
+498:       GROUP BY p.id ORDER BY p.updated_at DESC LIMIT ?`, ...params, limit);
+499:     res.json({ success: true, data: rows.map(mapProduct) });
+500:   });
+501: 
+502:   /**
+503:    * Fiche d'un produit, par identifiant (page produit, « Découvrir » d'un contenu shoppable).
+504:    * Catalogue : produit ACTIVE. Temporaire : ACTIVE ET lié à un contenu publié et daté.
+505:    * Le reste (brouillon, archivé, contenu non publié) répond 404, comme un id inconnu.
+506:    */
+507:   router.get('/products/:id', (req, res) => {
+508:     const now = new Date().toISOString();
+509:     const row = db.get<any>(`SELECT p.*,GROUP_CONCAT(pa.arrival_id) arrival_ids FROM products p
+510:       LEFT JOIN product_arrivals pa ON pa.product_id=p.id WHERE p.id=? AND ${availableProductSql('p')} GROUP BY p.id`,
+511:     req.params.id, ...availableProductParams(now));
+512:     if (!row) return res.status(404).json({ success: false, error: 'Produit introuvable.' });
+513:     res.json({ success: true, data: mapProduct(row) });
+514:   });
+515: 
+516:   router.get('/promotions', (_req, res) => {
+517:     const now = new Date().toISOString();
+518:     const rows = db.all<any>(`SELECT p.*,
+519:       (SELECT GROUP_CONCAT(arrival_id) FROM promotion_arrivals WHERE promotion_id=p.id) arrival_ids,
+520:       (SELECT GROUP_CONCAT(product_id) FROM promotion_products WHERE promotion_id=p.id) product_ids
+521:       FROM promotions p WHERE p.status='ACTIVE' AND p.starts_at<=? AND p.ends_at>? ORDER BY p.starts_at DESC`, now, now)
+522:       .map((row) => ({ ...row, arrival_ids: row.arrival_ids ? row.arrival_ids.split(',') : [], product_ids: row.product_ids ? row.product_ids.split(',') : [] }));
+523:     res.json({ success: true, data: rows, serverTime: now });
+524:   });
+525: 
+526:   router.get('/stories', (_req, res) => {
+527:     const now = new Date().toISOString();
+528:     const rows = db.all<any>(`SELECT s.*,${LINKED_PRODUCT_JOIN_SELECT} FROM stories s LEFT JOIN products p ON p.id=s.product_id
+529:       WHERE s.status='PUBLISHED' AND s.publish_at<=?
+530:       AND (s.expires_at IS NULL OR s.expires_at>?) ORDER BY s.priority DESC,s.publish_at DESC`, now, now).map(withLinkedProduct)
+531:       // Story shoppable dont le produit n'est plus vendable : on coupe le lien, pour que le CTA
+532:       // existant (qui suit product_id) n'ouvre jamais une page produit morte.
+533:       .map((story) => (story.content_mode === 'shoppable' && !story.product ? { ...story, product_id: null } : story));
+534:     res.json({ success: true, data: rows, serverTime: now });
+535:   });
+536: 
+537:   /** Bloc « Stories » de la page d'accueil — réglages du conteneur (Admin → Stories). */
+609:   router.get('/social/publications', (_req, res) => {
+610:     const now = new Date().toISOString();
+611:     // Liste blanche stricte : les notes éditoriales et champs Admin ne quittent jamais l'API publique.
+612:     const rows = db.all<any>(`SELECT pub.id,pub.title,pub.subtitle,pub.channel_id,pub.image_url,pub.publish_at,pub.content_mode,${LINKED_PRODUCT_JOIN_SELECT}
+613:       FROM publications pub LEFT JOIN products p ON p.id=pub.product_id
+614:       WHERE pub.status='publie' AND pub.publish_at<=? ORDER BY pub.publish_at DESC`, now).map(withLinkedProduct);
+615:     res.json({ success: true, data: rows });
+616:   });
+617: 
+618:   router.get('/social/reels', (_req, res) => {
+619:     const now = new Date().toISOString();
+620:     const rows = db.all<any>(`SELECT r.id,r.title,r.channel_id,r.description,r.video_url,r.poster_url,r.duration_seconds,r.publish_at,r.content_mode,
+621:       (SELECT COUNT(*) FROM story_interactions i WHERE i.target_id=r.id AND i.type='view') views,
+622:       (SELECT COUNT(*) FROM story_interactions i WHERE i.target_id=r.id AND i.type='like') likes,${LINKED_PRODUCT_JOIN_SELECT}
+623:       FROM reels r LEFT JOIN products p ON p.id=r.product_id
+624:       WHERE r.status='publie' AND r.publish_at<=? ORDER BY r.publish_at DESC`, now).map(withLinkedProduct);
+625:     res.json({ success: true, data: rows });
+626:   });
+627: 
+628:   // Anciens endpoints non protégés : fermeture explicite. Le client courant utilise /social/interact.
+629:   router.post('/social/reels/:id/view', (_req, res) => res.status(410).json({ success: false, code: 'ENDPOINT_REPLACED', error: 'Utilisez /api/public/social/interact.' }));
+630:   router.post('/social/reels/:id/like', (_req, res) => res.status(410).json({ success: false, code: 'ENDPOINT_REPLACED', error: 'Utilisez /api/public/social/interact.' }));
+631: 
+632:   router.get('/story-publishers', (_req, res) => {
+633:     const rows = db.all<any>(`SELECT id,slug,name,subtitle,avatar,official FROM story_publishers ORDER BY official DESC, name`);
+634:     res.json({ success: true, data: rows });
+635:   });
+636: 
+637:   type SocialTarget = { kind: 'story' | 'post'; source: 'story' | 'publication' | 'reel' };
+638:   const publishedTarget = (targetId: string): SocialTarget | null => {
+639:     const now = new Date().toISOString();
+640:     if (db.get(`SELECT 1 FROM stories WHERE id=? AND status='PUBLISHED' AND publish_at<=?
+641:       AND (expires_at IS NULL OR expires_at>?)`, targetId, now, now)) return { kind: 'story', source: 'story' };
+642:     if (db.get(`SELECT 1 FROM publications WHERE id=? AND status='publie' AND publish_at<=?`, targetId, now)) {
+643:       return { kind: 'post', source: 'publication' };
+644:     }
+645:     if (db.get(`SELECT 1 FROM reels WHERE id=? AND status='publie' AND publish_at<=?`, targetId, now)) {
+646:       return { kind: 'post', source: 'reel' };
+647:     }
+648:     return null;
+649:   };
+650:   const interactionCounts = (targetId: string) => {
+651:     const result = { likes: 0, comments: 0, views: 0, shares: 0 };
+652:     const rows = db.all<any>(`SELECT type,COUNT(*) n FROM story_interactions WHERE target_id=? GROUP BY type`, targetId);
+653:     for (const row of rows) {
+654:       if (row.type === 'like') result.likes = Number(row.n);
+655:       if (row.type === 'comment') result.comments = Number(row.n);
+656:       if (row.type === 'view') result.views = Number(row.n);
+657:       if (row.type === 'share') result.shares = Number(row.n);
+658:     }
+659:     return result;
+660:   };
+661:   const syncReelCounters = (targetId: string, target: SocialTarget, now: string) => {
+662:     if (target.source !== 'reel') return;
+663:     const counts = interactionCounts(targetId);
+664:     db.run('UPDATE reels SET views=?,likes=?,updated_at=? WHERE id=?', counts.views, counts.likes, now, targetId);
+665:   };
+666: 
+667:   /* ===== Interactions sociales persistantes et dédupliquées ===== */
+668:   router.get('/social/counts', (req, res) => {
+669:     const ids = [...new Set(String(req.query.ids || '').split(',')
+670:       .map((value) => value.trim()).filter((value) => /^[A-Za-z0-9_-]{1,120}$/.test(value)).slice(0, 60))];
+671:     const out: Record<string, { likes: number; comments: number; views: number; shares: number }> = {};
+672:     for (const id of ids) out[id] = { likes: 0, comments: 0, views: 0, shares: 0 };
+673:     if (ids.length) {
+674:       const placeholders = ids.map(() => '?').join(',');
+675:       const rows = db.all<any>(`SELECT target_id,type,COUNT(*) n FROM story_interactions
+676:         WHERE target_id IN (${placeholders}) GROUP BY target_id,type`, ...ids);
+677:       for (const row of rows) {
+678:         const counts = out[row.target_id];
+679:         if (!counts) continue;
+680:         if (row.type === 'like') counts.likes = Number(row.n);
+681:         if (row.type === 'comment') counts.comments = Number(row.n);
+682:         if (row.type === 'view') counts.views = Number(row.n);
+683:         if (row.type === 'share') counts.shares = Number(row.n);
+684:       }
+685:     }
+686:     res.json({ success: true, data: out });
+687:   });
+688: 
+689:   router.get('/social/comments', (req, res) => {
+690:     const id = String(req.query.targetId || '').trim();
+691:     if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) return res.status(400).json({ success: false, error: 'Cible invalide.' });
+692:     if (!publishedTarget(id)) return res.status(404).json({ success: false, error: 'Contenu introuvable.' });
+693:     const rows = db.all<any>(`SELECT i.id,i.text,i.created_at,c.display_name author
+694:       FROM story_interactions i LEFT JOIN customer_accounts c ON c.id=i.account_id
+695:       WHERE i.target_id=? AND i.type='comment' ORDER BY i.created_at DESC LIMIT 100`, id).reverse();
+696:     res.json({ success: true, data: rows.map((row) => ({ id: row.id, author: row.author || 'Membre ZAYROVI', text: row.text, createdAt: row.created_at })) });
+697:   });
+698: 
+699:   router.post('/social/interact', optionalCustomer(db), (req, res) => {
+700:     const type = String(req.body?.type || '');
+701:     const targetId = String(req.body?.targetId || '').trim();
+702:     if (!['like', 'comment', 'view', 'share'].includes(type) || !/^[A-Za-z0-9_-]{1,120}$/.test(targetId)) {
+703:       return res.status(400).json({ success: false, code: 'INVALID_SOCIAL_INTERACTION', error: 'Interaction invalide.' });
+704:     }
+705:     const target = publishedTarget(targetId);
+706:     if (!target) return res.status(404).json({ success: false, code: 'SOCIAL_TARGET_NOT_FOUND', error: 'Contenu introuvable.' });
+707: 
+708:     const customer = (req as any).customer || null;
+709:     if ((type === 'like' || type === 'comment') && !customer) {
+710:       return res.status(401).json({ success: false, code: 'AUTH_REQUIRED', error: 'Créez un compte ou connectez-vous pour interagir.' });
+711:     }
+712:     const guestSession = String(req.headers['x-session-id'] || '').trim();
+713:     if (!customer && !/^[A-Za-z0-9._:-]{8,160}$/.test(guestSession)) {
+714:       return res.status(400).json({ success: false, code: 'SOCIAL_SESSION_REQUIRED', error: 'Session visiteur invalide.' });
+715:     }
+716:     const owner = customer
+717:       ? `account:${customer.id}`
+718:       : `guest:${createHash('sha256').update(guestSession).digest('hex').slice(0, 32)}`;
+719:     const accountId = customer?.id || null;
+720:     const guestHash = accountId ? null : owner;
+721:     const now = new Date().toISOString();
+722: 
+723:     if (type === 'like') {
+724:       const liked = db.transaction(() => {
+725:         const existing = db.get<any>(`SELECT id FROM story_interactions WHERE target_id=? AND type='like' AND account_id=?`, targetId, accountId);
+726:         if (existing) db.run('DELETE FROM story_interactions WHERE id=?', existing.id);
+727:         else db.run(`INSERT INTO story_interactions (id,target_id,target_kind,type,account_id,guest_hash,text,created_at)
+728:           VALUES (?,?,?,?,?,NULL,NULL,?)`,
+729:         `int_${createHash('sha256').update(`${owner}:${targetId}:like`).digest('hex').slice(0, 32)}`, targetId, target.kind, 'like', accountId, now);
+730:         syncReelCounters(targetId, target, now);
+731:         return !existing;
+732:       });
+733:       const counts = interactionCounts(targetId);
+734:       return res.json({ success: true, data: { liked, likesCount: counts.likes, counts } });
+735:     }
+736: 
+737:     if (type === 'comment') {
+738:       const text = String(req.body?.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+739:       if (text.length < 2) return res.status(400).json({ success: false, error: 'Commentaire trop court.' });
+740:       const id = `int_${randomUUID()}`;
+741:       db.run(`INSERT INTO story_interactions (id,target_id,target_kind,type,account_id,guest_hash,text,created_at)
+742:         VALUES (?,?,?,?,?,NULL,?,?)`, id, targetId, target.kind, 'comment', accountId, text, now);
+743:       return res.status(201).json({ success: true, data: { id, author: customer.displayName || 'Membre ZAYROVI', text, createdAt: now } });
+744:     }
+745: 
+746:     // Les vues et partages sont comptés par propriétaire unique afin d'éviter le gonflement artificiel.
+747:     const ownerColumn = accountId ? 'account_id' : 'guest_hash';
+748:     const ownerValue = accountId || guestHash;
+749:     const inserted = db.transaction(() => {
+750:       const existing = db.get<any>(`SELECT id FROM story_interactions WHERE target_id=? AND type=? AND ${ownerColumn}=?`, targetId, type, ownerValue);
+751:       if (existing) return false;
+752:       db.run(`INSERT INTO story_interactions (id,target_id,target_kind,type,account_id,guest_hash,text,created_at)
+753:         VALUES (?,?,?,?,?,?,NULL,?)`, `int_${randomUUID()}`, targetId, target.kind, type, accountId, guestHash, now);
+754:       syncReelCounters(targetId, target, now);
+755:       return true;
+756:     });
+757:     return res.json({ success: true, data: { recorded: inserted, counts: interactionCounts(targetId) } });
+758:   });
+759: 

@@ -1,0 +1,596 @@
+Source: src/admin/routes.ts | annotated excerpts, not executable
+749:   router.get('/stories-showcase', requireAdmin(db, 'content:read'), (_req, res) => {
+750:     const row = db.get<any>("SELECT * FROM stories_showcase_settings WHERE id='global'");
+751:     if (!row) return res.status(404).json({ success: false, error: 'Réglages du bloc Stories introuvables.' });
+752:     res.json({ success: true, data: {
+753:       title: row.title, subtitle: row.subtitle, ctaLabel: row.cta_label, ctaUrl: row.cta_url || '',
+754:       cardCount: Math.min(5, Math.max(4, Number(row.card_count ?? 4))),
+755:       enabled: Boolean(row.enabled), sortOrder: Number(row.sort_order ?? 0), updatedAt: row.updated_at,
+756:     } });
+757:   });
+758: 
+759:   router.put('/stories-showcase', requireAdmin(db, 'content:write'), async (req, res) => {
+760:     const existing = db.get<any>("SELECT * FROM stories_showcase_settings WHERE id='global'");
+761:     if (!existing) return res.status(404).json({ success: false, error: 'Réglages du bloc Stories introuvables.' });
+762: 
+763:     let ctaUrl = existing.cta_url || '';
+764:     if (req.body.ctaUrl !== undefined) {
+765:       const raw = String(req.body.ctaUrl ?? '').trim();
+766:       if (!raw) ctaUrl = '';
+767:       else {
+768:         try { ctaUrl = normalizeCtaUrl(raw); }
+769:         catch { return res.status(400).json({ success: false, error: 'Destination invalide — URL https://… ou chemin interne /…' }); }
+770:       }
+771:     }
+772: 
+773:     const text = (value: unknown, fallback: string, max: number) => String(value ?? fallback).slice(0, max);
+774:     const cardCount = Math.min(5, Math.max(4, Number(req.body.cardCount ?? existing.card_count ?? 4) || 4));
+775: 
+776:     db.run(`UPDATE stories_showcase_settings SET title=?,subtitle=?,cta_label=?,cta_url=?,card_count=?,enabled=?,sort_order=?,updated_at=? WHERE id='global'`,
+777:       text(req.body.title, existing.title, 80) || existing.title,
+778:       text(req.body.subtitle, existing.subtitle, 160),
+779:       text(req.body.ctaLabel, existing.cta_label, 60),
+780:       ctaUrl,
+781:       cardCount,
+782:       req.body.enabled === undefined ? existing.enabled : (req.body.enabled ? 1 : 0),
+783:       Math.min(999, Math.max(0, Number(req.body.sortOrder ?? existing.sort_order) || 0)),
+784:       new Date().toISOString());
+785:     audit(db, req, 'UPDATE', 'STORIES_SHOWCASE', 'global', null, null);
+786: 
+787:     const row = db.get<any>("SELECT * FROM stories_showcase_settings WHERE id='global'");
+788:     res.json({ success: true, data: {
+789:       title: row.title, subtitle: row.subtitle, ctaLabel: row.cta_label, ctaUrl: row.cta_url || '',
+797:    * Rien d'un brouillon n'atteint `/api/public/hero-slides` avant `POST /hero-slides/publish`.
+798:    * Logique partagée : src/services/heroSlideDrafts.ts (validation, fusion, carte publique). */
+799:   const heroMaxCards = () => Math.max(1, Math.min(12, Number(db.get<any>("SELECT max_cards FROM hero_carousel_settings WHERE id='global'")?.max_cards) || 6));
+800:   const heroSlideSummary = (slide: MergedSlide) => ({
+801:     id: slide.id,
+802:     status: slide.status,
+803:     changeType: slide.changeType,
+804:     liveId: slide.liveId,
+805:     ...slide.values,
+806:     imageAvailable: heroImageAvailable(slide.values.image),
+807:     hasPalette: Boolean(slide.palette),
+808:   });
+809:   const heroMerged = () => mergeSlides(publishedRows(db), draftRowsById(db), Date.now());
+810:   const heroFind = (id: string) => heroMerged().find((slide) => slide.id === id) ?? null;
+811:   const heroInvalid = (res: Response, errors: Record<string, string>) =>
+812:     res.status(422).json({ success: false, error: 'Certains champs sont invalides.', errors });
+813: 
+814:   /** Écrit (ou remplace) le brouillon ; s'il est identique au publié, il est supprimé. */
+815:   const persistHeroDraft = (id: string, changeType: ChangeType, values: SlideValues, actor: string, now: string) => {
+816:     const live = db.get<any>('SELECT * FROM hero_slides WHERE id=?', id);
+817:     if (changeType === 'UPDATE' && live && EDITABLE_FIELDS.every((field) => values[field] === liveValues(live)[field])) {
+818:       db.run('DELETE FROM hero_slide_drafts WHERE id=?', id);
+819:       return;
+820:     }
+821:     const exists = db.get<any>('SELECT id FROM hero_slide_drafts WHERE id=?', id);
+822:     const columns = EDITABLE_FIELDS.join(',');
+823:     const params = EDITABLE_FIELDS.map((field) => values[field]);
+824:     if (exists) {
+825:       db.run(`UPDATE hero_slide_drafts SET change_type=?,${EDITABLE_FIELDS.map((f) => `${f}=?`).join(',')},updated_at=?,updated_by=? WHERE id=?`,
+826:         changeType, ...params, now, actor, id);
+827:     } else {
+828:       db.run(`INSERT INTO hero_slide_drafts (id,change_type,${columns},created_at,updated_at,updated_by) VALUES (?,?,${EDITABLE_FIELDS.map(() => '?').join(',')},?,?,?)`,
+829:         id, changeType, ...params, now, now, actor);
+830:     }
+831:   };
+832: 
+833:   router.get('/hero-slides/manage', requireAdmin(db, 'content:read'), (_req, res) => {
+834:     const slides = heroMerged();
+835:     res.json({
+836:       success: true,
+837:       data: slides.map(heroSlideSummary),
+838:       pendingCount: draftRowsById(db).size,
+839:       maxCards: heroMaxCards(),
+840:       serverTime: new Date().toISOString(),
+841:     });
+842:   });
+843: 
+844:   // Aperçu = exactement ce que verrait le visiteur si les brouillons étaient publiés.
+845:   router.get('/hero-slides/preview', requireAdmin(db, 'content:read'), (_req, res) => {
+846:     res.setHeader('Cache-Control', 'no-store');
+847:     res.json({ success: true, data: previewCards(db, heroMaxCards(), Date.now()), pendingCount: draftRowsById(db).size });
+848:   });
+849: 
+850:   router.post('/hero-slides/drafts', requireAdmin(db, 'content:write'), (req, res) => {
+851:     const { values, errors } = validateSlideForSave(db, req.body ?? {}, EMPTY_VALUES);
+852:     if (Object.keys(errors).length) return heroInvalid(res, errors);
+853:     const id = `hero_slide_${randomUUID()}`;
+854:     const now = new Date().toISOString();
+855:     persistHeroDraft(id, 'CREATE', values, admin(req)?.name || 'Système', now);
+856:     audit(db, req, 'HERO_DRAFT_CREATE', 'HERO', id, null, values);
+857:     res.status(201).json({ success: true, data: heroSlideSummary(heroFind(id)!) });
+858:   });
+859: 
+860:   router.put('/hero-slides/drafts/:id', requireAdmin(db, 'content:write'), (req, res) => {
+861:     const slide = heroFind(String(req.params.id));
+862:     if (!slide) return res.status(404).json({ success: false, error: 'Carte introuvable.' });
+863:     const { values, errors } = validateSlideForSave(db, req.body ?? {}, slide.values);
+864:     if (Object.keys(errors).length) return heroInvalid(res, errors);
+865:     // Nouvelle carte ⇒ reste CREATE ; carte publiée ⇒ UPDATE (une carte « à supprimer » redevient active).
+866:     const changeType: ChangeType = slide.changeType === 'CREATE' ? 'CREATE' : 'UPDATE';
+867:     const before = slide.values;
+868:     persistHeroDraft(slide.id, changeType, values, admin(req)?.name || 'Système', new Date().toISOString());
+869:     audit(db, req, 'HERO_DRAFT_UPDATE', 'HERO', slide.id, before, values);
+870:     res.json({ success: true, data: heroSlideSummary(heroFind(slide.id)!) });
+871:   });
+872: 
+873:   router.post('/hero-slides/drafts/:id/discard', requireAdmin(db, 'content:write'), (req, res) => {
+874:     const id = String(req.params.id);
+875:     if (!db.get<any>('SELECT id FROM hero_slide_drafts WHERE id=?', id)) {
+876:       return res.status(404).json({ success: false, error: 'Aucun brouillon pour cette carte.' });
+877:     }
+878:     db.run('DELETE FROM hero_slide_drafts WHERE id=?', id);
+879:     audit(db, req, 'HERO_DRAFT_DISCARD', 'HERO', id, null, null);
+880:     const slide = heroFind(id);
+881:     res.json({ success: true, data: slide ? heroSlideSummary(slide) : null });
+882:   });
+883: 
+884:   // Suppression : une carte jamais publiée disparaît tout de suite ; une carte publiée est
+885:   // marquée « à supprimer » et ne sort qu'à la publication (annulable par PUT ou abandon).
+886:   router.delete('/hero-slides/:id', requireAdmin(db, 'content:write'), (req, res) => {
+887:     const id = String(req.params.id);
+888:     const draft = db.get<any>('SELECT * FROM hero_slide_drafts WHERE id=?', id);
+889:     const live = db.get<any>('SELECT * FROM hero_slides WHERE id=?', id);
+890:     if (!draft && !live) return res.status(404).json({ success: false, error: 'Carte introuvable.' });
+891:     if (draft?.change_type === 'CREATE') {
+892:       db.run('DELETE FROM hero_slide_drafts WHERE id=?', id);
+893:     } else if (live) {
+894:       persistHeroDraft(id, 'DELETE', liveValues(live), admin(req)?.name || 'Système', new Date().toISOString());
+895:     }
+896:     audit(db, req, 'HERO_DRAFT_DELETE', 'HERO', id, null, null);
+897:     const slide = heroFind(id);
+898:     res.json({ success: true, data: slide ? heroSlideSummary(slide) : null });
+899:   });
+900: 
+901:   router.post('/hero-slides/reorder', requireAdmin(db, 'content:write'), (req, res) => {
+902:     const ids: unknown[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+903:     if (!ids.length) return res.status(400).json({ success: false, error: 'Liste d’ordre vide.' });
+904:     const visible = new Map(heroMerged().filter((slide) => slide.changeType !== 'DELETE').map((slide) => [slide.id, slide]));
+905:     const order = ids.map(String);
+906:     if (new Set(order).size !== order.length) return res.status(400).json({ success: false, error: 'Carte listée deux fois.' });
+907:     if (order.some((id) => !visible.has(id))) return res.status(400).json({ success: false, error: 'Carte inconnue ou supprimée.' });
+908:     const now = new Date().toISOString();
+909:     const actor = admin(req)?.name || 'Système';
+910:     order.forEach((id, index) => {
+911:       const slide = visible.get(id)!;
+912:       const values = { ...slide.values, display_order: (index + 1) * 10 };
+913:       persistHeroDraft(id, slide.changeType ?? 'UPDATE', values, actor, now);
+914:     });
+915:     audit(db, req, 'HERO_REORDER', 'HERO', null, null, { order });
+916:     res.json({ success: true, data: heroMerged().map(heroSlideSummary) });
+917:   });
+918: 
+919:   router.post('/hero-slides/discard-all', requireAdmin(db, 'content:write'), (req, res) => {
+920:     const count = draftRowsById(db).size;
+921:     db.run('DELETE FROM hero_slide_drafts');
+922:     audit(db, req, 'HERO_DRAFT_DISCARD_ALL', 'HERO', null, null, { count });
+923:     res.json({ success: true, data: { discarded: count } });
+924:   });
+925: 
+926:   // Publication : tout ou rien. Chaque brouillon est revalidé ; une seule erreur ⇒ rien n'est appliqué.
+927:   router.post('/hero-slides/publish', requireAdmin(db, 'content:write'), async (req, res) => {
+928:     const drafts = [...draftRowsById(db).values()];
+929:     if (!drafts.length) return res.status(409).json({ success: false, error: 'Aucune modification à publier.' });
+930:     const problems: Record<string, Record<string, string>> = {};
+931:     for (const draft of drafts) {
+932:       if (draft.change_type === 'DELETE') continue;
+933:       const { errors } = validateSlideForSave(db, draft as unknown as Record<string, unknown>, EMPTY_VALUES);
+934:       // Visuel absent du disque : on ne publie jamais une carte qui pointe vers un fichier mort.
+935:       if (!errors.image && !heroImageAvailable(draft.image)) {
+936:         errors.image = 'Image introuvable sur le serveur : téléversez-la de nouveau.';
+937:       }
+938:       if (Object.keys(errors).length) problems[draft.id] = errors;
+939:     }
+940:     if (Object.keys(problems).length) {
+941:       return res.status(422).json({ success: false, error: 'Publication refusée : des cartes sont incomplètes.', problems });
+942:     }
+943:     const now = new Date().toISOString();
+944:     const actor = admin(req)?.name || 'Système';
+945:     const counts = { created: 0, updated: 0, deleted: 0 };
+946:     const needsPalette: Array<{ id: string; image: string }> = [];
+947:     db.run('BEGIN');
+948:     try {
+949:       for (const draft of drafts) {
+950:         if (draft.change_type === 'DELETE') {
+951:           db.run('DELETE FROM hero_slides WHERE id=?', draft.id);
+952:           counts.deleted += 1;
+953:         } else if (draft.change_type === 'CREATE') {
+954:           db.run(`INSERT INTO hero_slides (id,image,video,title,title_ar,subtitle,subtitle_ar,cta,cta_ar,target_url,display_order,active,
+955:               created_at,updated_at,destination_type,destination_value,bg_mode,bg_color,published_from,published_to,palette)
+956:             VALUES (?,?,?,?,?,?,?,?,?,'',?,?,?,?,?,?,?,?,?,?,'')`,
+957:             draft.id, draft.image, draft.video, draft.title, draft.title_ar, draft.subtitle, draft.subtitle_ar,
+958:             draft.cta, draft.cta_ar, draft.display_order, draft.active, draft.created_at || now, now,
+959:             draft.destination_type, draft.destination_value, draft.bg_mode, draft.bg_color,
+960:             draft.published_from, draft.published_to);
+961:           counts.created += 1;
+962:           needsPalette.push({ id: draft.id, image: draft.image });
+963:         } else {
+964:           const live = db.get<any>('SELECT image FROM hero_slides WHERE id=?', draft.id);
+965:           db.run(`UPDATE hero_slides SET image=?,video=?,title=?,title_ar=?,subtitle=?,subtitle_ar=?,cta=?,cta_ar=?,
+966:               destination_type=?,destination_value=?,bg_mode=?,bg_color=?,display_order=?,active=?,published_from=?,published_to=?,updated_at=?
+967:             WHERE id=?`,
+968:             draft.image, draft.video, draft.title, draft.title_ar, draft.subtitle, draft.subtitle_ar, draft.cta, draft.cta_ar,
+969:             draft.destination_type, draft.destination_value, draft.bg_mode, draft.bg_color, draft.display_order, draft.active,
+970:             draft.published_from, draft.published_to, now, draft.id);
+971:           counts.updated += 1;
+972:           // Palette recalculée seulement si l'image a changé.
+973:           if (!live || String(live.image) !== draft.image) needsPalette.push({ id: draft.id, image: draft.image });
+974:         }
+975:       }
+976:       db.run('DELETE FROM hero_slide_drafts');
+977:       db.run('COMMIT');
+978:     } catch (error) {
+979:       db.run('ROLLBACK');
+980:       throw error;
+981:     }
+982:     audit(db, req, 'HERO_PUBLISH', 'HERO', null, null, { ...counts, actor });
+983:     // Hors transaction : la palette (sharp) ne bloque pas la publication.
+984:     for (const slide of needsPalette) await refreshHeroSlidePalette(db, slide);
+985:     const cards = previewCards(db, heroMaxCards(), Date.now());
+986:     res.json({ success: true, data: counts, cards });
+987:   });
+988: 
+989:   /* ==================== HOME BLOCKS — ترتيب وإظهار كتل الصفحة الرئيسية ==================== */
+990:   const HOME_BLOCK_IDS = ['transition', 'discovery', 'brands', 'lens'] as const;
+991: 
+992:   router.get('/home-blocks', requireAdmin(db, 'content:read'), (_req, res) => {
+993:     const rows = db.all<any>('SELECT id,sort_order sortOrder,visible FROM home_blocks ORDER BY sort_order,id');
+994:     res.json({ success: true, data: rows.map((row) => ({ id: row.id, sortOrder: row.sortOrder, visible: Boolean(row.visible) })) });
+995:   });
+996: 
+997:   router.put('/home-blocks', requireAdmin(db, 'content:write'), (req, res) => {
+998:     const incoming = Array.isArray(req.body?.blocks) ? req.body.blocks : [];
+999:     if (!incoming.length) return res.status(400).json({ success: false, error: 'Aucun bloc reçu.' });
+1000:     const now = new Date().toISOString();
+1001:     incoming.forEach((block: any, index: number) => {
+1002:       const id = String(block?.id || '');
+1003:       if (!HOME_BLOCK_IDS.includes(id as never)) return;
+1004:       const existing = db.get<any>('SELECT id FROM home_blocks WHERE id=?', id);
+1005:       if (existing) db.run('UPDATE home_blocks SET sort_order=?,visible=?,updated_at=? WHERE id=?', index, block?.visible === false ? 0 : 1, now, id);
+1006:       else db.run('INSERT INTO home_blocks (id,sort_order,visible,updated_at) VALUES (?,?,?,?)', id, index, block?.visible === false ? 0 : 1, now);
+1007:     });
+1008:     audit(db, req, 'UPDATE', 'HOME_BLOCKS', 'all', null, null);
+1009:     const rows = db.all<any>('SELECT id,sort_order sortOrder,visible FROM home_blocks ORDER BY sort_order,id');
+1010:     res.json({ success: true, data: rows.map((row) => ({ id: row.id, sortOrder: row.sortOrder, visible: Boolean(row.visible) })) });
+1011:   });
+1012: 
+1013:   /* ==================== SECTION « À LA UNE » — accueil mobile (singleton 'global') ====================
+1014:    * Réglages : activée ou non, source (la plus récente, ou une publication choisie), libellé du bouton.
+1015:    * La règle de sortie vers l'application est dans src/services/homeFeatured.ts. */
+1016:   const featuredSettingsFrom = (row: any): FeaturedSettings => ({
+1017:     enabled: row ? row.enabled !== 0 : DEFAULT_FEATURED_SETTINGS.enabled,
+1018:     source: row?.source === 'pinned' ? 'pinned' : 'latest',
+1019:     publicationId: String(row?.publication_id || ''),
+1020:     ctaLabel: String(row?.cta_label || ''),
+1021:   });
+1022:   const featuredAdminView = () => {
+1023:     const settings = featuredSettingsFrom(db.get<any>("SELECT * FROM home_featured_settings WHERE id='global'"));
+1024:     const rows = db.all<any>('SELECT id,title,subtitle,image_url,publish_at,status FROM publications');
+1025:     const publications = db.all<any>('SELECT id,title,status,publish_at FROM publications ORDER BY publish_at DESC');
+1026:     return {
+1027:       enabled: settings.enabled,
+1028:       source: settings.source,
+1029:       publicationId: settings.publicationId,
+1030:       ctaLabel: settings.ctaLabel,
+1031:       publications: publications.map((row) => ({ id: row.id, title: row.title, status: row.status, publishAt: row.publish_at })),
+1032:       // Aperçu EXACT de ce que voit l'application : même résolution que la route publique.
+1033:       preview: resolveFeaturedPublication(settings, rows, Date.now()),
+1034:     };
+1035:   };
+1036: 
+1037:   router.get('/home-featured', requireAdmin(db, 'content:read'), (_req, res) => {
+1038:     res.json({ success: true, data: featuredAdminView() });
+1039:   });
+1040: 
+1041:   router.put('/home-featured', requireAdmin(db, 'content:write'), (req, res) => {
+1042:     const existing = featuredSettingsFrom(db.get<any>("SELECT * FROM home_featured_settings WHERE id='global'"));
+1043:     const next = normalizeFeaturedInput(req.body, existing);
+1044:     if (!next) {
+1045:       return res.status(400).json({ success: false, error: 'Réglage invalide : source inconnue, ou publication à choisir.' });
+1046:     }
+1047:     if (next.source === 'pinned' && !db.get('SELECT id FROM publications WHERE id=?', next.publicationId)) {
+1048:       return res.status(400).json({ success: false, error: 'Publication introuvable.' });
+1049:     }
+1050:     db.run("UPDATE home_featured_settings SET enabled=?,source=?,publication_id=?,cta_label=?,updated_at=? WHERE id='global'",
+1051:       next.enabled ? 1 : 0, next.source, next.publicationId, next.ctaLabel, new Date().toISOString());
+1052:     audit(db, req, 'UPDATE', 'HOME_FEATURED', 'global', existing, next);
+1053:     res.json({ success: true, data: featuredAdminView() });
+1054:   });
+1055: 
+1056:   /* ==================== CARROUSEL HERO — réglages (singleton 'global') ==================== */
+1057: 
+1058:   const carouselSettingsRowForApi = (row: any) => (row ? {
+1059:     enabled: row.enabled !== 0,
+1060:     maxCards: Math.max(1, Math.min(12, Number(row.max_cards) || 6)),
+1061:     autoplay: row.autoplay === 1,
+1062:     autoplayIntervalMs: Math.max(1000, Math.min(60000, Number(row.autoplay_interval_ms) || 5000)),
+1063:     transitionMs: Math.max(100, Math.min(2000, Number(row.transition_ms) || 300)),
+1064:     paginationVisible: row.pagination_visible !== 0,
+1065:   } : null);
+1066: 
+1067:   router.get('/hero-carousel-settings', requireAdmin(db, 'content:read'), (_req, res) => {
+1068:     res.json({ success: true, data: carouselSettingsRowForApi(db.get<any>("SELECT * FROM hero_carousel_settings WHERE id='global'")) });
+1069:   });
+1070: 
+1071:   router.put('/hero-carousel-settings', requireAdmin(db, 'content:write'), (req, res) => {
+1072:     const existing = db.get<any>("SELECT * FROM hero_carousel_settings WHERE id='global'");
+1073:     if (!existing) return res.status(404).json({ success: false, error: 'Réglages introuvables.' });
+1074:     const body = req.body && typeof req.body === 'object' ? req.body : {};
+1075:     const flag = (value: unknown, fallback: boolean) =>
+1076:       value === undefined ? fallback : value === true || value === 1 || value === '1';
+1077:     const clamped = (value: unknown, fallback: number, min: number, max: number) =>
+1078:       value === undefined ? fallback : Math.max(min, Math.min(max, Math.round(Number(value)) || fallback));
+1079:     db.run(`UPDATE hero_carousel_settings SET enabled=?,max_cards=?,autoplay=?,autoplay_interval_ms=?,transition_ms=?,pagination_visible=?,updated_at=? WHERE id='global'`,
+1310:   router.get('/publications', requireAdmin(db, 'content:read'), (_req, res) => socialList('publications', res));
+1311:   router.post('/publications', requireAdmin(db, 'content:write'), (req, res) => {
+1312:     const title = String(req.body?.title || '').trim().slice(0, 150);
+1313:     const channelId = String(req.body?.channel_id || '');
+1314:     const imageUrl = linkOrReject(res, req.body?.image_url, 'image');
+1315:     if (imageUrl === null) return;
+1316:     if (!title || !imageUrl || !db.get('SELECT id FROM story_publishers WHERE id=?', channelId)) {
+1317:       return res.status(400).json({ success: false, error: 'Titre, image et canal obligatoires.' });
+1318:     }
+1319:     const shoppable = decideShoppable(req.body?.content_mode, req.body?.product_id, (pid) => catalogueProductSnapshot(db, pid));
+1320:     if (shoppable.ok === false) return res.status(400).json({ success: false, code: shoppable.code, error: shoppable.error });
+1321:     const now = new Date().toISOString();
+1322:     const id = `publication_${randomUUID()}`;
+1323:     db.run(`INSERT INTO publications (id,title,subtitle,channel_id,image_url,remark,publish_at,status,content_mode,product_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+1324:       id, title, String(req.body?.subtitle || '').slice(0, 150), channelId, imageUrl, String(req.body?.remark || ''),
+1325:       req.body?.publish_at ? String(req.body.publish_at) : now, ['brouillon','publie','archive'].includes(req.body?.status) ? req.body.status : 'brouillon',
+1326:       shoppable.mode, shoppable.productId, now, now);
+1327:     audit(db, req, 'CREATE', 'SOCIAL_PUBLICATIONS', id, null, db.get<any>('SELECT * FROM publications WHERE id=?', id));
+1328:     res.status(201).json({ success: true, data: { id } });
+1329:   });
+1330:   router.put('/publications/:id', requireAdmin(db, 'content:write'), (req, res) => {
+1331:     const row = db.get<any>(`SELECT * FROM publications WHERE id=?`, req.params.id);
+1332:     if (!row) return res.status(404).json({ success: false, error: 'Publication introuvable.' });
+1333:     const imageUrl = req.body?.image_url !== undefined ? linkOrReject(res, req.body.image_url, 'image') : row.image_url;
+1334:     if (imageUrl === null) return;
+1335:     const shoppable = decideShoppable(req.body?.content_mode ?? row.content_mode, req.body?.product_id !== undefined ? req.body.product_id : row.product_id,
+1336:       (pid) => catalogueProductSnapshot(db, pid));
+1337:     if (shoppable.ok === false) return res.status(400).json({ success: false, code: shoppable.code, error: shoppable.error });
+1338:     db.run(`UPDATE publications SET title=?, subtitle=?, image_url=?, remark=?, publish_at=?, status=?, content_mode=?, product_id=?, updated_at=? WHERE id=?`,
+1339:       String(req.body?.title ?? row.title).slice(0, 150), String(req.body?.subtitle ?? row.subtitle).slice(0, 150),
+1340:       String(imageUrl).slice(0, 500), String(req.body?.remark ?? row.remark),
+1341:       req.body?.publish_at ? String(req.body.publish_at) : row.publish_at,
+1342:       ['brouillon','publie','archive'].includes(req.body?.status) ? req.body.status : row.status,
+1343:       shoppable.mode, shoppable.productId, new Date().toISOString(), req.params.id);
+1344:     audit(db, req, 'UPDATE', 'SOCIAL_PUBLICATIONS', req.params.id, row, db.get<any>('SELECT * FROM publications WHERE id=?', req.params.id));
+1345:     res.json({ success: true });
+1346:   });
+1347:   router.delete('/publications/:id', requireAdmin(db, 'content:write'), (req, res) => {
+1348:     const existing = db.get<any>('SELECT * FROM publications WHERE id=?', req.params.id);
+1349:     db.run(`DELETE FROM publications WHERE id=?`, req.params.id);
+1350:     audit(db, req, 'DELETE', 'SOCIAL_PUBLICATIONS', req.params.id, existing ? { title: existing.title, status: existing.status, channel: existing.channel_id } : null, null);
+1351:     res.json({ success: true });
+1352:   });
+1353: 
+1354:   router.get('/reels', requireAdmin(db, 'content:read'), (_req, res) => socialList('reels', res));
+1355:   router.post('/reels', requireAdmin(db, 'content:write'), (req, res) => {
+1356:     const title = String(req.body?.title || '').trim().slice(0, 150);
+1357:     const channelId = String(req.body?.channel_id || '');
+1358:     const videoUrl = linkOrReject(res, req.body?.video_url, 'video');
+1359:     if (videoUrl === null) return;
+1360:     const posterUrl = linkOrReject(res, req.body?.poster_url, 'image');
+1361:     if (posterUrl === null) return;
+1362:     if (!title || !videoUrl || !db.get('SELECT id FROM story_publishers WHERE id=?', channelId)) {
+1363:       return res.status(400).json({ success: false, error: 'Titre, vidéo et canal obligatoires.' });
+1364:     }
+1365:     const shoppable = decideShoppable(req.body?.content_mode, req.body?.product_id, (pid) => catalogueProductSnapshot(db, pid));
+1366:     if (shoppable.ok === false) return res.status(400).json({ success: false, code: shoppable.code, error: shoppable.error });
+1367:     const now = new Date().toISOString();
+1368:     const id = `reel_${randomUUID()}`;
+1369:     db.run(`INSERT INTO reels (id,title,channel_id,description,video_url,poster_url,duration_seconds,publish_at,status,views,likes,content_mode,product_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,0,0,?,?,?,?)`,
+1370:       id, title, channelId, String(req.body?.description || ''), videoUrl.slice(0, 500), posterUrl.slice(0, 500),
+1371:       Number.isFinite(Number(req.body?.duration_seconds)) ? Math.max(0, Math.round(Number(req.body.duration_seconds))) : 0,
+1372:       req.body?.publish_at ? String(req.body.publish_at) : now, ['brouillon','publie','archive'].includes(req.body?.status) ? req.body.status : 'brouillon',
+1373:       shoppable.mode, shoppable.productId, now, now);
+1374:     audit(db, req, 'CREATE', 'SOCIAL_REELS', id, null, db.get<any>('SELECT * FROM reels WHERE id=?', id));
+1375:     res.status(201).json({ success: true, data: { id } });
+1376:   });
+1377:   router.put('/reels/:id', requireAdmin(db, 'content:write'), (req, res) => {
+1378:     const row = db.get<any>(`SELECT * FROM reels WHERE id=?`, req.params.id);
+1379:     if (!row) return res.status(404).json({ success: false, error: 'Reel introuvable.' });
+1380:     const videoUrl = req.body?.video_url !== undefined ? linkOrReject(res, req.body.video_url, 'video') : row.video_url;
+1381:     if (videoUrl === null) return;
+1382:     const posterUrl = req.body?.poster_url !== undefined ? linkOrReject(res, req.body.poster_url, 'image') : row.poster_url;
+1383:     if (posterUrl === null) return;
+1384:     const shoppable = decideShoppable(req.body?.content_mode ?? row.content_mode, req.body?.product_id !== undefined ? req.body.product_id : row.product_id,
+1385:       (pid) => catalogueProductSnapshot(db, pid));
+1386:     if (shoppable.ok === false) return res.status(400).json({ success: false, code: shoppable.code, error: shoppable.error });
+1387:     db.run(`UPDATE reels SET title=?, description=?, video_url=?, poster_url=?, duration_seconds=?, publish_at=?, status=?, content_mode=?, product_id=?, updated_at=? WHERE id=?`,
+1388:       String(req.body?.title ?? row.title).slice(0, 150), String(req.body?.description ?? row.description),
+1389:       String(videoUrl).slice(0, 500),
+1390:       String(posterUrl || '').slice(0, 500),
+1391:       Number.isFinite(Number(req.body?.duration_seconds)) ? Math.max(0, Math.round(Number(req.body.duration_seconds))) : row.duration_seconds,
+1392:       req.body?.publish_at ? String(req.body.publish_at) : row.publish_at,
+1393:       ['brouillon','publie','archive'].includes(req.body?.status) ? req.body.status : row.status,
+1394:       shoppable.mode, shoppable.productId, new Date().toISOString(), req.params.id);
+1395:     audit(db, req, 'UPDATE', 'SOCIAL_REELS', req.params.id, row, db.get<any>('SELECT * FROM reels WHERE id=?', req.params.id));
+1396:     res.json({ success: true });
+1397:   });
+1398:   router.delete('/reels/:id', requireAdmin(db, 'content:write'), (req, res) => {
+1399:     const existing = db.get<any>('SELECT * FROM reels WHERE id=?', req.params.id);
+1400:     db.run(`DELETE FROM reels WHERE id=?`, req.params.id);
+1401:     audit(db, req, 'DELETE', 'SOCIAL_REELS', req.params.id, existing ? { title: existing.title, status: existing.status, channel: existing.channel_id } : null, null);
+1402:     res.json({ success: true });
+1403:   });
+1404: 
+1405:   router.get('/story-publishers', requireAdmin(db, 'content:read'), (_req, res) => {
+1406:     res.json({ success: true, data: db.all<any>(`SELECT * FROM story_publishers ORDER BY official DESC, name`) });
+1407:   });
+1408: 
+1409:   router.post('/story-publishers', requireAdmin(db, 'content:write'), (req, res) => {
+1410:     const name = String(req.body?.name || '').trim().slice(0, 60);
+1411:     if (name.length < 2) return res.status(400).json({ success: false, error: 'Nom requis.' });
+1412:     const slug = String(req.body?.slug || name).toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 40) || 'CANAL';
+1413:     const now = new Date().toISOString();
+1414:     const id = `pub_${randomUUID().slice(0, 8)}`;
+1415:     try {
+1416:       db.run(`INSERT INTO story_publishers (id,slug,name,subtitle,avatar,official,created_at,updated_at) VALUES (?,?,?,?,?,0,?,?)`,
+1417:         id, slug, name, String(req.body?.subtitle || '').slice(0, 60), String(req.body?.avatar || '').slice(0, 500), now, now);
+1418:       audit(db, req, 'CREATE', 'SOCIAL_PUBLISHERS', id, null, { slug, name });
+1419:       res.status(201).json({ success: true, data: { id } });
+1420:     } catch { res.status(409).json({ success: false, error: 'Ce canal existe déjà.' }); }
+1421:   });
+1422: 
+1423:   router.put('/story-publishers/:id', requireAdmin(db, 'content:write'), (req, res) => {
+1424:     const existing = db.get<any>(`SELECT * FROM story_publishers WHERE id=?`, req.params.id);
+1425:     if (!existing) return res.status(404).json({ success: false, error: 'Canal introuvable.' });
+1426:     const name = String(req.body?.name ?? existing.name).trim().slice(0, 60);
+1427:     db.run(`UPDATE story_publishers SET name=?, subtitle=?, avatar=?, updated_at=? WHERE id=?`,
+1428:       name || existing.name, String(req.body?.subtitle ?? existing.subtitle).slice(0, 60),
+1429:       String(req.body?.avatar ?? existing.avatar).slice(0, 500), new Date().toISOString(), req.params.id);
+1430:     audit(db, req, 'UPDATE', 'SOCIAL_PUBLISHERS', req.params.id, { name: existing.name, subtitle: existing.subtitle, avatar: existing.avatar }, { name: name || existing.name, subtitle: String(req.body?.subtitle ?? existing.subtitle).slice(0, 60) });
+1431:     res.json({ success: true });
+1432:   });
+1433: 
+1434:   router.delete('/story-publishers/:id', requireAdmin(db, 'content:write'), (req, res) => {
+1435:     const existing = db.get<any>(`SELECT * FROM story_publishers WHERE id=?`, req.params.id);
+1436:     if (!existing) return res.status(404).json({ success: false, error: 'Canal introuvable.' });
+1437:     if (existing.official) return res.status(400).json({ success: false, error: 'Le canal officiel ne peut pas être supprimé.' });
+1438:     db.run(`DELETE FROM story_publishers WHERE id=?`, req.params.id);
+1439:     res.json({ success: true });
+1440:   });
+1441: 
+1442:   router.get('/stories-stats', requireAdmin(db, 'content:read'), (_req, res) => {
+1443:     const rows = db.all<any>(`SELECT target_id, type, COUNT(*) n FROM story_interactions GROUP BY target_id, type`);
+1444:     const stats: Record<string, any> = {};
+1445:     for (const row of rows) {
+1446:       stats[row.target_id] = stats[row.target_id] || { views: 0, likes: 0, comments: 0, shares: 0 };
+1447:       stats[row.target_id][`${row.type}s`] = Number(row.n);
+1448:     }
+1449:     res.json({ success: true, data: stats });
+1450:   });
+1451: 
+1452:   /* ===== وكيل مجلتي — محرر AI Core داخل الأدمين فقط ===== */
+2177:   router.get('/promos', requireAdmin(db, 'commerce:read'), (_req, res) => {
+2178:     const commissionPercent = db.getPricingRules().commissionPercent;
+2179:     const today = resolvePromoForQuote(db);
+2180:     res.json({
+2181:       success: true,
+2182:       data: {
+2183:         rules: db.getPromoRules(),
+2184:         today: today ? { isoDay: tunisIsoDay(), percent: today.percent, label: today.label, source: today.source, ruleId: today.ruleId } : null,
+2185:         commissionPercent,
+2186:         floorPercent: MIN_COMMISSION_FLOOR_PERCENT,
+2187:         capPercent: capPromoPercent(90, commissionPercent),
+2188:       },
+2189:     });
+2190:   });
+2191: 
+2192:   router.put('/promos/:id', requireAdmin(db, 'pricing:write'), (req, res) => {
+2193:     const rule = db.get<any>('SELECT * FROM promo_rules WHERE id=?', String(req.params.id || ''));
+2194:     if (!rule) return res.status(404).json({ success: false, error: 'Règle promo introuvable.' });
+2195:     const patch: Record<string, unknown> = {};
+2196:     if (req.body?.percent !== undefined) {
+2197:       const percent = Number(req.body.percent);
+2198:       if (!Number.isFinite(percent) || percent <= 0 || percent > 90) return res.status(400).json({ success: false, error: 'Le pourcentage doit être entre 0,1 et 90.' });
+2199:       patch.percent = percent;
+2200:     }
+2201:     if (req.body?.active !== undefined) patch.active = req.body.active ? 1 : 0;
+2202:     if (req.body?.label !== undefined) {
+2203:       const label = String(req.body.label || '').trim().slice(0, 80);
+2204:       patch.label = label;
+2205:     }
+2206:     for (const field of ['starts_at', 'ends_at'] as const) {
+2207:       if (req.body?.[field] === undefined) continue;
+2208:       const value = String(req.body[field] || '').trim();
+2209:       if (value && Number.isNaN(Date.parse(value))) return res.status(400).json({ success: false, error: 'Date invalide (ISO attendu).' });
+2210:       patch[field] = value;
+2211:     }
+2212:     if (!Object.keys(patch).length) return res.status(400).json({ success: false, error: 'Aucune modification reçue.' });
+2213:     db.run(`UPDATE promo_rules SET ${Object.keys(patch).map((field) => `${field}=?`).join(',')},updated_at=? WHERE id=?`,
+2214:       ...Object.values(patch), new Date().toISOString(), rule.id);
+2215:     const after = db.get<any>('SELECT * FROM promo_rules WHERE id=?', rule.id);
+2216:     audit(db, req, 'UPDATE', 'PRICING', String(rule.id), rule, after);
+2217:     return res.json({ success: true, data: { rule: after } });
+2218:   });
+2219: 
+2220:   router.post('/promos', requireAdmin(db, 'pricing:write'), (req, res) => {
+2221:     const scope = String(req.body?.scope || '');
+2222:     if (scope !== 'CATEGORY' && scope !== 'PRODUCT') return res.status(400).json({ success: false, error: 'Portée invalide : CATEGORY ou PRODUCT uniquement (la grille jour se modifie).' });
+2223:     const target = String(req.body?.target || '').trim();
+2224:     if (!target || target.length > 120) return res.status(400).json({ success: false, error: 'Cible manquante.' });
+2225:     if (scope === 'CATEGORY' && !db.getCustomsCategories().some((item) => item.id === target)) {
+2226:       return res.status(400).json({ success: false, error: 'Catégorie douanière inconnue.' });
+2227:     }
+2228:     if (scope === 'PRODUCT' && !db.get<any>('SELECT id FROM products WHERE id=?', target)) {
+2229:       return res.status(400).json({ success: false, error: 'Produit introuvable.' });
+2230:     }
+2231:     const percent = Number(req.body?.percent);
+2232:     if (!Number.isFinite(percent) || percent <= 0 || percent > 90) return res.status(400).json({ success: false, error: 'Le pourcentage doit être entre 0,1 et 90.' });
+2233:     const starts_at = String(req.body?.starts_at || '').trim();
+2234:     const ends_at = String(req.body?.ends_at || '').trim();
+2235:     if ((starts_at && Number.isNaN(Date.parse(starts_at))) || (ends_at && Number.isNaN(Date.parse(ends_at)))) {
+2236:       return res.status(400).json({ success: false, error: 'Dates invalides (ISO attendu).' });
+2237:     }
+2238:     const now = new Date().toISOString();
+2239:     const id = `promo_${randomUUID()}`;
+2240:     db.run(`INSERT INTO promo_rules (id,scope,target,percent,label,active,starts_at,ends_at,created_at,updated_at)
+2241:       VALUES (?,?,?,?,?,1,?,?,?,?)`,
+2242:       id, scope, target, percent, String(req.body?.label || '').trim().slice(0, 80), starts_at, ends_at, now, now);
+2243:     const created = db.get<any>('SELECT * FROM promo_rules WHERE id=?', id);
+2244:     audit(db, req, 'CREATE', 'PRICING', id, null, created);
+2245:     return res.status(201).json({ success: true, data: { rule: created } });
+2246:   });
+2247: 
+2248:   router.delete('/promos/:id', requireAdmin(db, 'pricing:write'), (req, res) => {
+2249:     const rule = db.get<any>('SELECT * FROM promo_rules WHERE id=?', String(req.params.id || ''));
+2250:     if (!rule) return res.status(404).json({ success: false, error: 'Règle promo introuvable.' });
+2251:     if (rule.scope === 'DAY') return res.status(400).json({ success: false, error: 'La grille jour ne se supprime pas : désactivez le jour concerné.' });
+2252:     db.run('DELETE FROM promo_rules WHERE id=?', rule.id);
+2253:     audit(db, req, 'DELETE', 'PRICING', String(rule.id), rule, null);
+2254:     return res.json({ success: true, data: { deleted: rule.id } });
+2255:   });
+2256: 
+2388:   router.post('/uploads', requireAdmin(db, 'content:write'), async (req, res) => {
+2389:     const dataUrl = String(req.body?.dataUrl || '');
+2390:     const img = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+2391:     const vid = /^data:video\/(mp4|webm|ogg|x-m4v|quicktime);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+2392:     const match = img || vid;
+2393:     if (!match) return res.status(400).json({ success: false, error: 'Format non supporté. Images : PNG/JPEG/WEBP/GIF · Vidéos : MP4/WEBM/OGG/M4V.' });
+2394:     const input = Buffer.from(match[2], 'base64');
+2395:     const isVideo = Boolean(vid);
+2396:     const maxBytes = isVideo ? 10 * 1024 * 1024 : 4 * 1024 * 1024;
+2397:     if (!input.length || input.length > maxBytes) return res.status(400).json({ success: false, error: isVideo ? 'La vidéo doit peser moins de 10 Mo.' : 'L’image doit peser moins de 4 Mo.' });
+2398: 
+2399:     let output: Buffer<ArrayBufferLike> = input;
+2400:     let extension = match[1] === 'jpeg' ? 'jpg' : match[1] === 'x-m4v' ? 'm4v' : match[1] === 'quicktime' ? 'mov' : match[1];
+2401:     try {
+2402:       if (img && match[1] !== 'gif') {
+2403:         const normalized = await normalizeUploadedImage(input, `image/${match[1]}`);
+2404:         output = normalized.buffer;
+2405:         extension = normalized.mimeType === 'image/jpeg' ? 'jpg' : normalized.mimeType.split('/')[1];
+2406:       } else if (img) {
+2407:         const signature = input.length >= 6 ? input.toString('ascii', 0, 6) : '';
+2408:         if (!['GIF87a', 'GIF89a'].includes(signature)) throw new Error('INVALID_MEDIA_SIGNATURE');
+2409:       } else {
+2410:         const kind = match[1];
+2411:         const valid = kind === 'webm'
+2412:           ? input.length >= 4 && input.readUInt32BE(0) === 0x1a45dfa3
+2413:           : kind === 'ogg'
+2414:             ? input.length >= 4 && input.toString('ascii', 0, 4) === 'OggS'
+2415:             : input.length >= 12 && input.toString('ascii', 4, 8) === 'ftyp';
+2416:         if (!valid) throw new Error('INVALID_MEDIA_SIGNATURE');
+2417:       }
+2418:     } catch {
+2419:       return res.status(415).json({ success: false, code: 'INVALID_MEDIA', error: 'Le contenu du fichier ne correspond pas au format annoncé.' });
+2420:     }
+2421: 
+2422:     try {
+2423:       const directory = path.resolve(process.cwd(), 'data', 'uploads');
+2424:       fs.mkdirSync(directory, { recursive: true });
+2425:       const filename = `${Date.now()}-${randomUUID()}.${extension}`;
+2426:       fs.writeFileSync(path.join(directory, filename), output, { flag: 'wx' });
+2427:       const url = `/uploads/${filename}`;
+2428:       audit(db, req, 'UPLOAD', 'MEDIA', filename, null, { url, bytes: output.length });
+2429:       res.status(201).json({ success: true, data: { url, filename, size: output.length } });
+2430:     } catch (error: any) {
+2431:       console.error('[Admin media upload]', error?.message || error);
+2432:       res.status(500).json({ success: false, code: 'MEDIA_WRITE_FAILED', error: 'Le média n’a pas pu être enregistré.' });
+2433:     }
+2434:   });
+2435: 

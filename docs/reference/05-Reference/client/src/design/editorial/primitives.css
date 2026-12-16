@@ -1,0 +1,57 @@
+/* Component skin for explicit editorial surfaces only. No global reset or !important.
+   Attach these classes to the existing shared primitives during screen migration. */
+[data-ay-design="editorial"] {
+  color: var(--ay-e-ink);
+  background: var(--ay-e-canvas);
+  font: var(--ay-font-body-weight) 16px/var(--ay-font-body-line-height) var(--ay-font-stack);
+  letter-spacing: 0;
+  color-scheme: light;
+}
+[data-ay-design="editorial"]:lang(ar) { line-height: var(--ay-font-arabic-line-height); }
+[data-ay-design="editorial"][data-tone="dark"] { color-scheme: dark; }
+[data-ay-design="editorial"] .ay-e-display {
+  font: var(--ay-font-heading-weight) clamp(26px, 4vw, 40px)/var(--ay-font-heading-line-height) var(--ay-font-stack);
+  font-stretch: var(--ay-font-heading-width);
+  text-wrap: balance;
+  font-synthesis: none;
+}
+[data-ay-design="editorial"]:lang(ar) .ay-e-display { font-stretch: 100%; line-height: var(--ay-font-arabic-heading-line-height); }
+[data-ay-design="editorial"] .ay-e-label { font-size: 14px; font-weight: var(--ay-font-label-weight); }
+[data-ay-design="editorial"] .ay-e-caption { font-size: 12px; color: var(--ay-e-muted); }
+[data-ay-design="editorial"] .ay-e-number { font-family: var(--ay-font-stack); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+[data-ay-design="editorial"] .ay-e-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--ay-e-control-height); min-width: var(--ay-e-min-target);
+  max-width: 100%; padding: 10px 20px; border: 1px solid var(--ay-e-action);
+  border-radius: var(--ay-e-cta-radius); background: var(--ay-e-action);
+  color: var(--ay-e-on-action); font: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer; text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+[data-ay-design="editorial"] .ay-e-button:hover { background: var(--ay-e-action-hover); }
+[data-ay-design="editorial"] .ay-e-button:active { border-color: var(--ay-e-ink); }
+[data-ay-design="editorial"] .ay-e-button--secondary { border-radius: var(--ay-e-control-radius); background: var(--ay-e-canvas); color: var(--ay-e-ink); border-color: var(--ay-e-line); }
+[data-ay-design="editorial"] .ay-e-button--secondary:hover { background: var(--ay-e-surface); }
+[data-ay-design="editorial"] .ay-e-button:disabled { opacity: .45; cursor: not-allowed; }
+[data-ay-design="editorial"] .ay-e-input {
+  width: 100%; min-width: 0; min-height: var(--ay-e-control-height);
+  padding: 10px 12px; border: 1px solid var(--ay-e-muted); border-radius: var(--ay-e-control-radius);
+  background: var(--ay-e-canvas); color: var(--ay-e-ink); font: inherit; font-size: 16px;
+}
+[data-ay-design="editorial"] .ay-e-input[aria-invalid="true"] { border-color: var(--ay-e-danger); }
+[data-ay-design="editorial"] .ay-e-input:disabled { opacity: .55; cursor: not-allowed; }
+[data-ay-design="editorial"] :where(button,a,input,textarea,select,[tabindex]):focus-visible {
+  outline: 2px solid var(--ay-e-focus); outline-offset: 3px;
+}
+[data-ay-design="editorial"] .ay-e-card { border: 1px solid var(--ay-e-line); border-radius: var(--ay-e-card-radius); background: var(--ay-e-canvas); padding: 24px; }
+[data-ay-design="editorial"] .ay-e-rule { height: 1px; border: 0; background: var(--ay-e-line); margin-block: 24px; }
+[data-ay-design="editorial"] .ay-e-marker { display: inline-block; width: 6px; height: 6px; background: var(--ay-e-accent); }
+[data-ay-design="editorial"] .ay-e-error { color: var(--ay-e-danger); font-size: 14px; }
+.ay-editorial-icon { display: inline-block; flex: 0 0 auto; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) {
+  [data-ay-design="editorial"] .ay-e-button { transition: none; }
+}
+@media (forced-colors: active) {
+  [data-ay-design="editorial"] .ay-e-button { border-color: ButtonText; }
+  [data-ay-design="editorial"] :where(button,a,input,textarea,select,[tabindex]):focus-visible { outline-color: Highlight; }
+}

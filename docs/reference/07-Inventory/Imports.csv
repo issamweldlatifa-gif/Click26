@@ -1,0 +1,687 @@
+﻿Source,Import,Resolved or candidate,Decision
+client/src/admin/AdminPricingPage.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/AdminPricingPage.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/AdminPricingPage.tsx,react,react,runtime / package / alias
+client/src/admin/AdminPromosPage.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/AdminPromosPage.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/AdminPromosPage.tsx,react,react,runtime / package / alias
+client/src/admin/HeroSettingsPanel.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/HeroSettingsPanel.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/HeroSettingsPanel.tsx,react,react,runtime / package / alias
+client/src/admin/HeroSlidesManagePage.tsx,../../../shared/heroDestinations,shared/heroDestinations.ts,included
+client/src/admin/HeroSlidesManagePage.tsx,./HeroSettingsPanel,client/src/admin/HeroSettingsPanel.tsx,included
+client/src/admin/HeroSlidesManagePage.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/HeroSlidesManagePage.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/HeroSlidesManagePage.tsx,./moveHint,client/src/admin/moveHint.ts,replace / inspect
+client/src/admin/HeroSlidesManagePage.tsx,react,react,runtime / package / alias
+client/src/admin/LensSectionPage.tsx,../../../shared/identityPolicy,shared/identityPolicy.ts,replace / inspect
+client/src/admin/LensSectionPage.tsx,../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/admin/LensSectionPage.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/LensSectionPage.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/LensSectionPage.tsx,./moveHint,client/src/admin/moveHint.ts,replace / inspect
+client/src/admin/LensSectionPage.tsx,react,react,runtime / package / alias
+client/src/admin/ProductIntegration.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/ProductIntegration.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/ProductIntegration.tsx,react,react,runtime / package / alias
+client/src/admin/SocialAdminPage.tsx,../../../shared/mediaLinks,shared/mediaLinks.ts,included
+client/src/admin/SocialAdminPage.tsx,../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/admin/SocialAdminPage.tsx,./CataloguePages,client/src/admin/CataloguePages.tsx,replace / inspect
+client/src/admin/SocialAdminPage.tsx,./ProductIntegration,client/src/admin/ProductIntegration.tsx,included
+client/src/admin/SocialAdminPage.tsx,./StoriesStudio,client/src/admin/StoriesStudio.tsx,included
+client/src/admin/SocialAdminPage.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/SocialAdminPage.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/SocialAdminPage.tsx,./mediaUpload,client/src/admin/mediaUpload.ts,replace / inspect
+client/src/admin/SocialAdminPage.tsx,react,react,runtime / package / alias
+client/src/admin/StoriesStudio.tsx,../../../shared/mediaLinks,shared/mediaLinks.ts,included
+client/src/admin/StoriesStudio.tsx,../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/admin/StoriesStudio.tsx,./ProductIntegration,client/src/admin/ProductIntegration.tsx,included
+client/src/admin/StoriesStudio.tsx,./api,client/src/admin/api.ts,replace / inspect
+client/src/admin/StoriesStudio.tsx,./components,client/src/admin/components.tsx,replace / inspect
+client/src/admin/StoriesStudio.tsx,./mediaUpload,client/src/admin/mediaUpload.ts,replace / inspect
+client/src/admin/StoriesStudio.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/InteractiveLensResults.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/InteractiveLensResults.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/InteractiveLensResults.tsx,../../shop/ProductGrid,client/src/shop/ProductGrid.tsx,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,../../shop/adapter,client/src/shop/adapter.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,../../types,client/src/types.ts,replace / inspect
+client/src/ayrovix/components/InteractiveLensResults.tsx,../services/lensApi,client/src/ayrovix/services/lensApi.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,../services/lensSelectionGeometry,client/src/ayrovix/services/lensSelectionGeometry.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,../services/lensStream,client/src/ayrovix/services/lensStream.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,../services/resultPolicy,client/src/ayrovix/services/resultPolicy.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,./lens-results.css,client/src/ayrovix/components/lens-results.css,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,./useLensFavorites,client/src/ayrovix/components/useLensFavorites.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,./useLensResultsSheet,client/src/ayrovix/components/useLensResultsSheet.ts,included
+client/src/ayrovix/components/InteractiveLensResults.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LensCamera.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LensCamera.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LensCamera.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LensHelp.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LensHelp.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/ayrovix/components/LensHelp.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LensHelp.tsx,./lens-camera.css,client/src/ayrovix/components/lens-camera.css,included
+client/src/ayrovix/components/LensHelp.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LensHistory.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LensHistory.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LensHistory.tsx,../services/history,client/src/ayrovix/services/history.ts,included
+client/src/ayrovix/components/LensHistory.tsx,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/components/LensHistory.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LensLauncher.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../design/AppHeader,client/src/design/AppHeader.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,../../hooks/useBodyScrollLock,client/src/hooks/useBodyScrollLock.ts,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../navigation/NavigationHistory,client/src/navigation/NavigationHistory.tsx,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../services/nativeShell,client/src/services/nativeShell.ts,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../services/publicApi,client/src/services/publicApi.ts,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../shop,client/src/shop/index.ts,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../../types,client/src/types.ts,replace / inspect
+client/src/ayrovix/components/LensLauncher.tsx,../services/history,client/src/ayrovix/services/history.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/imagePrep,client/src/ayrovix/services/imagePrep.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/lensApi,client/src/ayrovix/services/lensApi.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/lensStream,client/src/ayrovix/services/lensStream.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/productAttributes,client/src/ayrovix/services/productAttributes.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/productEnrichment,client/src/ayrovix/services/productEnrichment.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/productSelection,client/src/ayrovix/services/productSelection.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../services/resultPolicy,client/src/ayrovix/services/resultPolicy.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,./InteractiveLensResults,client/src/ayrovix/components/InteractiveLensResults.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./LensCamera,client/src/ayrovix/components/LensCamera.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./LensHelp,client/src/ayrovix/components/LensHelp.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./LensHistory,client/src/ayrovix/components/LensHistory.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./LensNavigation,client/src/ayrovix/components/LensNavigation.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./LensUpload,client/src/ayrovix/components/LensUpload.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./LiveCamera,client/src/ayrovix/components/LiveCamera.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./ProductCandidates,client/src/ayrovix/components/ProductCandidates.tsx,included
+client/src/ayrovix/components/LensLauncher.tsx,./useLensFavorites,client/src/ayrovix/components/useLensFavorites.ts,included
+client/src/ayrovix/components/LensLauncher.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LensNavigation.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LensNavigation.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LensNavigation.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LensUpload.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LensUpload.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LensUpload.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/LiveCamera.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/LiveCamera.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/ayrovix/components/LiveCamera.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/LiveCamera.tsx,../../navigation/NavigationHistory,client/src/navigation/NavigationHistory.tsx,replace / inspect
+client/src/ayrovix/components/LiveCamera.tsx,../services/liveVisionRuntime,client/src/ayrovix/services/liveVisionRuntime.ts,included
+client/src/ayrovix/components/LiveCamera.tsx,../services/qr,client/src/ayrovix/services/qr.ts,included
+client/src/ayrovix/components/LiveCamera.tsx,./LensHelp,client/src/ayrovix/components/LensHelp.tsx,included
+client/src/ayrovix/components/LiveCamera.tsx,./lens-camera.css,client/src/ayrovix/components/lens-camera.css,included
+client/src/ayrovix/components/LiveCamera.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/MerchantRating.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/MerchantRating.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/MerchantRating.tsx,../services/resultPolicy,client/src/ayrovix/services/resultPolicy.ts,included
+client/src/ayrovix/components/MerchantRating.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/ProductCandidates.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/ProductCandidates.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/ProductCandidates.tsx,../services/resultPolicy,client/src/ayrovix/services/resultPolicy.ts,included
+client/src/ayrovix/components/ProductCandidates.tsx,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/components/ProductCandidates.tsx,./MerchantRating,client/src/ayrovix/components/MerchantRating.tsx,included
+client/src/ayrovix/components/ProductCandidates.tsx,./quiet-card,client/src/ayrovix/components/quiet-card.tsx,included
+client/src/ayrovix/components/ProductCandidates.tsx,motion/react,motion,runtime / package / alias
+client/src/ayrovix/components/ProductCandidates.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/quiet-card.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/ayrovix/components/quiet-card.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/ayrovix/components/quiet-card.tsx,../services/mediaIsolation,client/src/ayrovix/services/mediaIsolation.ts,included
+client/src/ayrovix/components/quiet-card.tsx,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/components/quiet-card.tsx,./quiet-card.css,client/src/ayrovix/components/quiet-card.css,included
+client/src/ayrovix/components/quiet-card.tsx,react,react,runtime / package / alias
+client/src/ayrovix/components/useLensFavorites.ts,../../customer/api,client/src/customer/api.ts,replace / inspect
+client/src/ayrovix/components/useLensFavorites.ts,../../types,client/src/types.ts,replace / inspect
+client/src/ayrovix/components/useLensFavorites.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/components/useLensFavorites.ts,react,react,runtime / package / alias
+client/src/ayrovix/components/useLensResultsSheet.ts,react,react,runtime / package / alias
+client/src/ayrovix/services/history.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/services/lensApi.ts,../../utils/session,client/src/utils/session.ts,replace / inspect
+client/src/ayrovix/services/lensApi.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/services/lensApi.ts,./lensStream,client/src/ayrovix/services/lensStream.ts,included
+client/src/ayrovix/services/liveScanner.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/services/liveVisionRuntime.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/services/liveVisionRuntime.ts,./lensApi,client/src/ayrovix/services/lensApi.ts,included
+client/src/ayrovix/services/liveVisionRuntime.ts,./liveScanner,client/src/ayrovix/services/liveScanner.ts,included
+client/src/ayrovix/services/productEnrichment.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/services/productSelection.ts,../../../../shared/variantPolicy,shared/variantPolicy.ts,included
+client/src/ayrovix/services/productSelection.ts,../types,client/src/ayrovix/types.ts,included
+client/src/ayrovix/services/qr.ts,@zxing/library,@zxing/library,runtime / package / alias
+client/src/ayrovix/services/resultPolicy.ts,../types,client/src/ayrovix/types.ts,included
+client/src/components/HeroCarousel.tsx,../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/HeroCarousel.tsx,../utils/publicLinks,client/src/utils/publicLinks.ts,included
+client/src/components/HeroCarousel.tsx,react,react,runtime / package / alias
+client/src/components/LensFeature.tsx,../utils/publicLinks,client/src/utils/publicLinks.ts,included
+client/src/components/LensFeature.tsx,./QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/LensFeature.tsx,react,react,runtime / package / alias
+client/src/components/StoriesShowcase.tsx,../navigation/NavigationHistory,client/src/navigation/NavigationHistory.tsx,replace / inspect
+client/src/components/StoriesShowcase.tsx,../social/components/CommentSheet,client/src/social/components/CommentSheet.tsx,included
+client/src/components/StoriesShowcase.tsx,../social/components/StoryCircles,client/src/social/components/StoryCircles.tsx,included
+client/src/components/StoriesShowcase.tsx,../social/components/StoryViewer,client/src/social/components/StoryViewer.tsx,included
+client/src/components/StoriesShowcase.tsx,../social/storyService,client/src/social/storyService.ts,included
+client/src/components/StoriesShowcase.tsx,../social/types,client/src/social/types.ts,included
+client/src/components/StoriesShowcase.tsx,./QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/StoriesShowcase.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AiAssistantDrawer.tsx,../../ayrovix/services/lensApi,client/src/ayrovix/services/lensApi.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,../../ayrovix/services/productSelection,client/src/ayrovix/services/productSelection.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,../../ayrovix/services/resultPolicy,client/src/ayrovix/services/resultPolicy.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,../../ayrovix/types,client/src/ayrovix/types.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,../../hooks/useBodyScrollLock,client/src/hooks/useBodyScrollLock.ts,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,../../navigation/NavigationHistory,client/src/navigation/NavigationHistory.tsx,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,../../shop,client/src/shop/index.ts,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,../../utils/session,client/src/utils/session.ts,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,../AyroviMotion,client/src/components/AyroviMotion.tsx,replace / inspect
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantAttachmentSheet,client/src/components/assistant/AssistantAttachmentSheet.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantComposer,client/src/components/assistant/AssistantComposer.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantFeedbackSheet,client/src/components/assistant/AssistantFeedbackSheet.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantHeader,client/src/components/assistant/AssistantHeader.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantHistoryNotice,client/src/components/assistant/AssistantHistoryNotice.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantMessages,client/src/components/assistant/AssistantMessages.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantSideMenu,client/src/components/assistant/AssistantSideMenu.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./AssistantVoiceModeScreen,client/src/components/assistant/AssistantVoiceModeScreen.tsx,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./assistantApi,client/src/components/assistant/assistantApi.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./conversationHistory,client/src/components/assistant/conversationHistory.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./media/VoiceNoteCapture,client/src/components/assistant/media/VoiceNoteCapture.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./media/mediaLabels,client/src/components/assistant/media/mediaLabels.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./media/useAssistantAttachments,client/src/components/assistant/media/useAssistantAttachments.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./messageActions,client/src/components/assistant/messageActions.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./voice/VoiceChatController,client/src/components/assistant/voice/VoiceChatController.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,./voice/types,client/src/components/assistant/voice/types.ts,included
+client/src/components/assistant/AiAssistantDrawer.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantAttachmentSheet.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/components/assistant/AssistantAttachmentSheet.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantAttachmentSheet.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantAttachmentSheet.tsx,./AssistantMediaPending,client/src/components/assistant/AssistantMediaPending.tsx,included
+client/src/components/assistant/AssistantAttachmentSheet.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantBrandMark.tsx,../AyroviMotion,client/src/components/AyroviMotion.tsx,replace / inspect
+client/src/components/assistant/AssistantBrandMark.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantComposer.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantComposer.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantComposer.tsx,./AssistantMediaPending,client/src/components/assistant/AssistantMediaPending.tsx,included
+client/src/components/assistant/AssistantComposer.tsx,./composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/AssistantComposer.tsx,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/AssistantComposer.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantFeedbackSheet.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/components/assistant/AssistantFeedbackSheet.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantFeedbackSheet.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantFeedbackSheet.tsx,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/AssistantFeedbackSheet.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantHeader.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantHeader.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantHeader.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantHistoryNotice.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantHistoryNotice.tsx,./conversationHistory,client/src/components/assistant/conversationHistory.ts,included
+client/src/components/assistant/AssistantHistoryNotice.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantMediaPending.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantMediaPending.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantMediaPending.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantMessageActions.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantMessageActions.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantMessageActions.tsx,./composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/AssistantMessageActions.tsx,./messageActions,client/src/components/assistant/messageActions.ts,included
+client/src/components/assistant/AssistantMessageActions.tsx,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/AssistantMessageActions.tsx,./useMessageReader,client/src/components/assistant/useMessageReader.ts,included
+client/src/components/assistant/AssistantMessageActions.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantMessages.tsx,../../ayrovix/components/MerchantRating,client/src/ayrovix/components/MerchantRating.tsx,included
+client/src/components/assistant/AssistantMessages.tsx,../../ayrovix/services/resultPolicy,client/src/ayrovix/services/resultPolicy.ts,included
+client/src/components/assistant/AssistantMessages.tsx,../../ayrovix/types,client/src/ayrovix/types.ts,included
+client/src/components/assistant/AssistantMessages.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantMessages.tsx,../../shop,client/src/shop/index.ts,replace / inspect
+client/src/components/assistant/AssistantMessages.tsx,../AyroviMotion,client/src/components/AyroviMotion.tsx,replace / inspect
+client/src/components/assistant/AssistantMessages.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantMessages.tsx,./AssistantBrandMark,client/src/components/assistant/AssistantBrandMark.tsx,included
+client/src/components/assistant/AssistantMessages.tsx,./AssistantMessageActions,client/src/components/assistant/AssistantMessageActions.tsx,included
+client/src/components/assistant/AssistantMessages.tsx,./composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/AssistantMessages.tsx,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/AssistantMessages.tsx,./useMessageReader,client/src/components/assistant/useMessageReader.ts,included
+client/src/components/assistant/AssistantMessages.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantSideMenu.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/components/assistant/AssistantSideMenu.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantSideMenu.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantSideMenu.tsx,./AssistantHistoryNotice,client/src/components/assistant/AssistantHistoryNotice.tsx,included
+client/src/components/assistant/AssistantSideMenu.tsx,./conversationHistory,client/src/components/assistant/conversationHistory.ts,included
+client/src/components/assistant/AssistantSideMenu.tsx,react,react,runtime / package / alias
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,../../design/ui/Price,client/src/design/ui/Price.tsx,included
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,../../styles/editorial-voice.css,client/src/styles/editorial-voice.css,replace / inspect
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,../QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,./AssistantMediaPending,client/src/components/assistant/AssistantMediaPending.tsx,included
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,./VoiceLevel,client/src/components/assistant/VoiceLevel.tsx,included
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,./voice/settings,client/src/components/assistant/voice/settings.ts,included
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,./voice/types,client/src/components/assistant/voice/types.ts,included
+client/src/components/assistant/AssistantVoiceModeScreen.tsx,react,react,runtime / package / alias
+client/src/components/assistant/VoiceLevel.tsx,../../hooks/useSmoothedLevel,client/src/hooks/useSmoothedLevel.ts,replace / inspect
+client/src/components/assistant/VoiceLevel.tsx,react,react,runtime / package / alias
+client/src/components/assistant/assistantApi.ts,../../utils/session,client/src/utils/session.ts,replace / inspect
+client/src/components/assistant/assistantApi.ts,../AyroviMotion,client/src/components/AyroviMotion.tsx,replace / inspect
+client/src/components/assistant/assistantApi.ts,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/conversationCodec.ts,../../../../shared/variantPolicy,shared/variantPolicy.ts,included
+client/src/components/assistant/conversationCodec.ts,../../ayrovix/types,client/src/ayrovix/types.ts,included
+client/src/components/assistant/conversationCodec.ts,../../utils/publicLinks,client/src/utils/publicLinks.ts,included
+client/src/components/assistant/conversationCodec.ts,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/conversationHistory.ts,./conversationCodec,client/src/components/assistant/conversationCodec.ts,included
+client/src/components/assistant/media/mediaLabels.ts,./VoiceNoteCapture,client/src/components/assistant/media/VoiceNoteCapture.ts,included
+client/src/components/assistant/media/mediaLabels.ts,./prepareImage,client/src/components/assistant/media/prepareImage.ts,included
+client/src/components/assistant/media/prepareImage.ts,./awaitOwned,client/src/components/assistant/media/awaitOwned.ts,included
+client/src/components/assistant/media/useAssistantAttachments.ts,../types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/media/useAssistantAttachments.ts,./prepareImage,client/src/components/assistant/media/prepareImage.ts,included
+client/src/components/assistant/media/useAssistantAttachments.ts,react,react,runtime / package / alias
+client/src/components/assistant/messageActions.ts,./composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/useMessageReader.ts,./composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/useMessageReader.ts,./types,client/src/components/assistant/types.ts,included
+client/src/components/assistant/useMessageReader.ts,./voice/VoiceOutput,client/src/components/assistant/voice/VoiceOutput.ts,included
+client/src/components/assistant/useMessageReader.ts,react,react,runtime / package / alias
+client/src/components/assistant/voice/VoiceChatController.ts,../../../utils/session,client/src/utils/session.ts,replace / inspect
+client/src/components/assistant/voice/VoiceChatController.ts,../assistantApi,client/src/components/assistant/assistantApi.ts,included
+client/src/components/assistant/voice/VoiceChatController.ts,../composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/voice/VoiceChatController.ts,../media/awaitOwned,client/src/components/assistant/media/awaitOwned.ts,included
+client/src/components/assistant/voice/VoiceChatController.ts,./VoiceInputCapture,client/src/components/assistant/voice/VoiceInputCapture.ts,included
+client/src/components/assistant/voice/VoiceChatController.ts,./VoiceOutput,client/src/components/assistant/voice/VoiceOutput.ts,included
+client/src/components/assistant/voice/VoiceChatController.ts,./types,client/src/components/assistant/voice/types.ts,included
+client/src/components/assistant/voice/VoiceOutput.ts,../../../utils/session,client/src/utils/session.ts,replace / inspect
+client/src/components/assistant/voice/VoiceOutput.ts,../composerPolicy,client/src/components/assistant/composerPolicy.ts,included
+client/src/components/assistant/voice/VoiceOutput.ts,../media/awaitOwned,client/src/components/assistant/media/awaitOwned.ts,included
+client/src/components/assistant/voice/VoiceOutput.ts,./settings,client/src/components/assistant/voice/settings.ts,included
+client/src/components/icons/ayrovi/AyroviIcon.tsx,../../../design/editorial/Icon,client/src/design/editorial/Icon.tsx,included
+client/src/components/icons/ayrovi/AyroviIcon.tsx,../../../design/editorial/IconDirection,client/src/design/editorial/IconDirection.tsx,included
+client/src/components/icons/ayrovi/AyroviIcon.tsx,../../../design/editorial/glyphs.json,client/src/design/editorial/glyphs.json,included
+client/src/components/icons/ayrovi/AyroviIcon.tsx,../../../design/editorial/identity.json,client/src/design/editorial/identity.json,included
+client/src/components/icons/ayrovi/AyroviIcon.tsx,react,react,runtime / package / alias
+client/src/components/icons/ayrovi/catalog.tsx,./AyroviIcon,client/src/components/icons/ayrovi/AyroviIcon.tsx,included
+client/src/components/icons/ayrovi/index.ts,./AyroviIcon,client/src/components/icons/ayrovi/AyroviIcon.tsx,included
+client/src/components/icons/ayrovi/index.ts,./catalog,client/src/components/icons/ayrovi/catalog.tsx,included
+client/src/design/AppHeader.tsx,../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/design/AppHeader.tsx,../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/design/AppHeader.tsx,./Button,client/src/design/Button.tsx,included
+client/src/design/AppHeader.tsx,react,react,runtime / package / alias
+client/src/design/BrandIcon.tsx,react,react,runtime / package / alias
+client/src/design/BrandIcon.tsx,react-icons,react-icons,runtime / package / alias
+client/src/design/BrandIcon.tsx,react-icons/fa6,react-icons,runtime / package / alias
+client/src/design/BrandIcon.tsx,react-icons/fc,react-icons,runtime / package / alias
+client/src/design/Button.tsx,clsx,clsx,runtime / package / alias
+client/src/design/Button.tsx,react,react,runtime / package / alias
+client/src/design/Button.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/editorial/CustomerIdentity.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/design/editorial/CustomerIdentity.tsx,./IconDirection,client/src/design/editorial/IconDirection.tsx,included
+client/src/design/editorial/CustomerIdentity.tsx,./customerTheme,client/src/design/editorial/customerTheme.ts,included
+client/src/design/editorial/CustomerIdentity.tsx,react,react,runtime / package / alias
+client/src/design/editorial/Icon.tsx,./glyphs.json,client/src/design/editorial/glyphs.json,included
+client/src/design/editorial/Icon.tsx,./identity.json,client/src/design/editorial/identity.json,included
+client/src/design/editorial/Icon.tsx,react,react,runtime / package / alias
+client/src/design/editorial/IconDirection.tsx,react,react,runtime / package / alias
+client/src/design/editorial/customerTheme.ts,../../../../shared/brand.generated,shared/brand.generated.ts,replace / inspect
+client/src/design/editorial/customerTheme.ts,../../config/interfaceConfig,client/src/config/interfaceConfig.ts,replace / inspect
+client/src/design/editorial/customerTheme.ts,./identity.json,client/src/design/editorial/identity.json,included
+client/src/design/editorial/customerTheme.ts,react,react,runtime / package / alias
+client/src/design/editorial/index.ts,./Icon,client/src/design/editorial/Icon.tsx,included
+client/src/design/editorial/index.ts,./identity.json,client/src/design/editorial/identity.json,included
+client/src/design/ui/Badge.tsx,clsx,clsx,runtime / package / alias
+client/src/design/ui/Badge.tsx,react,react,runtime / package / alias
+client/src/design/ui/Badge.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/Card.tsx,react,react,runtime / package / alias
+client/src/design/ui/Card.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/Container.tsx,react,react,runtime / package / alias
+client/src/design/ui/Container.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/EmptyState.tsx,react,react,runtime / package / alias
+client/src/design/ui/EmptyState.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/Field.tsx,react,react,runtime / package / alias
+client/src/design/ui/Field.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/ManualAuthInput.tsx,./Field,client/src/design/ui/Field.tsx,included
+client/src/design/ui/ManualAuthInput.tsx,react,react,runtime / package / alias
+client/src/design/ui/Modal.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/design/ui/Modal.tsx,react,react,runtime / package / alias
+client/src/design/ui/Modal.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/Price.tsx,react,react,runtime / package / alias
+client/src/design/ui/Price.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/SectionHeader.tsx,./Badge,client/src/design/ui/Badge.tsx,included
+client/src/design/ui/SectionHeader.tsx,react,react,runtime / package / alias
+client/src/design/ui/SectionHeader.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/Skeleton.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/design/ui/Skeleton.tsx,react,react,runtime / package / alias
+client/src/design/ui/Skeleton.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/StatusBadge.tsx,./Badge,client/src/design/ui/Badge.tsx,included
+client/src/design/ui/StatusBadge.tsx,react,react,runtime / package / alias
+client/src/design/ui/Toast.tsx,react,react,runtime / package / alias
+client/src/design/ui/Toast.tsx,tailwind-merge,tailwind-merge,runtime / package / alias
+client/src/design/ui/index.ts,../Button,client/src/design/Button.tsx,included
+client/src/design/ui/index.ts,./Badge,client/src/design/ui/Badge.tsx,included
+client/src/design/ui/index.ts,./Card,client/src/design/ui/Card.tsx,included
+client/src/design/ui/index.ts,./Container,client/src/design/ui/Container.tsx,included
+client/src/design/ui/index.ts,./EmptyState,client/src/design/ui/EmptyState.tsx,included
+client/src/design/ui/index.ts,./Field,client/src/design/ui/Field.tsx,included
+client/src/design/ui/index.ts,./Modal,client/src/design/ui/Modal.tsx,included
+client/src/design/ui/index.ts,./Price,client/src/design/ui/Price.tsx,included
+client/src/design/ui/index.ts,./SectionHeader,client/src/design/ui/SectionHeader.tsx,included
+client/src/design/ui/index.ts,./Skeleton,client/src/design/ui/Skeleton.tsx,included
+client/src/design/ui/index.ts,./StatusBadge,client/src/design/ui/StatusBadge.tsx,included
+client/src/design/ui/index.ts,./Toast,client/src/design/ui/Toast.tsx,included
+client/src/shop/LoadingView.tsx,../design/editorial/Icon,client/src/design/editorial/Icon.tsx,included
+client/src/shop/LoadingView.tsx,react,react,runtime / package / alias
+client/src/shop/ProductGrid.tsx,../design/editorial/Icon,client/src/design/editorial/Icon.tsx,included
+client/src/shop/ProductGrid.tsx,./types,client/src/shop/types.ts,included
+client/src/shop/ProductGrid.tsx,react,react,runtime / package / alias
+client/src/shop/ProductPage.tsx,../design/editorial/Icon,client/src/design/editorial/Icon.tsx,included
+client/src/shop/ProductPage.tsx,./SizeDrape,client/src/shop/SizeDrape.tsx,included
+client/src/shop/ProductPage.tsx,./types,client/src/shop/types.ts,included
+client/src/shop/ProductPage.tsx,react,react,runtime / package / alias
+client/src/shop/ShopProductScreen.tsx,../ayrovix/services/lensApi,client/src/ayrovix/services/lensApi.ts,included
+client/src/shop/ShopProductScreen.tsx,../ayrovix/services/productSelection,client/src/ayrovix/services/productSelection.ts,included
+client/src/shop/ShopProductScreen.tsx,../ayrovix/types,client/src/ayrovix/types.ts,included
+client/src/shop/ShopProductScreen.tsx,../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/shop/ShopProductScreen.tsx,./ProductPage,client/src/shop/ProductPage.tsx,included
+client/src/shop/ShopProductScreen.tsx,./adapter,client/src/shop/adapter.ts,included
+client/src/shop/ShopProductScreen.tsx,./types,client/src/shop/types.ts,included
+client/src/shop/ShopProductScreen.tsx,react,react,runtime / package / alias
+client/src/shop/SizeDrape.tsx,../design/editorial/Icon,client/src/design/editorial/Icon.tsx,included
+client/src/shop/SizeDrape.tsx,./types,client/src/shop/types.ts,included
+client/src/shop/SizeDrape.tsx,react,react,runtime / package / alias
+client/src/shop/adapter.ts,../ayrovix/services/mediaIsolation,client/src/ayrovix/services/mediaIsolation.ts,included
+client/src/shop/adapter.ts,../ayrovix/services/productAttributes,client/src/ayrovix/services/productAttributes.ts,included
+client/src/shop/adapter.ts,../ayrovix/types,client/src/ayrovix/types.ts,included
+client/src/shop/adapter.ts,./types,client/src/shop/types.ts,included
+client/src/social/StoryTab.tsx,../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/StoryTab.tsx,../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/StoryTab.tsx,../navigation/NavigationHistory,client/src/navigation/NavigationHistory.tsx,replace / inspect
+client/src/social/StoryTab.tsx,./components/CommentSheet,client/src/social/components/CommentSheet.tsx,included
+client/src/social/StoryTab.tsx,./components/ReelsViewer,client/src/social/components/ReelsViewer.tsx,included
+client/src/social/StoryTab.tsx,./components/StoryCircles,client/src/social/components/StoryCircles.tsx,included
+client/src/social/StoryTab.tsx,./components/StoryFeed,client/src/social/components/StoryFeed.tsx,included
+client/src/social/StoryTab.tsx,./components/StoryViewer,client/src/social/components/StoryViewer.tsx,included
+client/src/social/StoryTab.tsx,./storyService,client/src/social/storyService.ts,included
+client/src/social/StoryTab.tsx,./types,client/src/social/types.ts,included
+client/src/social/StoryTab.tsx,react,react,runtime / package / alias
+client/src/social/components/CommentSheet.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/components/CommentSheet.tsx,../../hooks/useBodyScrollLock,client/src/hooks/useBodyScrollLock.ts,replace / inspect
+client/src/social/components/CommentSheet.tsx,../../hooks/useDialogFocus,client/src/hooks/useDialogFocus.ts,replace / inspect
+client/src/social/components/CommentSheet.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/CommentSheet.tsx,../storyService,client/src/social/storyService.ts,included
+client/src/social/components/CommentSheet.tsx,../types,client/src/social/types.ts,included
+client/src/social/components/CommentSheet.tsx,motion/react,motion,runtime / package / alias
+client/src/social/components/CommentSheet.tsx,react,react,runtime / package / alias
+client/src/social/components/FullscreenActionRail.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/components/FullscreenActionRail.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/FullscreenActionRail.tsx,react,react,runtime / package / alias
+client/src/social/components/FullscreenMediaHeader.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/components/FullscreenMediaHeader.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/FullscreenMediaHeader.tsx,react,react,runtime / package / alias
+client/src/social/components/ReelsViewer.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/components/ReelsViewer.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/ReelsViewer.tsx,../storyService,client/src/social/storyService.ts,included
+client/src/social/components/ReelsViewer.tsx,../types,client/src/social/types.ts,included
+client/src/social/components/ReelsViewer.tsx,./FullscreenActionRail,client/src/social/components/FullscreenActionRail.tsx,included
+client/src/social/components/ReelsViewer.tsx,./FullscreenMediaHeader,client/src/social/components/FullscreenMediaHeader.tsx,included
+client/src/social/components/ReelsViewer.tsx,motion/react,motion,runtime / package / alias
+client/src/social/components/ReelsViewer.tsx,react,react,runtime / package / alias
+client/src/social/components/StoryCircles.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/StoryCircles.tsx,../types,client/src/social/types.ts,included
+client/src/social/components/StoryCircles.tsx,react,react,runtime / package / alias
+client/src/social/components/StoryFeed.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/components/StoryFeed.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/StoryFeed.tsx,../storyService,client/src/social/storyService.ts,included
+client/src/social/components/StoryFeed.tsx,../types,client/src/social/types.ts,included
+client/src/social/components/StoryFeed.tsx,motion/react,motion,runtime / package / alias
+client/src/social/components/StoryFeed.tsx,react,react,runtime / package / alias
+client/src/social/components/StoryViewer.tsx,../../components/QatafoIcons,client/src/components/QatafoIcons.tsx,replace / inspect
+client/src/social/components/StoryViewer.tsx,../../i18n/LocaleContext,client/src/i18n/LocaleContext.tsx,replace / inspect
+client/src/social/components/StoryViewer.tsx,../storyService,client/src/social/storyService.ts,included
+client/src/social/components/StoryViewer.tsx,../types,client/src/social/types.ts,included
+client/src/social/components/StoryViewer.tsx,./FullscreenActionRail,client/src/social/components/FullscreenActionRail.tsx,included
+client/src/social/components/StoryViewer.tsx,./FullscreenMediaHeader,client/src/social/components/FullscreenMediaHeader.tsx,included
+client/src/social/components/StoryViewer.tsx,./StoryCircles,client/src/social/components/StoryCircles.tsx,included
+client/src/social/components/StoryViewer.tsx,motion/react,motion,runtime / package / alias
+client/src/social/components/StoryViewer.tsx,react,react,runtime / package / alias
+client/src/social/storyService.ts,../utils/session,client/src/utils/session.ts,replace / inspect
+client/src/social/storyService.ts,./types,client/src/social/types.ts,included
+src/ai-core/adapters/anthropic/AnthropicAdapter.ts,../../contracts,src/ai-core/contracts.ts,included
+src/ai-core/adapters/anthropic/AnthropicAdapter.ts,../../errors,src/ai-core/errors.ts,included
+src/ai-core/adapters/anthropic/AnthropicAdapter.ts,../shared,src/ai-core/adapters/shared.ts,included
+src/ai-core/adapters/anthropic/AnthropicAdapter.ts,./schemaLimits,src/ai-core/adapters/anthropic/schemaLimits.ts,included
+src/ai-core/adapters/anthropic/schemaLimits.ts,../../errors,src/ai-core/errors.ts,included
+src/ai-core/adapters/legacy/LegacyVoiceAdapter.ts,../../contracts,src/ai-core/contracts.ts,included
+src/ai-core/adapters/legacy/LegacyVoiceAdapter.ts,../../errors,src/ai-core/errors.ts,included
+src/ai-core/adapters/openai/OpenAIRealtimeAdapter.ts,../../contracts,src/ai-core/contracts.ts,included
+src/ai-core/adapters/openai/OpenAIRealtimeAdapter.ts,../../errors,src/ai-core/errors.ts,included
+src/ai-core/adapters/openai/OpenAIResponsesAdapter.ts,../../contracts,src/ai-core/contracts.ts,included
+src/ai-core/adapters/openai/OpenAIResponsesAdapter.ts,../../errors,src/ai-core/errors.ts,included
+src/ai-core/adapters/openai/OpenAIResponsesAdapter.ts,../shared,src/ai-core/adapters/shared.ts,included
+src/ai-core/adapters/shared.ts,../contracts,src/ai-core/contracts.ts,included
+src/ai-core/core.ts,./adapters/anthropic/AnthropicAdapter,src/ai-core/adapters/anthropic/AnthropicAdapter.ts,included
+src/ai-core/core.ts,./adapters/legacy/LegacyVoiceAdapter,src/ai-core/adapters/legacy/LegacyVoiceAdapter.ts,included
+src/ai-core/core.ts,./adapters/openai/OpenAIRealtimeAdapter,src/ai-core/adapters/openai/OpenAIRealtimeAdapter.ts,included
+src/ai-core/core.ts,./adapters/openai/OpenAIResponsesAdapter,src/ai-core/adapters/openai/OpenAIResponsesAdapter.ts,included
+src/ai-core/core.ts,./contracts,src/ai-core/contracts.ts,included
+src/ai-core/core.ts,./policy,src/ai-core/policy.ts,included
+src/ai-core/execution.ts,./contracts,src/ai-core/contracts.ts,included
+src/ai-core/index.ts,./config,src/ai-core/config.ts,included
+src/ai-core/index.ts,./contracts,src/ai-core/contracts.ts,included
+src/ai-core/index.ts,./core,src/ai-core/core.ts,included
+src/ai-core/index.ts,./errors,src/ai-core/errors.ts,included
+src/ai-core/index.ts,./execution,src/ai-core/execution.ts,included
+src/ai-core/index.ts,./liveProviderProbe,src/ai-core/liveProviderProbe.ts,included
+src/ai-core/index.ts,./policy,src/ai-core/policy.ts,included
+src/ai-core/index.ts,./shadow,src/ai-core/shadow.ts,included
+src/ai-core/liveProviderProbe.ts,./contracts,src/ai-core/contracts.ts,included
+src/ai-core/liveProviderProbe.ts,./errors,src/ai-core/errors.ts,included
+src/ai-core/liveProviderProbe.ts,./shadow,src/ai-core/shadow.ts,included
+src/ai-core/liveProviderProbe.ts,node:crypto,node:crypto,runtime / package / alias
+src/ai-core/policy.ts,./contracts,src/ai-core/contracts.ts,included
+src/ai-core/policy.ts,./errors,src/ai-core/errors.ts,included
+src/ai-core/shadow.ts,./contracts,src/ai-core/contracts.ts,included
+src/ai-core/shadow.ts,node:crypto,node:crypto,runtime / package / alias
+src/assistant/learning.ts,../ai-core/contracts,src/ai-core/contracts.ts,included
+src/assistant/learning.ts,../ai-core/execution,src/ai-core/execution.ts,included
+src/assistant/learning.ts,../db/database,src/db/database.ts,replace / inspect
+src/assistant/learning.ts,node:crypto,node:crypto,runtime / package / alias
+src/assistant/routes.ts,../ai-core/core,src/ai-core/core.ts,included
+src/assistant/routes.ts,../customer/auth,src/customer/auth.ts,replace / inspect
+src/assistant/routes.ts,../db/database,src/db/database.ts,replace / inspect
+src/assistant/routes.ts,../scraper/scraper,src/scraper/scraper.ts,replace / inspect
+src/assistant/routes.ts,../services/safeUrl,src/services/safeUrl.ts,included
+src/assistant/routes.ts,./geminiLive,src/assistant/geminiLive.ts,included
+src/assistant/routes.ts,./service,src/assistant/service.ts,included
+src/assistant/routes.ts,./tools,src/assistant/tools.ts,included
+src/assistant/routes.ts,express,express,runtime / package / alias
+src/assistant/routes.ts,multer,multer,runtime / package / alias
+src/assistant/routes.ts,sharp,sharp,runtime / package / alias
+src/assistant/service.ts,../ai-core/contracts,src/ai-core/contracts.ts,included
+src/assistant/service.ts,../ai-core/core,src/ai-core/core.ts,included
+src/assistant/service.ts,../customer/auth,src/customer/auth.ts,replace / inspect
+src/assistant/service.ts,../db/database,src/db/database.ts,replace / inspect
+src/assistant/service.ts,../scraper/scraper,src/scraper/scraper.ts,replace / inspect
+src/assistant/service.ts,./learning,src/assistant/learning.ts,included
+src/assistant/service.ts,./toolGateway,src/assistant/toolGateway.ts,included
+src/assistant/service.ts,./tools,src/assistant/tools.ts,included
+src/assistant/service.ts,node:crypto,node:crypto,runtime / package / alias
+src/assistant/toolGateway.ts,../ai-core/contracts,src/ai-core/contracts.ts,included
+src/assistant/toolGateway.ts,./tools,src/assistant/tools.ts,included
+src/assistant/toolGateway.ts,node:crypto,node:crypto,runtime / package / alias
+src/assistant/tools.ts,../ai-core/contracts,src/ai-core/contracts.ts,included
+src/assistant/tools.ts,../ayrovix/priceQuote,src/ayrovix/priceQuote.ts,replace / inspect
+src/assistant/tools.ts,../ayrovix/services/ai,src/ayrovix/services/ai.ts,included
+src/assistant/tools.ts,../ayrovix/services/candidatePolicy,src/ayrovix/services/candidatePolicy.ts,included
+src/assistant/tools.ts,../ayrovix/services/codeScanner,src/ayrovix/services/codeScanner.ts,included
+src/assistant/tools.ts,../ayrovix/services/lensPipeline,src/ayrovix/services/lensPipeline.ts,included
+src/assistant/tools.ts,../ayrovix/services/product,src/ayrovix/services/product.ts,included
+src/assistant/tools.ts,../ayrovix/services/search,src/ayrovix/services/search.ts,included
+src/assistant/tools.ts,../ayrovix/services/visualSearch,src/ayrovix/services/visualSearch.ts,included
+src/assistant/tools.ts,../ayrovix/types,src/ayrovix/types.ts,included
+src/assistant/tools.ts,../customer/auth,src/customer/auth.ts,replace / inspect
+src/assistant/tools.ts,../db/database,src/db/database.ts,replace / inspect
+src/assistant/tools.ts,../scraper/scraper,src/scraper/scraper.ts,replace / inspect
+src/assistant/tools.ts,../services/pricing,src/services/pricing.ts,replace / inspect
+src/assistant/tools.ts,./learning,src/assistant/learning.ts,included
+src/assistant/tools.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/events.ts,../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/events.ts,./types,src/ayrovix/types.ts,included
+src/ayrovix/events.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/history.ts,../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/routes.ts,../customer/auth,src/customer/auth.ts,replace / inspect
+src/ayrovix/routes.ts,../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/routes.ts,../scraper/scraper,src/scraper/scraper.ts,replace / inspect
+src/ayrovix/routes.ts,../services/imageComposition,src/services/imageComposition.ts,included
+src/ayrovix/routes.ts,../services/imageIsolation,src/services/imageIsolation.ts,included
+src/ayrovix/routes.ts,../services/imageValidation,src/services/imageValidation.ts,included
+src/ayrovix/routes.ts,./events,src/ayrovix/events.ts,included
+src/ayrovix/routes.ts,./history,src/ayrovix/history.ts,included
+src/ayrovix/routes.ts,./priceQuote,src/ayrovix/priceQuote.ts,replace / inspect
+src/ayrovix/routes.ts,./reviews,src/ayrovix/reviews.ts,replace / inspect
+src/ayrovix/routes.ts,./services/ai,src/ayrovix/services/ai.ts,included
+src/ayrovix/routes.ts,./services/candidateDedup,src/ayrovix/services/candidateDedup.ts,included
+src/ayrovix/routes.ts,./services/candidatePolicy,src/ayrovix/services/candidatePolicy.ts,included
+src/ayrovix/routes.ts,./services/currency,src/ayrovix/services/currency.ts,included
+src/ayrovix/routes.ts,./services/lensDeadline,src/ayrovix/services/lensDeadline.ts,included
+src/ayrovix/routes.ts,./services/lensEngine,src/ayrovix/services/lensEngine.ts,included
+src/ayrovix/routes.ts,./services/lensLiveStock,src/ayrovix/services/lensLiveStock.ts,included
+src/ayrovix/routes.ts,./services/lensPerformanceTrace,src/ayrovix/services/lensPerformanceTrace.ts,included
+src/ayrovix/routes.ts,./services/priceWatch,src/ayrovix/services/priceWatch.ts,replace / inspect
+src/ayrovix/routes.ts,./services/product,src/ayrovix/services/product.ts,included
+src/ayrovix/routes.ts,./services/search,src/ayrovix/services/search.ts,included
+src/ayrovix/routes.ts,./services/visualSearch,src/ayrovix/services/visualSearch.ts,included
+src/ayrovix/routes.ts,./types,src/ayrovix/types.ts,included
+src/ayrovix/routes.ts,express,express,runtime / package / alias
+src/ayrovix/routes.ts,multer,multer,runtime / package / alias
+src/ayrovix/routes.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/routes.ts,sharp,sharp,runtime / package / alias
+src/ayrovix/services/ai.ts,../../ai-core/contracts,src/ai-core/contracts.ts,included
+src/ayrovix/services/ai.ts,../../ai-core/core,src/ai-core/core.ts,included
+src/ayrovix/services/ai.ts,../../ai-core/errors,src/ai-core/errors.ts,included
+src/ayrovix/services/ai.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/ai.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/candidateDedup.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/candidatePolicy.ts,../../services/safeUrl,src/services/safeUrl.ts,included
+src/ayrovix/services/candidatePolicy.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/candidatePolicy.ts,./productCondition,src/ayrovix/services/productCondition.ts,included
+src/ayrovix/services/codeScanner.ts,@zxing/library,@zxing/library,runtime / package / alias
+src/ayrovix/services/codeScanner.ts,sharp,sharp,runtime / package / alias
+src/ayrovix/services/currency.ts,../../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/services/currency.ts,../../services/pricing,src/services/pricing.ts,replace / inspect
+src/ayrovix/services/currency.ts,../../services/promotions,src/services/promotions.ts,included
+src/ayrovix/services/imagePrep.ts,sharp,sharp,runtime / package / alias
+src/ayrovix/services/lensCache.ts,../../ai-core/contracts,src/ai-core/contracts.ts,included
+src/ayrovix/services/lensCache.ts,../../ai-core/execution,src/ai-core/execution.ts,included
+src/ayrovix/services/lensCache.ts,../../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/services/lensEngine.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/lensEngine.ts,./ai,src/ayrovix/services/ai.ts,included
+src/ayrovix/services/lensEngine.ts,./lensRecognitionCache,src/ayrovix/services/lensRecognitionCache.ts,included
+src/ayrovix/services/lensEngine.ts,./lensSignals,src/ayrovix/services/lensSignals.ts,included
+src/ayrovix/services/lensEngine.ts,./visualSearch,src/ayrovix/services/visualSearch.ts,included
+src/ayrovix/services/lensLiveStock.ts,../../../shared/variantPolicy,shared/variantPolicy.ts,included
+src/ayrovix/services/lensLiveStock.ts,../../scraper/hostCircuit,src/scraper/hostCircuit.ts,replace / inspect
+src/ayrovix/services/lensLiveStock.ts,../../scraper/productPageParser,src/scraper/productPageParser.ts,replace / inspect
+src/ayrovix/services/lensLiveStock.ts,../../services/diskCache,src/services/diskCache.ts,replace / inspect
+src/ayrovix/services/lensLiveStock.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/lensLiveStock.ts,./titleMatch,src/ayrovix/services/titleMatch.ts,included
+src/ayrovix/services/lensLiveStock.ts,./variantAvailability,src/ayrovix/services/variantAvailability.ts,included
+src/ayrovix/services/lensLiveStock.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/lensLiveStock.ts,node:fs,node:fs,runtime / package / alias
+src/ayrovix/services/lensLiveStock.ts,node:path,node:path,runtime / package / alias
+src/ayrovix/services/lensPipeline.ts,../../ai-core/contracts,src/ai-core/contracts.ts,included
+src/ayrovix/services/lensPipeline.ts,../../ai-core/core,src/ai-core/core.ts,included
+src/ayrovix/services/lensPipeline.ts,../../ai-core/execution,src/ai-core/execution.ts,included
+src/ayrovix/services/lensPipeline.ts,../../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/services/lensPipeline.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/lensPipeline.ts,./codeScanner,src/ayrovix/services/codeScanner.ts,included
+src/ayrovix/services/lensPipeline.ts,./lensCache,src/ayrovix/services/lensCache.ts,included
+src/ayrovix/services/lensPipeline.ts,./lensEngine,src/ayrovix/services/lensEngine.ts,included
+src/ayrovix/services/lensPipeline.ts,./ocrPrices,src/ayrovix/services/ocrPrices.ts,included
+src/ayrovix/services/lensPipeline.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/lensRecognitionCache.ts,../../services/diskCache,src/services/diskCache.ts,replace / inspect
+src/ayrovix/services/lensRecognitionCache.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/lensRecognitionCache.ts,node:fs,node:fs,runtime / package / alias
+src/ayrovix/services/lensRecognitionCache.ts,node:path,node:path,runtime / package / alias
+src/ayrovix/services/lensSignals.ts,../../services/vision,src/services/vision.ts,replace / inspect
+src/ayrovix/services/lensSignals.ts,./codeScanner,src/ayrovix/services/codeScanner.ts,included
+src/ayrovix/services/lensSignals.ts,./imagePrep,src/ayrovix/services/imagePrep.ts,included
+src/ayrovix/services/lensSignals.ts,./ocrPrices,src/ayrovix/services/ocrPrices.ts,included
+src/ayrovix/services/product.ts,../../../shared/variantPolicy,shared/variantPolicy.ts,included
+src/ayrovix/services/product.ts,../../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/services/product.ts,../../scraper/scraper,src/scraper/scraper.ts,replace / inspect
+src/ayrovix/services/product.ts,../../services/safeUrl,src/services/safeUrl.ts,included
+src/ayrovix/services/product.ts,../../types,src/types/index.ts,replace / inspect
+src/ayrovix/services/product.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/product.ts,./candidatePolicy,src/ayrovix/services/candidatePolicy.ts,included
+src/ayrovix/services/product.ts,./currency,src/ayrovix/services/currency.ts,included
+src/ayrovix/services/product.ts,./productEnrichment,src/ayrovix/services/productEnrichment.ts,included
+src/ayrovix/services/product.ts,./search,src/ayrovix/services/search.ts,included
+src/ayrovix/services/product.ts,./variantAvailability,src/ayrovix/services/variantAvailability.ts,included
+src/ayrovix/services/product.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/productCondition.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/productEnrichment.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/productEnrichment.ts,./productVariants,src/ayrovix/services/productVariants.ts,included
+src/ayrovix/services/productEnrichment.ts,./titleMatch,src/ayrovix/services/titleMatch.ts,included
+src/ayrovix/services/productEnrichment.ts,./variantAvailability,src/ayrovix/services/variantAvailability.ts,included
+src/ayrovix/services/productEnrichment.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/productEnrichment.ts,node:fs,node:fs,runtime / package / alias
+src/ayrovix/services/productEnrichment.ts,node:path,node:path,runtime / package / alias
+src/ayrovix/services/search.ts,../../ai-core/config,src/ai-core/config.ts,included
+src/ayrovix/services/search.ts,../../ai-core/core,src/ai-core/core.ts,included
+src/ayrovix/services/search.ts,../../db/database,src/db/database.ts,replace / inspect
+src/ayrovix/services/search.ts,../../services/safeUrl,src/services/safeUrl.ts,included
+src/ayrovix/services/search.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/search.ts,./candidatePolicy,src/ayrovix/services/candidatePolicy.ts,included
+src/ayrovix/services/search.ts,./currency,src/ayrovix/services/currency.ts,included
+src/ayrovix/services/variantAvailability.ts,../../services/diskCache,src/services/diskCache.ts,replace / inspect
+src/ayrovix/services/variantAvailability.ts,./productVariants,src/ayrovix/services/productVariants.ts,included
+src/ayrovix/services/variantAvailability.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/variantAvailability.ts,node:fs,node:fs,runtime / package / alias
+src/ayrovix/services/variantAvailability.ts,node:path,node:path,runtime / package / alias
+src/ayrovix/services/visualSearch.ts,../../services/imageIsolation,src/services/imageIsolation.ts,included
+src/ayrovix/services/visualSearch.ts,../../services/safeUrl,src/services/safeUrl.ts,included
+src/ayrovix/services/visualSearch.ts,../types,src/ayrovix/types.ts,included
+src/ayrovix/services/visualSearch.ts,node:crypto,node:crypto,runtime / package / alias
+src/ayrovix/services/visualSearch.ts,sharp,sharp,runtime / package / alias
+src/services/cartPriceTrust.ts,../ayrovix/priceQuote,src/ayrovix/priceQuote.ts,replace / inspect
+src/services/cartPriceTrust.ts,../db/database,src/db/database.ts,replace / inspect
+src/services/cartPriceTrust.ts,../types,src/types/index.ts,replace / inspect
+src/services/cartQuote.ts,../db/database,src/db/database.ts,replace / inspect
+src/services/cartQuote.ts,./pricing,src/services/pricing.ts,replace / inspect
+src/services/cartQuote.ts,./promotions,src/services/promotions.ts,included
+src/services/heroImageStore.ts,node:crypto,node:crypto,runtime / package / alias
+src/services/heroImageStore.ts,node:fs,node:fs,runtime / package / alias
+src/services/heroImageStore.ts,node:path,node:path,runtime / package / alias
+src/services/heroImageStore.ts,sharp,sharp,runtime / package / alias
+src/services/heroPalette.ts,../db/database,src/db/database.ts,replace / inspect
+src/services/heroPalette.ts,node:fs,node:fs,runtime / package / alias
+src/services/heroPalette.ts,node:path,node:path,runtime / package / alias
+src/services/heroPalette.ts,sharp,sharp,runtime / package / alias
+src/services/heroSlideDrafts.ts,../../shared/heroDestinations,shared/heroDestinations.ts,included
+src/services/heroSlideDrafts.ts,../db/database,src/db/database.ts,replace / inspect
+src/services/heroSlideDrafts.ts,./heroPalette,src/services/heroPalette.ts,included
+src/services/heroSlideDrafts.ts,node:fs,node:fs,runtime / package / alias
+src/services/imageComposition.ts,./diskCache,src/services/diskCache.ts,replace / inspect
+src/services/imageComposition.ts,./imageIsolation,src/services/imageIsolation.ts,included
+src/services/imageComposition.ts,./photoroomIsolation,src/services/photoroomIsolation.ts,included
+src/services/imageComposition.ts,./safeUrl,src/services/safeUrl.ts,included
+src/services/imageComposition.ts,./segmentation,src/services/segmentation.ts,included
+src/services/imageComposition.ts,node:crypto,node:crypto,runtime / package / alias
+src/services/imageComposition.ts,node:fs,node:fs,runtime / package / alias
+src/services/imageComposition.ts,node:path,node:path,runtime / package / alias
+src/services/imageComposition.ts,sharp,sharp,runtime / package / alias
+src/services/imageIsolation.ts,./diskCache,src/services/diskCache.ts,replace / inspect
+src/services/imageIsolation.ts,./photoroomIsolation,src/services/photoroomIsolation.ts,included
+src/services/imageIsolation.ts,./safeUrl,src/services/safeUrl.ts,included
+src/services/imageIsolation.ts,./segmentation,src/services/segmentation.ts,included
+src/services/imageIsolation.ts,node:crypto,node:crypto,runtime / package / alias
+src/services/imageIsolation.ts,node:fs,node:fs,runtime / package / alias
+src/services/imageIsolation.ts,node:path,node:path,runtime / package / alias
+src/services/imageIsolation.ts,sharp,sharp,runtime / package / alias
+src/services/imageValidation.ts,sharp,sharp,runtime / package / alias
+src/services/lensMedia.ts,express,express,runtime / package / alias
+src/services/lensMedia.ts,node:crypto,node:crypto,runtime / package / alias
+src/services/lensMedia.ts,node:fs,node:fs,runtime / package / alias
+src/services/lensMedia.ts,node:path,node:path,runtime / package / alias
+src/services/photoroomIsolation.ts,node:crypto,node:crypto,runtime / package / alias
+src/services/promotions.ts,../db/database,src/db/database.ts,replace / inspect
+src/services/safeUrl.ts,node:dns,node:dns,runtime / package / alias
+src/services/safeUrl.ts,node:http,node:http,runtime / package / alias
+src/services/safeUrl.ts,node:https,node:https,runtime / package / alias
+src/services/safeUrl.ts,node:net,node:net,runtime / package / alias
+src/services/safeUrl.ts,node:stream,node:stream,runtime / package / alias
+src/services/segmentation.ts,./photoroomIsolation,src/services/photoroomIsolation.ts,included
+src/services/segmentation.ts,node:crypto,node:crypto,runtime / package / alias
+src/services/segmentation.ts,node:fs,node:fs,runtime / package / alias
+src/services/segmentation.ts,node:path,node:path,runtime / package / alias
+src/services/segmentation.ts,onnxruntime-web,onnxruntime-web,runtime / package / alias
+src/services/segmentation.ts,sharp,sharp,runtime / package / alias
