@@ -34,3 +34,5 @@ pnpm dev
 [رحلة أول شراء](docs/journeys/CJ-01.md) · [سجل نواقص البناء](docs/journeys/Gaps.md) · [خطة التحقق](docs/journeys/Validation.md)
 
 [تقرير 02 · حفظ الشراء 24 ساعة وأولوية آخر قطعة](docs/journeys/CJ-02.md)
+
+**[ابدأ هنا: رحلة مريم الشاملة ومتطلبات القبول](docs/journeys/Maryam.md)** · [سجل البناء](docs/journeys/Gaps.md)
