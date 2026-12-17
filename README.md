@@ -42,3 +42,6 @@ pnpm dev
 [خريطة خدمة مريم: المسؤوليات والسهولة والأدوات البديلة والتداخل الإعلاني](docs/journeys/Maryam-Service-Map.md)
 
 [إقفال اكتشاف مريم · 11 شاشة، الأدلة وحواجز التشغيل](docs/journeys/Maryam-Closeout.md)
+
+## رحلة البائع قبل التسجيل
+[SJ-00: قيمة Click26](docs/journeys/seller/SJ-00.md) · [شروط الاختبار](docs/journeys/seller/Acceptance.md) · [حاسبة المقارنة](docs/journeys/seller/Seller-Economics.xlsx)
