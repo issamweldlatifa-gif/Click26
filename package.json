@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "name": "click26",
+  "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build --concurrency=1",
+    "test": "node --test packages/checkout/*.test.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  }
+}

@@ -1,6 +1,25 @@
-# Click26 · Marketplace & Seller Center
+# Click26 · Foundation P0
 
-مستودع تأسيس المشروع. لا توجد نسخة تشغيلية بعد. الكود التاريخي داخل `docs/reference` للمراجعة فقط وليس جزءاً من التطبيق.
+[القرار المعماري المعتمد ADR-001](docs/architecture/ADR-001.md) · [مرجع المشروع](docs/reference/README.md)
+
+واجهة تجريبية عربية وفرنسية لحساب التسبقة لكل طرد، وواجهة NestJS لفحص الحياة. لا بيانات حقيقية، لا دفع، ولا نشر إنتاجي. الأرشيف `docs/reference` خارج تطبيقات التشغيل.
+
+## تشغيل محلي | Node 22 + pnpm 10.15.1
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+pnpm dev
+```
+
+- Storefront: http://localhost:3000
+- API: http://localhost:3001/api/health (API_PORT locally, PORT on Render)
+- `packages/checkout`: محاكاة بالمليم. مثال طردين 100 و60 د، 13 د الآن و147 د عند التسليم.
+- `.github/workflows/ci.yml`: tests, build, reference checksums. `render.yaml`: two optional manual staging services. Review plans and costs before provisioning. No database or cloud credentials required for P0.
+
+## المراجع
 
 - [خطة التنفيذ والوحدات الـ26](docs/reference/03-Spec/01-Technology.md)
 - [البحث والتجارة الاجتماعية](docs/reference/03-Spec/02-Discovery-Commerce.md)

@@ -1,0 +1,6 @@
+{
+  "name": "@c26/checkout",
+  "private": true,
+  "type": "module",
+  "exports": "./index.mjs"
+}
