@@ -49,3 +49,5 @@ pnpm dev
 [محضر اعتماد SJ-00 · Express Checkout وMarketplace والخدمات الاختيارية](docs/journeys/seller/SJ-00-Decision.md)
 
 [ADR-002 · أولوية التخزين والعبور عبر مركز Click26 والتغليف المركزي](docs/architecture/ADR-002.md)
+
+[مرجع Zayrovi واختبارات التجارة بالمحتوى](docs/journeys/Social-Commerce.md)
