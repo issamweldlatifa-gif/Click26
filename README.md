@@ -55,3 +55,5 @@ pnpm dev
 [قصة المؤسس ومبادئ التجربة](docs/strategy/Founder.md) · [SJ-01 أول زيارة لأنيس](docs/journeys/seller/SJ-01.md)
 
 [خطة الإطلاق · نادي التجار أولاً](docs/strategy/Launch.md)
+
+[التأهيل والبطاقة وواجهة المحل SJ-03](docs/journeys/seller/SJ-03.md)
