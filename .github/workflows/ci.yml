@@ -17,6 +17,7 @@ jobs:
       - run: node scripts/check-seller.mjs
       - run: node --test docs/prototypes/logistics/recovery.test.mjs
       - run: node --test docs/prototypes/cases/*.test.mjs
+      - run: node --test docs/prototypes/warehouse/*.test.mjs
       - run: pnpm test
       - run: pnpm build
       - run: cd docs/reference && sha256sum -c SHA256SUMS
