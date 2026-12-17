@@ -1,5 +1,6 @@
 # Click26 · Foundation P0
 
+[سجل القيادة والأولويات](docs/Governance.md)
 [القرار المعماري المعتمد ADR-001](docs/architecture/ADR-001.md) · [مرجع المشروع](docs/reference/README.md)
 
 واجهة تجريبية عربية وفرنسية لحساب التسبقة لكل طرد، وواجهة NestJS لفحص الحياة. لا بيانات حقيقية، لا دفع، ولا نشر إنتاجي. الأرشيف `docs/reference` خارج تطبيقات التشغيل.
