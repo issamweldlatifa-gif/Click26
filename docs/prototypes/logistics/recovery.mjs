@@ -5,8 +5,5 @@ export function decide(x){
   return x.storageConsent&&x.termsActive?'RESTOCK_SAME_OWNER':'AWAIT_SELLER_INSTRUCTIONS';
  }
  if(x.custody!=='CARRIER'||!x.neverDelivered||!x.sealVerified)return 'HOLD';
- if(!x.oldAllocationClosed)return 'KEEP_OLD_ORDER';
- if(!x.newConfirmed||!x.singleUnit||!x.exactOwnerVariantUnit||!x.newReservationSwappable||!x.noPersonalInserts||!x.authorizedHub||!x.routeAllowed||!x.savesTimeOrCost)return 'RETURN_TO_CENTER';
- if(!x.oldTrackingRevoked||!x.oldCODVoided||!x.oldLabelRemoved||!x.newLabelVerified||!x.newCODVerified||!x.atomicReassignment)return 'BLOCK_DISPATCH';
- return 'ELIGIBLE_FOR_REVIEW';
+ return x.oldAllocationClosed?'RETURN_TO_CENTER':'KEEP_OLD_ORDER';
 }
