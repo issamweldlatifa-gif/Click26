@@ -32,3 +32,5 @@ pnpm dev
 ## Customer journey · CJ-01
 
 [رحلة أول شراء](docs/journeys/CJ-01.md) · [سجل نواقص البناء](docs/journeys/Gaps.md) · [خطة التحقق](docs/journeys/Validation.md)
+
+[تقرير 02 · حفظ الشراء 24 ساعة وأولوية آخر قطعة](docs/journeys/CJ-02.md)
