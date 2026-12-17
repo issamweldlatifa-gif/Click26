@@ -38,3 +38,5 @@ pnpm dev
 **[ابدأ هنا: رحلة مريم الشاملة ومتطلبات القبول](docs/journeys/Maryam.md)** · [سجل البناء](docs/journeys/Gaps.md)
 
 [مدخل الرحلة CJ-00: من فيديو التاجر وGoogle والإشعارات إلى الوجهة الصحيحة](docs/journeys/CJ-00.md)
+
+[خريطة خدمة مريم: المسؤوليات والسهولة والأدوات البديلة والتداخل الإعلاني](docs/journeys/Maryam-Service-Map.md)
