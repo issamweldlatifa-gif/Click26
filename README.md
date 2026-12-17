@@ -28,3 +28,7 @@ pnpm dev
 - [دليل الحزمة](docs/reference/README.md)
 
 للمعاينة محلياً افتح `docs/reference/START.html`. أول مرحلة: واجهة عربية وفرنسية ببيانات تجريبية من الهيرو إلى البطاقة والسلة، دون دفع حقيقي. تُنشأ التطبيقات في apps والحزم في packages، ولا يُعدّل أرشيف المرجع.
+
+## Customer journey · CJ-01
+
+[رحلة أول شراء](docs/journeys/CJ-01.md) · [سجل نواقص البناء](docs/journeys/Gaps.md) · [خطة التحقق](docs/journeys/Validation.md)
