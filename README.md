@@ -1,4 +1,5 @@
 # Click26 · Foundation P0
+**[ابدأ هنا — الحالة والسؤال التالي](docs/START.md)**
 
 [سجل القيادة والأولويات](docs/Governance.md)
 [القرار المعماري المعتمد ADR-001](docs/architecture/ADR-001.md) · [مرجع المشروع](docs/reference/README.md)

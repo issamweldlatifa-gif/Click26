@@ -14,6 +14,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-journey.mjs
+      - run: node scripts/check-seller.mjs
+      - run: node --test docs/prototypes/logistics/recovery.test.mjs
       - run: pnpm test
       - run: pnpm build
       - run: cd docs/reference && sha256sum -c SHA256SUMS
