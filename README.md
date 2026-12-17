@@ -47,3 +47,5 @@ pnpm dev
 [SJ-00: قيمة Click26](docs/journeys/seller/SJ-00.md) · [شروط الاختبار](docs/journeys/seller/Acceptance.md) · [حاسبة المقارنة](docs/journeys/seller/Seller-Economics.xlsx)
 
 [محضر اعتماد SJ-00 · Express Checkout وMarketplace والخدمات الاختيارية](docs/journeys/seller/SJ-00-Decision.md)
+
+[ADR-002 · أولوية التخزين والعبور عبر مركز Click26 والتغليف المركزي](docs/architecture/ADR-002.md)
