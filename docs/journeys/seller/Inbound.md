@@ -23,3 +23,5 @@
 الرمز قد يكون على الوحدة أو الكرتونة الخارجية وحدها أو غائباً. فرّق بين علبة وحدة البيع وكرتونة الجملة. اختبر تاجرين لنفس النسخة في التخزين وHub: رمز مشترك مع فصل المواقع مقابل رمز مخزون خاص بالمالك والنسخة مقابل تسلسل مستقل لكل وحدة عند التحويل. تحقق من نقص محتوى كرتونة، تكرار المسح، خلط المالك، إرجاع دون ملصق وإعادة الطباعة. الإعلان المسبق ليس قبولاً. قس الزمن والكلفة والخطأ على الطرفين قبل اعتماد النطاق.
 
 [Amazon US](https://sellercentral.amazon.com/seller-forums/discussions/t/106d0747-e5c6-44d8-86f3-7669f11238fe) · [ZFS](https://partner.zalando.com/university/article/zfs-article-labelling-and-packaging-guides) · [GS1](https://www.gs1.org/sites/default/files/docs/idkeys/gs1_id_keys_reference_card.pdf.pdf)
+
+حُسم توقيت الترقيم قبل الإتاحة في [SJ-04](SJ-04.md) لا عند الطلب.

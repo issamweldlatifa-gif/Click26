@@ -57,3 +57,5 @@ pnpm dev
 [خطة الإطلاق · نادي التجار أولاً](docs/strategy/Launch.md)
 
 [التأهيل والبطاقة وواجهة المحل SJ-03](docs/journeys/seller/SJ-03.md)
+
+[ADR-003](docs/architecture/ADR-003.md) · [SJ-04 جواز الوحدة](docs/journeys/seller/SJ-04.md)
