@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {access} from './access.mjs';
+const a={id:1,active:true,role:'success',scopes:new Set(['A'])},f={id:452,scope:'A'},g={actor:1,scope:'A',file:452,action:'publicThread',purpose:'caseFollowup',approver:2,active:true,start:10,end:20};
+for(const [label,expected,actor=a,file=f,action='publicThread',grant=g,time=12] of [
+ ['summary',true,a,f,'summary',null],['no grant',false,a,f,'publicThread',null],['valid',true],['expired',false,a,f,'publicThread',g,20],['revoked',false,a,f,'publicThread',{...g,active:false}],['self approval',false,a,f,'publicThread',{...g,approver:1}],['other case',false,a,{...f,id:453}],['other scope',false,a,{...f,scope:'B'},'summary'],['founder no bypass',false,{...a,role:'founder'}],['inactive',false,{...a,active:false}],['bank details',false,a,f,'bank']])test(label,()=>assert.equal(access(actor,file,action,grant,time),expected));
