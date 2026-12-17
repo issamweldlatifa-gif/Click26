@@ -51,3 +51,5 @@ pnpm dev
 [ADR-002 · أولوية التخزين والعبور عبر مركز Click26 والتغليف المركزي](docs/architecture/ADR-002.md)
 
 [مرجع Zayrovi واختبارات التجارة بالمحتوى](docs/journeys/Social-Commerce.md)
+
+[قصة المؤسس ومبادئ التجربة](docs/strategy/Founder.md) · [SJ-01 أول زيارة لأنيس](docs/journeys/seller/SJ-01.md)
