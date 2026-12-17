@@ -18,8 +18,8 @@ const rows = (file, prefix, width, minimum) => {
   }
   return map;
 };
-const gaps=rows('Gaps','J',3,38);
-const requirements=rows('Maryam','M',7,78);
+const gaps=rows('Gaps','J',3,42);
+const requirements=rows('Maryam','M',7,88);
 const referenced=new Set();
 for (const [id, [,gap]] of requirements) {
   assert(gaps.has(gap), `${id}: unknown ${gap}`);

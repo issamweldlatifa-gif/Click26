@@ -40,3 +40,5 @@ pnpm dev
 [مدخل الرحلة CJ-00: من فيديو التاجر وGoogle والإشعارات إلى الوجهة الصحيحة](docs/journeys/CJ-00.md)
 
 [خريطة خدمة مريم: المسؤوليات والسهولة والأدوات البديلة والتداخل الإعلاني](docs/journeys/Maryam-Service-Map.md)
+
+[إقفال اكتشاف مريم · 11 شاشة، الأدلة وحواجز التشغيل](docs/journeys/Maryam-Closeout.md)
