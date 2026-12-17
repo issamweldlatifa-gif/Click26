@@ -45,3 +45,5 @@ pnpm dev
 
 ## رحلة البائع قبل التسجيل
 [SJ-00: قيمة Click26](docs/journeys/seller/SJ-00.md) · [شروط الاختبار](docs/journeys/seller/Acceptance.md) · [حاسبة المقارنة](docs/journeys/seller/Seller-Economics.xlsx)
+
+[محضر اعتماد SJ-00 · Express Checkout وMarketplace والخدمات الاختيارية](docs/journeys/seller/SJ-00-Decision.md)
