@@ -25,3 +25,5 @@
 [Amazon US](https://sellercentral.amazon.com/seller-forums/discussions/t/106d0747-e5c6-44d8-86f3-7669f11238fe) · [ZFS](https://partner.zalando.com/university/article/zfs-article-labelling-and-packaging-guides) · [GS1](https://www.gs1.org/sites/default/files/docs/idkeys/gs1_id_keys_reference_card.pdf.pdf)
 
 حُسم توقيت الترقيم قبل الإتاحة في [SJ-04](SJ-04.md) لا عند الطلب.
+
+**WJ-D06** — [تسليم الناقل](../WJ-00.md): تفاوض على انتظار السائق وتأكيد نتيجة العد دون فحص داخلي، واعتماد وصل ثنائي حتى عند غياب بيان مسبق.
