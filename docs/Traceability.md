@@ -133,3 +133,5 @@ C معتمد مبدئياً → ID/ADM/FIN/MSG + الاستعادة → شروط
 |[S148](journeys/seller/SJ-04.md) [S149](journeys/seller/SJ-04.md) [S150](journeys/seller/SJ-04.md)|WH08/SEL05|تخزين بإذن وإعادة بيع مؤهلة وتنبيه انتهاء المدة|
 |[S151](journeys/seller/SJ-04.md) [S152](journeys/seller/SJ-04.md) [S153](journeys/seller/SJ-04.md) [S154](journeys/seller/SJ-04.md)|TR01/WH08|محاولات وعودة فعلية وشحنة جديدة دون تبديل المشتري|
 |[S155](journeys/seller/SJ-04.md) [S156](journeys/seller/SJ-04.md) [S157](journeys/seller/SJ-04.md) [S158](journeys/seller/SJ-04.md)|TR02/SEL06/HQ03|طلب جمع متعدد الحاويات وفاتورة مستقلة عن التسليم|
+
+**[SYS-03-D01](architecture/Systems.md) · Tests futurs** — رفض إدارة قسم آخر من اللوحي والويب، منع أوامر الشاشة الجدارية، مسح CT40 ومحطة لنفس المهمة لا يولّدان تأكيدين. غير منفذة.
