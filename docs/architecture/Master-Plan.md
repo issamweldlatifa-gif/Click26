@@ -45,3 +45,5 @@
 
 ## AR-02 · حوكمة مشتركة | Gouvernance transversale
 [AR-02-D01](AR-02.md) يقيد ID وADM وFIN وMSG والتدقيق والاستعادة. D02 معتمد: أجهزة مهنية مُدارة فقط للعمل الداخلي | Terminaux gérés uniquement.
+
+**[D03](AR-02.md) · Continuité de direction** — ID للهوية، ADM للتفويض، الخدمة المالكة للتحقق عند التنفيذ. لا اعتماد على جلسة سابقة وحدها.
