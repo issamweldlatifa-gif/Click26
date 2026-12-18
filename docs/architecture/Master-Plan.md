@@ -1,4 +1,5 @@
 # Click26 · المخطط الهندسي الرئيسي V1 | Schéma directeur évolutif
+**[جرد التطبيقات | Inventaire V1](Systems.md)** يسبق مراجعة هذا المخطط واستخراج المتطلبات وخطة التنفيذ. ثم تحيينها بالرحلات قبل البناء والتحقق العكسي.
 17 ديسمبر 2026 — اعتمد المؤسس المنهج: هندسة استباقية تقودها الرحلات وتنفيذ تدريجي بدورات متكاملة. Méthode validée : cadrage global, parcours métier, livraison par tranches vérifiables. الجرد أولي لا يغلق أي رحلة. [ADR-004](ADR-004.md) مرجع حدود الإنتاج؛ ليست الخدمات منشورة.
 
 ## 1 · جرد الرحلات | Inventaire et lacunes
