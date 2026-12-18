@@ -1,7 +1,7 @@
 # Click26 | من هنا نكمّل
-17 ديسمبر 2026 · نسخة 56 · سجل التنفيذ المرجعي للمؤسس
+17 ديسمبر 2026 · نسخة 57 · سجل التنفيذ المرجعي للمؤسس
 
-**[AR-02-D01–03 | Gouvernance et continuité](architecture/AR-02.md)** — C للنيابة معتمد وموثق فقط. التالي D04 استقلال الموافقات.
+**[AR-02-D01–04 | Gouvernance et contrôles](architecture/AR-02.md)** — D04 معتمد وموثق فقط. التالي D05 عزل الخدمات عند الاختراق.
 **[المخطط الرئيسي V1 | Schéma directeur](architecture/Master-Plan.md)** — المنهج معتمد والجرد أولي. AR-02 جارٍ؛ D25 مفتوح.
 **[ADR-004 | بنية الإنتاج — Architecture de production](architecture/ADR-004.md)** — قرار تصميم لا تنفيذ. مصفوفة العزل قيد الدراسة.
 
