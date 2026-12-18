@@ -1,7 +1,7 @@
 # Click26 | من هنا نكمّل
-17 ديسمبر 2026 · نسخة 54 · سجل التنفيذ المرجعي للمؤسس
+17 ديسمبر 2026 · نسخة 55 · سجل التنفيذ المرجعي للمؤسس
 
-**[AR-02-D01 | Gouvernance du fondateur](architecture/AR-02.md)** — مبدأ معتمد وموثق فقط؛ D02 الأجهزة مفتوح.
+**[AR-02-D01/02 | Gouvernance et terminaux](architecture/AR-02.md)** — اعتماد وتوثيق فقط. التالي D03 النيابة واستمرارية القرار.
 **[المخطط الرئيسي V1 | Schéma directeur](architecture/Master-Plan.md)** — المنهج معتمد والجرد أولي. AR-02 جارٍ؛ D25 مفتوح.
 **[ADR-004 | بنية الإنتاج — Architecture de production](architecture/ADR-004.md)** — قرار تصميم لا تنفيذ. مصفوفة العزل قيد الدراسة.
 

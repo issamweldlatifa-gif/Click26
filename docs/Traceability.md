@@ -43,3 +43,5 @@
 
 ## [AR-02-D01](architecture/AR-02.md) · Fondateur | المؤسس
 C معتمد مبدئياً → ID/ADM/FIN/MSG + الاستعادة → شروط قبول في المصدر، لا كود ولا اختبار منفذ ولا نشر.
+
+**[AR-02-D02](architecture/AR-02.md) · Terminaux** — C → ADM/ID + RH + WH → حالات قبول في المصدر، دون تنفيذ أو اختبار ميداني.
