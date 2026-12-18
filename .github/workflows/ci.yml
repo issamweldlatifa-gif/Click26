@@ -14,6 +14,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-execution.mjs
+      - run: node --test docs/prototypes/security/*.test.mjs
       - run: node scripts/check-journey.mjs
       - run: node scripts/check-seller.mjs
       - run: node --test docs/prototypes/logistics/recovery.test.mjs
