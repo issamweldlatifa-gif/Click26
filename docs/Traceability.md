@@ -67,3 +67,69 @@ C معتمد مبدئياً → ID/ADM/FIN/MSG + الاستعادة → شروط
 **[SYS-01-D02](architecture/Systems.md) · Client** — اعتماد جرد متجدد من 38 وظيفة لا قبول برمجي. تبقى مطابقة المعايير الـ88 وتوزيع الوظائف على القنوات الثلاث مفتوحين.
 
 **[SYS-02-D01](architecture/Systems.md) · Vendeur** — SEL01–14، F035–057 وF154–169. اختبار مستقبلي: بيع خارجي متزامن مع حجز مريم، منع التخصيص المزدوج وعدم احتساب عمولة آلية. لا تنفيذ.
+
+## SYS-02 · مراجعة عكسية | Revue vendeur V2.4
+توجيه أولي حسب الغرض إلى [الجرد](architecture/Systems.md)، لا تغطية كاملة لكل بند ولا تنفيذ. كل رابط يفتح الوثيقة الأصلية؛ ابحث بالمعرّف. حتى S158 موزعة على ملفات لا Acceptance وحده.
+
+|Critères|Périmètre principal|قيد للمراجعة / Point à vérifier|
+|---|---|---|
+|[S01](journeys/seller/Acceptance.md)|SEL02/HQ01|أهلية المؤسسة والممثل وحساب الصرف|
+|[S02](journeys/seller/Acceptance.md)|HQ04|تحقق وثائقي من التكلفة لا تعريفة عامة|
+|[S03](journeys/seller/Acceptance.md)|HQ02/TR01|سبب الرجوع وأدلته والاعتراض|
+|[S04](journeys/seller/Acceptance.md)|WH08/HQ03|عزل المتضرر وعدم تكرار التعويض|
+|[S05](journeys/seller/Acceptance.md)|SEL05/CLI03|اكتمال خصائص العرض والتصعيد|
+|[S06](journeys/seller/Acceptance.md)|SEL09/CLI05|مهمة واحدة لكل تأكيد ورفض المتغير الخاطئ|
+|[S07](journeys/seller/Acceptance.md)|SEL05/SEL13|منع تعارض آخر قطعة قبل البيع|
+|[S08](journeys/seller/Acceptance.md)|HQ03/TR01|الباقي فقط وفصل أرصدة التسوية|
+|[S09](journeys/seller/Acceptance.md)|SEL08/HQ03|قيود الاقتطاع وتمويل المعدات|
+|[S10](journeys/seller/Acceptance.md)|HQ02/SEL02|الاعتراض وفصل مؤشرات الثقة|
+|[S11](journeys/seller/Acceptance.md)|SEL11/CLI07|إجابات من الكتالوج|
+|[S12](journeys/seller/Acceptance.md)|CLI03/SEL04|ربط المحتوى بالعرض|
+|[S13](journeys/seller/Acceptance.md)|SEL07/SEL12|مصدر الزيارة ومنع ازدواج الإسناد|
+|[S14](journeys/seller/Acceptance.md) [S15](journeys/seller/Acceptance.md)|SEL12/SEL03|تقارير قابلة للتصدير وتنبيه نقص المخزون|
+|[S16](journeys/seller/Acceptance.md)|HQ06/SEL10|صيانة وجرد وأقساط واسترجاع الجهاز|
+|[S17](journeys/seller/Acceptance.md)|SEL08/HQ03|بداية الفوترة عند التفعيل لا التسجيل|
+|[S18](journeys/seller/Acceptance.md)|HQ08|طلب توريد اختياري|
+|[S19](journeys/seller/Acceptance.md)|HQ01|مسار قانوني بديل للدراسة فقط|
+|[S20](journeys/seller/Acceptance.md)|HQ01|قياس نتائج التجربة|
+|[S21](journeys/seller/SJ-01.md) [S22](journeys/seller/SJ-01.md) [S23](journeys/seller/SJ-01.md) [S24](journeys/seller/SJ-01.md)|SEL01/SEL02|اكتساب وتوضيح رسوم وحيازة وتقليل البيانات|
+|[S25](journeys/seller/Seller-Club.md) [S26](journeys/seller/Seller-Club.md) [S27](journeys/seller/Seller-Club.md) [S28](journeys/seller/Seller-Club.md) [S29](journeys/seller/Seller-Club.md)|SEL01/HQ02|دعوات وعضوية مستقلة وإشراف وردود|
+|[S30](journeys/seller/Seller-Club.md)|SEL12/HQ01|مقارنة قنوات الاكتساب|
+|[S31](journeys/seller/Seller-Club.md) [S32](journeys/seller/Seller-Club.md)|HQ02/IT01|ملف خاص وتصعيد وعزل المرفقات|
+|[S33](journeys/seller/Seller-Club.md) [S34](journeys/seller/Seller-Club.md) [S35](journeys/seller/Seller-Club.md) [S36](journeys/seller/Seller-Club.md)|HQ08/SEL01|طلب وعرض بإصدار وموافقة وتجميع سري|
+|[S37](journeys/seller/Inbound.md) [S38](journeys/seller/Inbound.md)|HQ06/SEL08|محضر جهاز وأقساط غير مكررة|
+|[S39](journeys/seller/Inbound.md) [S40](journeys/seller/Inbound.md)|SEL05/SEL06|هوية الوحدة والبيان والمزامنة|
+|[S41](journeys/seller/Inbound.md)|WH03/SEL06|فصل المقبول والمعزول والناقص|
+|[S42](journeys/seller/Inbound.md)|CLI05/HQ03|لا تسبيق على التحويل الداخلي|
+|[S43](journeys/seller/SJ-01.md) [S44](journeys/seller/SJ-01.md) [S45](journeys/seller/SJ-01.md)|SEL02/HQ01|تأهيل وزيارة وعينات وتكوين وفصل أسباب التعثر|
+|[S46](journeys/seller/SJ-01.md) [S47](journeys/seller/SJ-01.md) [S48](journeys/seller/SJ-01.md) [S49](journeys/seller/SJ-01.md)|SEL02/SEL08|تبديل المؤسسة والعلامة والفرع ورسوم المتجر|
+|[S50](journeys/seller/SJ-02.md) [S51](journeys/seller/SJ-02.md) [S52](journeys/seller/SJ-02.md) [S53](journeys/seller/SJ-02.md) [S54](journeys/seller/SJ-02.md) [S55](journeys/seller/SJ-02.md)|IT01/SEL02|إثبات التمثيل وإبطال التفويض حتى عند المزامنة|
+|[S56](journeys/seller/SJ-02.md) [S57](journeys/seller/SJ-02.md) [S58](journeys/seller/SJ-02.md)|SEL05/CLI04|حياد السعر والمنشأ وعدم دمج العلامات|
+|[S59](journeys/Social-Commerce.md) [S60](journeys/Social-Commerce.md) [S61](journeys/Social-Commerce.md) [S62](journeys/Social-Commerce.md)|SEL07/CLI03|اكتشاف غير ممول وحدود مواضع الإعلان|
+|[S63](journeys/Social-Commerce.md) [S64](journeys/Social-Commerce.md) [S65](journeys/Social-Commerce.md) [S66](journeys/Social-Commerce.md)|SEL05/SEL04|عروض مستقلة وترخيص المحتوى وثبات الرابط|
+|[S67](journeys/seller/Pricing.md) [S68](journeys/seller/Pricing.md) [S69](journeys/seller/Pricing.md) [S70](journeys/seller/Pricing.md)|SEL07/SEL11|استقلال السعر ووعد الإعلان ومصدر التمويل والربحية|
+|[S71](journeys/seller/Pricing.md) [S72](journeys/seller/Pricing.md)|SEL12|إسناد البيع وقياس المحتفظ به|
+|[S73](journeys/seller/SJ-02.md) [S74](journeys/seller/SJ-02.md)|SEL07/CLI07|إعدادات الإعلان وقيود الدفعة المعنية|
+|[S75](journeys/seller/SJ-02.md)|HQ02|تشخيص سبب التعثر|
+|[S76](journeys/seller/SJ-02.md) [S77](journeys/seller/SJ-02.md) [S78](journeys/seller/SJ-02.md) [S79](journeys/seller/SJ-02.md)|SEL02/HQ06/SEL08|إيقاف النشاط وتسليم الأجهزة واستمرار الالتزامات|
+|[S80](journeys/seller/SJ-02.md) [S81](journeys/seller/SJ-02.md) [S82](journeys/seller/SJ-02.md) [S83](journeys/seller/SJ-02.md)|HQ02/SEL02|صحة المتجر وإجراءات متناسبة واعتراض مستقل|
+|[S84](journeys/seller/SJ-03.md) [S85](journeys/seller/SJ-03.md) [S86](journeys/seller/SJ-03.md)|SEL01/SEL02|تأهيل ونسخة عقد واعتماد المحتوى وفصل العضوية|
+|[S87](journeys/seller/SJ-03.md) [S88](journeys/seller/SJ-03.md)|SEL02/CLI01|رموز الفرع والعرض وحقوق الملصق|
+|[S89](journeys/seller/SJ-03.md) [S90](journeys/seller/SJ-03.md) [S91](journeys/seller/SJ-03.md) [S92](journeys/seller/SJ-03.md) [S93](journeys/seller/SJ-03.md)|SEL02/CLI07|واجهة المتجر والدردشة ومنع التحويل دون عقاب آلي|
+|[S94](journeys/seller/SJ-03.md) [S95](journeys/seller/SJ-03.md)|SEL02/SEL11|قوالب ومسودة بناء متجر قابلة للمراجعة|
+|[S96](journeys/seller/SJ-03.md) [S97](journeys/seller/SJ-03.md) [S98](journeys/seller/SJ-03.md) [S99](journeys/seller/SJ-03.md) [S100](journeys/seller/SJ-03.md) [S101](journeys/seller/SJ-03.md) [S102](journeys/seller/SJ-03.md) [S103](journeys/seller/SJ-03.md)|SEL02/HQ01|هوية ثابتة وحقوق العلامة والثقة وتغيير السيطرة والمنشأ|
+|[S104](journeys/seller/SJ-03.md) [S105](journeys/seller/SJ-03.md) [S106](journeys/seller/SJ-03.md) [S107](journeys/seller/SJ-03.md) [S108](journeys/seller/SJ-03.md) [S109](journeys/seller/SJ-03.md)|SEL04/IT03|معاينة وفحص وإصدارات وحقوق وجدولة|
+|[S110](journeys/seller/SJ-03.md)|WH04|محطة تصوير للدراسة|
+|[S111](journeys/seller/SJ-04.md) [S112](journeys/seller/SJ-04.md) [S113](journeys/seller/SJ-04.md)|SEL05/SEL10|متغيرات وهوية فردية، الطباعة لا تثبت الإلصاق|
+|[S114](journeys/seller/SJ-04.md) [S115](journeys/seller/SJ-04.md) [S116](journeys/seller/SJ-04.md)|SEL05/SEL09|حجز ومسح مطابق وتعارض آخر قطعة|
+|[S117](journeys/seller/SJ-04.md) [S118](journeys/seller/SJ-04.md) [S119](journeys/seller/SJ-04.md) [S120](journeys/seller/SJ-04.md)|SEL06/WH03|بيان مختوم وفروقات واستعادة الربط|
+|[S121](journeys/seller/SJ-04.md) [S122](journeys/seller/SJ-04.md) [S123](journeys/seller/SJ-04.md)|WH03/HQ07|وصل حيازة لا قبول محتوى وتوقف سلامة|
+|[S124](journeys/seller/C26-Point.md) [S125](journeys/seller/C26-Point.md) [S126](journeys/seller/C26-Point.md) [S127](journeys/seller/C26-Point.md) [S128](journeys/seller/C26-Point.md)|TR03/HQ03|صلاحيات النقطة وإثبات الاستلام وقيود المال والطباعة|
+|[S129](journeys/seller/C26-Point.md) [S130](journeys/seller/C26-Point.md) [S131](journeys/seller/C26-Point.md) [S132](journeys/seller/C26-Point.md) [S133](journeys/seller/C26-Point.md) [S134](journeys/seller/C26-Point.md)|TR03/CLI08|تحقق المستلم والرموز وتحديد الموقع واختبار الرص الميداني|
+|[S135](journeys/seller/C26-Point.md) [S136](journeys/seller/C26-Point.md) [S137](journeys/seller/C26-Point.md)|CLI08/CLI09/WH08|إيداع وتحديثات وفحص وقرار منفصل|
+|[S138](journeys/seller/Refund-Plan.md) [S139](journeys/seller/Refund-Plan.md) [S140](journeys/seller/Refund-Plan.md) [S141](journeys/seller/Refund-Plan.md) [S142](journeys/seller/Refund-Plan.md)|HQ03/CLI06|توزيع الرد ومنع الازدواج ومطابقة الحالات المجهولة|
+|[S143](journeys/seller/SJ-04.md) [S144](journeys/seller/SJ-04.md) [S145](journeys/seller/SJ-04.md)|TR01/HQ02|توقيت وإعادة محاولة وحقوق الإرجاع|
+|[S146](journeys/seller/SJ-04.md) [S147](journeys/seller/SJ-04.md)|CLI08/TR01/HQ03|جمع منزلي وفصل التكاليف|
+|[S148](journeys/seller/SJ-04.md) [S149](journeys/seller/SJ-04.md) [S150](journeys/seller/SJ-04.md)|WH08/SEL05|تخزين بإذن وإعادة بيع مؤهلة وتنبيه انتهاء المدة|
+|[S151](journeys/seller/SJ-04.md) [S152](journeys/seller/SJ-04.md) [S153](journeys/seller/SJ-04.md) [S154](journeys/seller/SJ-04.md)|TR01/WH08|محاولات وعودة فعلية وشحنة جديدة دون تبديل المشتري|
+|[S155](journeys/seller/SJ-04.md) [S156](journeys/seller/SJ-04.md) [S157](journeys/seller/SJ-04.md) [S158](journeys/seller/SJ-04.md)|TR02/SEL06/HQ03|طلب جمع متعدد الحاويات وفاتورة مستقلة عن التسليم|
