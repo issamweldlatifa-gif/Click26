@@ -1,8 +1,9 @@
 # Click26 | من هنا نكمّل
-17 ديسمبر 2026 · نسخة 53 · سجل التنفيذ المرجعي للمؤسس
+17 ديسمبر 2026 · نسخة 54 · سجل التنفيذ المرجعي للمؤسس
 
-**[المخطط الرئيسي V1 | Schéma directeur](architecture/Master-Plan.md)** — المنهج معتمد والجرد أولي. AR-02 تاليًا؛ D25 مفتوح.
-**[ADR-004 | بنية الإنتاج — Architecture de production](architecture/ADR-004.md)** — قرار تصميم لا تنفيذ. التالي AR-02 مصفوفة الثقة والعزل.
+**[AR-02-D01 | Gouvernance du fondateur](architecture/AR-02.md)** — مبدأ معتمد وموثق فقط؛ D02 الأجهزة مفتوح.
+**[المخطط الرئيسي V1 | Schéma directeur](architecture/Master-Plan.md)** — المنهج معتمد والجرد أولي. AR-02 جارٍ؛ D25 مفتوح.
+**[ADR-004 | بنية الإنتاج — Architecture de production](architecture/ADR-004.md)** — قرار تصميم لا تنفيذ. مصفوفة العزل قيد الدراسة.
 
 **WJ-D25 | Préparation** — [OPS-WH-01/02 مقترحات](journeys/WJ-Pilotage.md): حدود التطبيقات والأجهزة والبوليصة. توقيت استخراج الحزام وتعديل مسار الحاوية مفتوحان.
 
