@@ -1,7 +1,7 @@
 # Click26 | من هنا نكمّل
-17 ديسمبر 2026 · نسخة 95 · سجل التنفيذ المرجعي للمؤسس
+17 ديسمبر 2026 · نسخة 96 · سجل التنفيذ المرجعي للمؤسس
 
-**[الجرد V2.29](architecture/Systems.md)** — D12 معتمد. فكرة SELLER-BAG-01 للنقاش ضمن D13 النقل العكسي. SYS-05 ومطابقة المستودع وWJ-D25 مفتوحة.
+**[الجرد V2.30](architecture/Systems.md)** — D12 وD03.2 و[GOV-EXEC-01](Governance.md) معتمدة. التالي D13 النقل العكسي. SYS-05 ومطابقة المستودع وWJ-D25 مفتوحة.
 **PAY-IDEA-01 جرد مرشح F419–428** — عند SYS-05 ثم ورشة الدفع والاسترداد راجع [الأصل](strategy/payments/Original.pdf) و[المراجعة](strategy/payments/Review.md) مع [خطة الرد](journeys/seller/Refund-Plan.md). ربط الأكشاك والنقاط بالمالية؛ لا حسم لشكل التطبيق أو القنوات.
 **[التنفيذ أولاً | Exécution](Execution.md)** — شغّل `node scripts/check-execution.mjs` قبل الاستئناف. راجع فروع التجارب قبل تكرار العمل. AR-02-D08 الأمني مفتوح.
 **[D07.1 · Actifs](strategy/Digital-Assets.md)** — إفادة المؤسس مسجلة، لا تدقيق مستقل. D08 مؤجل للمراجعة.
