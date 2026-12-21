@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
-    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js"
+    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js",
+    "check:platform": "node scripts/check-platform-scaffold.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0"

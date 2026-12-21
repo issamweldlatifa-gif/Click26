@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, statSync } from "node:fs";
+
+const requiredDirectories = [
+  "apps/client-web",
+  "apps/client-mobile",
+  "apps/seller-portal",
+  "apps/wms-app",
+  "apps/point-transport",
+  "apps/hq-admin",
+  "services/iam-auth",
+  "services/commerce-orders",
+  "services/fin-ledger",
+  "services/fin-ledger/policies",
+  "services/wms-core",
+  "services/tms-point",
+  "services/media-ai",
+  "services/notify-audit",
+  "packages/api-contracts",
+  "packages/ui-kit",
+  "packages/shared-utils",
+  "infra/terraform",
+  "infra/kubernetes",
+  "infra/helm",
+  "infra/istio",
+  "tests/e2e-rejeu",
+  "docs/archive/walking-skeleton",
+];
+
+const requiredReadmes = [
+  "apps/README.md",
+  ...requiredDirectories.map((directory) => `${directory}/README.md`),
+  "services/README.md",
+  "packages/README.md",
+  "infra/README.md",
+  "tests/README.md",
+];
+
+for (const directory of requiredDirectories) {
+  assert.ok(existsSync(directory) && statSync(directory).isDirectory(), `Missing scaffold directory: ${directory}`);
+}
+for (const readme of requiredReadmes) {
+  assert.ok(existsSync(readme), `Missing scaffold README: ${readme}`);
+}
+
+const owners = readFileSync(".github/CODEOWNERS", "utf8");
+for (const rule of [
+  "/services/fin-ledger/ @issamweldlatifa-gif",
+  "/infra/ @issamweldlatifa-gif",
+  "/packages/api-contracts/ @issamweldlatifa-gif",
+]) {
+  assert.ok(owners.split(/\r?\n/).some((line) => line.trim() === rule), `Missing CODEOWNERS rule: ${rule}`);
+}
+assert.match(owners, /Enforcement requires GitHub branch protection/i, "CODEOWNERS enforcement caveat must remain documented");
+
+const workspace = readFileSync("pnpm-workspace.yaml", "utf8");
+assert.match(workspace, /^\s*-\s*services\/\*\s*$/m, "pnpm workspace must include services/*");
+
+const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+assert.ok(workflow.includes("pnpm check:platform"), "CI must run the platform scaffold check");
+assert.doesNotMatch(workflow, /^\s*-\s*run:.*(?:terraform apply|kubectl apply|pnpm deploy)\b/im, "Foundation CI must not deploy infrastructure or production");
+
+const skeletonIndex = readFileSync("docs/archive/walking-skeleton/README.md", "utf8");
+assert.ok(skeletonIndex.includes("apps/api/src/core/"), "Walking Skeleton index must point to the original source");
+assert.ok(existsSync("apps/api/src/core/runtime.js"), "Walking Skeleton source must stay in its current path");
+
+console.log(`Platform scaffold check passed: ${requiredDirectories.length} directories, ${requiredReadmes.length} README files, CODEOWNERS draft, workspace, CI, and demo archive pointer.`);

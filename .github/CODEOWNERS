@@ -1,0 +1,5 @@
+# Draft owners for sensitive paths. Enforcement requires GitHub branch protection
+# with required CODEOWNER reviews; this file alone does not enforce review rules.
+/services/fin-ledger/ @issamweldlatifa-gif
+/infra/ @issamweldlatifa-gif
+/packages/api-contracts/ @issamweldlatifa-gif
