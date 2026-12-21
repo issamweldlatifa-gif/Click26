@@ -1,0 +1,92 @@
+{
+  "fixtureId": "synthetic-contract-path-001",
+  "description": "Synthetic contract-only path. No personal data, real payment, monetary amount, external provider, or production boundary is involved.",
+  "correlationId": "test-correlation-rejeu-001",
+  "initialRefs": {},
+  "steps": [
+    {
+      "code": "CLI03",
+      "operation": "CLI03.offer.resolve",
+      "messageId": "test-message-cli03-001",
+      "idempotencyKey": "test-idempotency-cli03-001",
+      "payload": { "fixtureRef": "synthetic-offer-001" },
+      "expectedStatus": "Success",
+      "addsRefs": {}
+    },
+    {
+      "code": "CLI05",
+      "operation": "CLI05.checkout.prepare",
+      "messageId": "test-message-cli05-001",
+      "idempotencyKey": "test-idempotency-cli05-001",
+      "payload": { "fixtureRef": "synthetic-checkout-001" },
+      "expectedStatus": "Success",
+      "addsRefs": { "orderId": "test-order-001" }
+    },
+    {
+      "code": "CLI06",
+      "operation": "CLI06.balance.read-simulation",
+      "messageId": "test-message-cli06-001",
+      "idempotencyKey": "test-idempotency-cli06-001",
+      "payload": { "mode": "mock-read-only" },
+      "expectedStatus": "Success",
+      "addsRefs": {}
+    },
+    {
+      "code": "SEL06",
+      "operation": "SEL06.transfer.record-simulation",
+      "messageId": "test-message-sel06-001",
+      "idempotencyKey": "test-idempotency-sel06-001",
+      "payload": { "fixtureRef": "synthetic-transfer-001" },
+      "expectedStatus": "Success",
+      "addsRefs": {
+        "unitIds": ["test-unit-001"],
+        "containerIds": ["test-container-001"]
+      }
+    },
+    {
+      "code": "WH03",
+      "operation": "WH03.worker.scan-simulation",
+      "messageId": "test-message-wh03-001",
+      "idempotencyKey": "test-idempotency-wh03-001",
+      "payload": { "mode": "mock-only" },
+      "expectedStatus": "Success",
+      "addsRefs": {}
+    },
+    {
+      "code": "WH05",
+      "operation": "WH05.parcel.passport-simulation",
+      "messageId": "test-message-wh05-001",
+      "idempotencyKey": "test-idempotency-wh05-001",
+      "payload": { "fixtureRef": "synthetic-pack-001" },
+      "expectedStatus": "Success",
+      "addsRefs": { "parcelPassportId": "test-parcel-passport-001" }
+    },
+    {
+      "code": "TR01",
+      "operation": "TR01.shipment.request-simulation",
+      "messageId": "test-message-tr01-001",
+      "idempotencyKey": "test-idempotency-tr01-001",
+      "payload": { "mode": "mock-carrier" },
+      "expectedStatus": "Success",
+      "addsRefs": { "shipmentId": "test-shipment-001" }
+    },
+    {
+      "code": "HQ03",
+      "operation": "HQ03.financial-file.reference-simulation",
+      "messageId": "test-message-hq03-001",
+      "idempotencyKey": "test-idempotency-hq03-001",
+      "payload": { "mode": "reference-only-no-ledger-posting" },
+      "expectedStatus": "Success",
+      "addsRefs": { "financialFileId": "test-financial-file-001" }
+    },
+    {
+      "code": "CLI08",
+      "operation": "CLI08.support.reference-simulation",
+      "messageId": "test-message-cli08-001",
+      "idempotencyKey": "test-idempotency-cli08-001",
+      "payload": { "mode": "mock-only" },
+      "expectedStatus": "Success",
+      "addsRefs": {}
+    }
+  ]
+}

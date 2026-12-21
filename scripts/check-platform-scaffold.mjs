@@ -55,13 +55,44 @@ assert.match(owners, /Enforcement requires GitHub branch protection/i, "CODEOWNE
 
 const workspace = readFileSync("pnpm-workspace.yaml", "utf8");
 assert.match(workspace, /^\s*-\s*services\/\*\s*$/m, "pnpm workspace must include services/*");
+assert.match(workspace, /^\s*-\s*packages\/\*\s*$/m, "pnpm workspace must include packages/*");
+
+const rootPackage = JSON.parse(readFileSync("package.json", "utf8"));
+assert.equal(rootPackage.scripts["check:platform"], "node scripts/check-platform-scaffold.mjs");
+assert.equal(rootPackage.scripts["test:e2e-rejeu"], "node --test tests/e2e-rejeu/*.test.mjs");
+const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
+assert.match(lockfile, /^  packages\/api-contracts:\s*\{\}\s*$/m, "Lockfile must include the dependency-free contracts importer");
+
+const contractsPackage = JSON.parse(readFileSync("packages/api-contracts/package.json", "utf8"));
+assert.equal(contractsPackage.name, "@c26/api-contracts");
+assert.ok(contractsPackage.exports["./schema"], "Contracts package must expose its schema");
+const schema = JSON.parse(readFileSync("packages/api-contracts/schemas/contracts.schema.json", "utf8"));
+for (const definition of ["FlowReferences", "CommandEnvelope", "Outcome", "EventEnvelope"]) {
+  assert.ok(schema.$defs[definition], `Missing API contract schema: ${definition}`);
+}
+for (const path of [
+  "packages/api-contracts/index.mjs",
+  "packages/api-contracts/index.d.mts",
+  "tests/e2e-rejeu/contract-path.mjs",
+  "tests/e2e-rejeu/contract-flow.test.mjs",
+  "tests/e2e-rejeu/mocks/boundary-harness.mjs",
+  "tests/e2e-rejeu/fixtures/contract-path.json",
+  "tests/e2e-rejeu/fixtures/unknown-outcome.json",
+  "tests/e2e-rejeu/fixtures/idempotency-conflict.json",
+  "tests/e2e-rejeu/fixtures/duplicate-event.json",
+]) {
+  assert.ok(existsSync(path), `Missing Sprint 0 contract/rejeu artifact: ${path}`);
+}
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
 assert.ok(workflow.includes("pnpm check:platform"), "CI must run the platform scaffold check");
+assert.ok(workflow.includes("pnpm test:e2e-rejeu"), "CI must run the contract Rejeu suite");
 assert.doesNotMatch(workflow, /^\s*-\s*run:.*(?:terraform apply|kubectl apply|pnpm deploy)\b/im, "Foundation CI must not deploy infrastructure or production");
 
 const skeletonIndex = readFileSync("docs/archive/walking-skeleton/README.md", "utf8");
 assert.ok(skeletonIndex.includes("apps/api/src/core/"), "Walking Skeleton index must point to the original source");
 assert.ok(existsSync("apps/api/src/core/runtime.js"), "Walking Skeleton source must stay in its current path");
+const e2eReadme = readFileSync("tests/e2e-rejeu/README.md", "utf8");
+assert.match(e2eReadme, /مرشحاً غير مختبر/, "The critical path must remain explicitly untested");
 
-console.log(`Platform scaffold check passed: ${requiredDirectories.length} directories, ${requiredReadmes.length} README files, CODEOWNERS draft, workspace, CI, and demo archive pointer.`);
+console.log(`Platform/Sprint 0 check passed: ${requiredDirectories.length} scaffold directories, ${requiredReadmes.length} README files, contracts, fixtures, mocks, CODEOWNERS, workspace, and CI.`);

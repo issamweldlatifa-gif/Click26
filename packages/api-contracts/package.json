@@ -1,0 +1,10 @@
+{
+  "name": "@c26/api-contracts",
+  "private": true,
+  "type": "module",
+  "types": "./index.d.mts",
+  "exports": {
+    ".": "./index.mjs",
+    "./schema": "./schemas/contracts.schema.json"
+  }
+}

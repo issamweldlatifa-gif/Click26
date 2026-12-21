@@ -1,0 +1,19 @@
+{
+  "fixtureId": "synthetic-unknown-outcome-001",
+  "description": "Synthetic TR01 timeout outcome; no carrier is selected or contacted.",
+  "command": {
+    "contractVersion": "1",
+    "messageId": "test-message-tr01-unknown-001",
+    "correlationId": "test-correlation-unknown-001",
+    "idempotencyKey": "test-idempotency-tr01-unknown-001",
+    "operation": "TR01.shipment.request-simulation",
+    "refs": {
+      "orderId": "test-order-unknown-001",
+      "unitIds": ["test-unit-unknown-001"],
+      "containerIds": ["test-container-unknown-001"],
+      "parcelPassportId": "test-parcel-unknown-001"
+    },
+    "payload": { "mode": "mock-timeout" }
+  },
+  "reconciledShipmentId": "test-shipment-reconciled-001"
+}

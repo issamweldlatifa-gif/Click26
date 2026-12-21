@@ -68,6 +68,8 @@ importers:
         specifier: ^5.9
         version: 5.9.3
 
+  packages/api-contracts: {}
+
   packages/checkout: {}
 
 packages:

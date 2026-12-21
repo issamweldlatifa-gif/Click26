@@ -6,6 +6,7 @@
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
     "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js",
+    "test:e2e-rejeu": "node --test tests/e2e-rejeu/*.test.mjs",
     "check:platform": "node scripts/check-platform-scaffold.mjs"
   },
   "devDependencies": {

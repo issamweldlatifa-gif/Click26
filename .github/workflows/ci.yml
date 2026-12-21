@@ -21,5 +21,6 @@ jobs:
       - run: node --test docs/prototypes/cases/*.test.mjs
       - run: node --test docs/prototypes/warehouse/*.test.mjs
       - run: pnpm test
+      - run: pnpm test:e2e-rejeu
       - run: pnpm build
       - run: cd docs/reference && sha256sum -c SHA256SUMS

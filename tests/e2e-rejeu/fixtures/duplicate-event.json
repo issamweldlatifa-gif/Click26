@@ -1,0 +1,17 @@
+{
+  "fixtureId": "synthetic-duplicate-event-001",
+  "event": {
+    "contractVersion": "1",
+    "eventId": "test-event-wh05-packed-001",
+    "correlationId": "test-correlation-event-001",
+    "causationId": "test-message-wh05-001",
+    "eventType": "WH05.ParcelPacked",
+    "occurredAt": "2026-01-01T00:00:00.000Z",
+    "refs": {
+      "orderId": "test-order-event-001",
+      "unitIds": ["test-unit-event-001"],
+      "parcelPassportId": "test-parcel-event-001"
+    },
+    "payload": { "mode": "synthetic-test-event" }
+  }
+}

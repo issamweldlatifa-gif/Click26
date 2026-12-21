@@ -20,9 +20,9 @@
 
 ## الحزم والبنية والاختبارات
 
-- `packages/api-contracts/`, `packages/ui-kit/`, `packages/shared-utils/`: حدود مشتركة مستقبلية؛ لا مخططات أو مكتبات تنفيذية في Scaffold.
+- `packages/api-contracts/`: بدأ Sprint 0 عقداً منطقياً version 1 للمراجع والأوامر والنتائج والأحداث، مع JSON Schema 2020-12 واختبارات runtime؛ لا يختار ذلك transport أو broker. `packages/ui-kit/` و`packages/shared-utils/` ما زالتا حدوداً وصفية فقط.
 - `infra/terraform/`, `infra/kubernetes/`, `infra/helm/`, `infra/istio/`: أماكن توثيقية فقط؛ لم يُختر مزود سحابي أو تخزين (R2/S3 وغيرهما مفتوح)، ولم تُنشأ بنية.
-- `tests/e2e-rejeu/`: مواصفات مستهدفة لإعادة تشغيل CLI03→CLI08؛ الاختبارات التنفيذية لم تُكتب بعد.
+- `tests/e2e-rejeu/`: اختبار عقدي Sprint 0 بمُحاكيات لمسار CLI03→CLI08؛ لا يثبت سلوكاً تجارياً أو قبولاً تنفيذياً، ويبقى المسار الكامل غير مختبر.
 
 يظل Microkernel/Plugins/Cells وOutbox/Kafka/Temporal توجهاً معمارياً في SAD V1.1، لا دليلاً على تنفيذ أو تشغيل هذه المكونات. تبقى GOV-INV-01 واختبارات القبول مفتوحة بالتوازي.
 

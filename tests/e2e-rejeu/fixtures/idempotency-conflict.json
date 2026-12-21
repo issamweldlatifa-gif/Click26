@@ -1,0 +1,21 @@
+{
+  "fixtureId": "synthetic-idempotency-conflict-001",
+  "firstCommand": {
+    "contractVersion": "1",
+    "messageId": "test-message-cli05-original-001",
+    "correlationId": "test-correlation-conflict-001",
+    "idempotencyKey": "test-idempotency-cli05-conflict-001",
+    "operation": "CLI05.checkout.prepare",
+    "refs": { "orderId": "test-order-conflict-001" },
+    "payload": { "quoteRevision": "synthetic-revision-a" }
+  },
+  "conflictingCommand": {
+    "contractVersion": "1",
+    "messageId": "test-message-cli05-conflict-001",
+    "correlationId": "test-correlation-conflict-001",
+    "idempotencyKey": "test-idempotency-cli05-conflict-001",
+    "operation": "CLI05.checkout.prepare",
+    "refs": { "orderId": "test-order-conflict-001" },
+    "payload": { "quoteRevision": "synthetic-revision-b" }
+  }
+}

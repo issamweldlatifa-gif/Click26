@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:c26:api-contracts:v1",
+  "title": "Click26 cross-boundary contracts",
+  "description": "Logical, provider-neutral data contracts. These schemas do not select an API transport, broker, payment provider, or persistence technology.",
+  "$defs": {
+    "OpaqueId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$",
+      "description": "Opaque non-empty identifier. Generation and wire format are intentionally unspecified."
+    },
+    "FlowReferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "unitIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OpaqueId" },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "containerIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OpaqueId" },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "parcelPassportId": { "$ref": "#/$defs/OpaqueId" },
+        "shipmentId": { "$ref": "#/$defs/OpaqueId" },
+        "financialFileId": { "$ref": "#/$defs/OpaqueId" }
+      },
+      "description": "References are added when the owning boundary creates or confirms them; omission does not imply completion."
+    },
+    "CommandEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "messageId",
+        "correlationId",
+        "idempotencyKey",
+        "operation",
+        "refs",
+        "payload"
+      ],
+      "properties": {
+        "contractVersion": { "const": "1" },
+        "messageId": { "$ref": "#/$defs/OpaqueId" },
+        "correlationId": { "$ref": "#/$defs/OpaqueId" },
+        "causationId": { "$ref": "#/$defs/OpaqueId" },
+        "idempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "operation": { "$ref": "#/$defs/OpaqueId" },
+        "refs": { "$ref": "#/$defs/FlowReferences" },
+        "payload": { "type": "object" }
+      }
+    },
+    "Outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "commandMessageId",
+        "correlationId",
+        "idempotencyKey",
+        "status",
+        "nextAction",
+        "refs"
+      ],
+      "properties": {
+        "contractVersion": { "const": "1" },
+        "commandMessageId": { "$ref": "#/$defs/OpaqueId" },
+        "correlationId": { "$ref": "#/$defs/OpaqueId" },
+        "idempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "status": { "enum": ["Success", "Rejected", "Pending", "Unknown"] },
+        "nextAction": { "enum": ["None", "Poll", "Reconcile"] },
+        "reasonCode": { "$ref": "#/$defs/OpaqueId" },
+        "refs": { "$ref": "#/$defs/FlowReferences" },
+        "result": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "Success" } }, "required": ["status"] },
+          "then": { "properties": { "nextAction": { "const": "None" } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "Rejected" } }, "required": ["status"] },
+          "then": { "required": ["reasonCode"], "properties": { "nextAction": { "const": "None" } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "Pending" } }, "required": ["status"] },
+          "then": { "properties": { "nextAction": { "const": "Poll" } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "Unknown" } }, "required": ["status"] },
+          "then": { "properties": { "nextAction": { "const": "Reconcile" } } }
+        }
+      ]
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "eventId",
+        "correlationId",
+        "eventType",
+        "occurredAt",
+        "refs",
+        "payload"
+      ],
+      "properties": {
+        "contractVersion": { "const": "1" },
+        "eventId": { "$ref": "#/$defs/OpaqueId" },
+        "correlationId": { "$ref": "#/$defs/OpaqueId" },
+        "causationId": { "$ref": "#/$defs/OpaqueId" },
+        "eventType": { "$ref": "#/$defs/OpaqueId" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "refs": { "$ref": "#/$defs/FlowReferences" },
+        "payload": { "type": "object" }
+      }
+    }
+  }
+}
