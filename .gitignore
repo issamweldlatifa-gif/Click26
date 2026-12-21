@@ -16,3 +16,6 @@ coverage/
 
 *.tsbuildinfo
 next-env.d.ts
+
+# Local review and extraction scratch
+.review-tmp/
