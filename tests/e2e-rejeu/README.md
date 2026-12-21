@@ -8,6 +8,7 @@
 - `mocks/boundary-harness.mjs`: محاكاة تنفيذ الأمر وإعادة النتيجة نفسها عند تكرار المفتاح، وتسوية الحالة المجهولة من دون تنفيذ جانبي جديد.
 - `contract-flow.test.mjs`: تحقق من ثبات `correlationId` وتراكم المراجع، ومنع تكرار الأمر/الحدث واختلاف معنى مفتاح Idempotency.
 - بقية ملفات fixtures حالات اختبار لـUnknown وIdempotency conflict وتسليم حدث مكرر.
+- `contextual-assistant-contract.test.mjs`: تحقق runtime للعقدين المنطقيين `ContextualAssistantQuery` و`AssistantStructuredResponse`، بما في ذلك اللغات، شروط البحث، أدلة الكتالوج، الموافقة الصريحة على البطاقات، مسودة البائع وتحليل إرجاع التاجر نفسه، فصل الجاهز/المتوقع، واستشارية المخاطر؛ يستخدم بيانات اصطناعية ولا يشغّل وكيلاً أو مزوداً.
 
 ## معايير Rejeu المطلوبة لاحقاً
 

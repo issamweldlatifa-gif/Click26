@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:c26:api-contracts:v1",
   "title": "Click26 cross-boundary contracts",
-  "description": "Logical, provider-neutral data contracts. These schemas do not select an API transport, broker, payment provider, or persistence technology.",
+  "description": "Logical, provider-neutral data contracts. These schemas do not select an API transport, broker, payment provider, AI provider, or persistence technology.",
   "$defs": {
     "OpaqueId": {
       "type": "string",
@@ -97,6 +97,492 @@
           "then": { "properties": { "nextAction": { "const": "Reconcile" } } }
         }
       ]
+    },
+    "AssistantLocale": {
+      "type": "string",
+      "enum": ["ar-TN", "aeb-TN", "fr-TN"],
+      "description": "Supported logical locales: Arabic (Tunisia), Tunisian Arabic, and French (Tunisia)."
+    },
+    "AssistantResponseStatus": {
+      "type": "string",
+      "enum": ["results", "no-match", "clarification-required", "unsupported"]
+    },
+    "AssistantActionType": {
+      "type": "string",
+      "enum": ["compare", "add-to-cart", "track-parcel", "start-return-cli08"]
+    },
+    "AssistantActorContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actorType", "principalRef", "tenantScopeRef"],
+      "properties": {
+        "actorType": { "enum": ["customer", "seller", "operations"] },
+        "principalRef": { "$ref": "#/$defs/OpaqueId" },
+        "tenantScopeRef": {
+          "$ref": "#/$defs/OpaqueId",
+          "description": "Opaque scope reference injected by trusted IAM/policy; it is not an authorization token for the model to choose or expand."
+        }
+      }
+    },
+    "AssistantPageContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pageType"],
+      "properties": {
+        "pageType": {
+          "enum": [
+            "home",
+            "search-results",
+            "product-detail",
+            "cart",
+            "orders",
+            "support",
+            "seller-dashboard",
+            "seller-product",
+            "seller-analytics",
+            "operations-worklist"
+          ]
+        },
+        "productRef": { "$ref": "#/$defs/OpaqueId" },
+        "categoryRef": { "$ref": "#/$defs/OpaqueId" },
+        "orderRef": { "$ref": "#/$defs/OpaqueId" },
+        "shipmentRef": { "$ref": "#/$defs/OpaqueId" },
+        "searchSessionRef": { "$ref": "#/$defs/OpaqueId" }
+      },
+      "description": "Page awareness uses typed page and opaque owner references, not a copied customer profile or full order."
+    },
+    "AssistantContextGrant": {
+      "type": "string",
+      "enum": [
+        "preferences",
+        "fit-history",
+        "order-status",
+        "seller-analytics",
+        "logistics-forecast"
+      ]
+    },
+    "AssistantPriceRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["currency"],
+      "properties": {
+        "minAmount": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "description": "Decimal string to avoid binary floating-point rounding."
+        },
+        "maxAmount": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "description": "Decimal string to avoid binary floating-point rounding."
+        },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      },
+      "anyOf": [{ "required": ["minAmount"] }, { "required": ["maxAmount"] }]
+    },
+    "AssistantSearchConstraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "priceRange": { "$ref": "#/$defs/AssistantPriceRange" },
+        "excludedPriceRanges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantPriceRange" },
+          "maxItems": 10
+        },
+        "includedColors": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "excludedColors": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "includedSizes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "excludedSizes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "excludedProductRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OpaqueId" },
+          "uniqueItems": true,
+          "maxItems": 100
+        },
+        "excludeSourceProduct": { "type": "boolean" },
+        "availability": { "enum": ["any", "in-stock", "available"] }
+      },
+      "description": "Normalized explicit filters. Natural-language interpretation must be checked against owner-controlled catalog attributes before search."
+    },
+    "AssistantVisualInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["permissionStatus"],
+      "properties": {
+        "permissionStatus": { "enum": ["granted", "denied"] },
+        "mediaRef": {
+          "$ref": "#/$defs/OpaqueId",
+          "description": "Internal opaque reference only; never an external URL or image bytes."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "permissionStatus": { "const": "granted" } }, "required": ["permissionStatus"] },
+          "then": { "required": ["mediaRef"] }
+        },
+        {
+          "if": { "properties": { "permissionStatus": { "const": "denied" } }, "required": ["permissionStatus"] },
+          "then": { "not": { "required": ["mediaRef"] } }
+        }
+      ]
+    },
+    "ContextualAssistantQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "messageId", "correlationId", "actorContext", "locale"],
+      "properties": {
+        "contractVersion": { "const": "1" },
+        "messageId": { "$ref": "#/$defs/OpaqueId" },
+        "correlationId": { "$ref": "#/$defs/OpaqueId" },
+        "actorContext": { "$ref": "#/$defs/AssistantActorContext" },
+        "locale": { "$ref": "#/$defs/AssistantLocale" },
+        "intentHint": {
+          "enum": ["shopping", "visual-search", "seller-insights", "operations-assist", "order-support"]
+        },
+        "queryText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "visualInput": { "$ref": "#/$defs/AssistantVisualInput" },
+        "pageContext": { "$ref": "#/$defs/AssistantPageContext" },
+        "contextGrants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantContextGrant" },
+          "uniqueItems": true,
+          "maxItems": 5,
+          "description": "Policy-resolved allowances only; not raw preference, order, measurement, or seller analytics data."
+        },
+        "constraints": { "$ref": "#/$defs/AssistantSearchConstraints" }
+      },
+      "anyOf": [{ "required": ["queryText"] }, { "required": ["visualInput"] }],
+      "description": "Internal logical query. Authorization and tenant scope are established/checked outside the model; fields do not expose a provider endpoint."
+    },
+    "AssistantEvidenceOwner": {
+      "type": "string",
+      "enum": ["catalog", "size-fit", "order-service", "returns-service", "seller-analytics", "logistics", "risk-assessment"]
+    },
+    "AssistantEvidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "recordRef"],
+      "properties": {
+        "owner": { "$ref": "#/$defs/AssistantEvidenceOwner" },
+        "recordRef": { "$ref": "#/$defs/OpaqueId" },
+        "revisionRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "AssistantProductRecommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["productRef", "offerRef", "catalogRevisionRef", "relation", "evidenceRefs"],
+      "properties": {
+        "productRef": { "$ref": "#/$defs/OpaqueId" },
+        "offerRef": { "$ref": "#/$defs/OpaqueId" },
+        "catalogRevisionRef": { "$ref": "#/$defs/OpaqueId" },
+        "relation": { "enum": ["similar", "complete-the-look", "lower-priced-alternative", "visual-match"] },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantEvidenceRef" },
+          "minItems": 1,
+          "maxItems": 20,
+          "contains": { "properties": { "owner": { "const": "catalog" } }, "required": ["owner"] },
+          "minContains": 1
+        }
+      }
+    },
+    "AssistantComparisonItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["productRef", "offerRef", "catalogRevisionRef"],
+      "properties": {
+        "productRef": { "$ref": "#/$defs/OpaqueId" },
+        "offerRef": { "$ref": "#/$defs/OpaqueId" },
+        "catalogRevisionRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "AssistantComparisonCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["comparisonRef", "items", "evidenceRefs"],
+      "properties": {
+        "comparisonRef": { "$ref": "#/$defs/OpaqueId" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantComparisonItem" },
+          "minItems": 2,
+          "maxItems": 20
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantEvidenceRef" },
+          "minItems": 1,
+          "maxItems": 20,
+          "contains": { "properties": { "owner": { "const": "catalog" } }, "required": ["owner"] },
+          "minContains": 1
+        }
+      },
+      "description": "Comparison content is resolved from the catalog by the client/domain owner; the assistant does not invent attribute values."
+    },
+    "AssistantSizeAdvice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["productRef", "sizeOptionRef", "displayLabel", "confidence", "basis", "evidenceRefs"],
+      "properties": {
+        "productRef": { "$ref": "#/$defs/OpaqueId" },
+        "sizeOptionRef": { "$ref": "#/$defs/OpaqueId" },
+        "displayLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "basis": { "enum": ["catalog-size-chart", "consented-fit-history", "approved-fit-tool"] },
+        "caveat": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantEvidenceRef" },
+          "minItems": 1,
+          "maxItems": 20,
+          "contains": { "properties": { "owner": { "const": "size-fit" } }, "required": ["owner"] },
+          "minContains": 1
+        }
+      }
+    },
+    "AssistantActionTargets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "productRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OpaqueId" },
+          "uniqueItems": true,
+          "maxItems": 20
+        },
+        "offerRef": { "$ref": "#/$defs/OpaqueId" },
+        "orderRef": { "$ref": "#/$defs/OpaqueId" },
+        "shipmentRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "AssistantActionCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actionId", "actionType", "label", "targets", "requiresExplicitConfirmation", "executionState"],
+      "properties": {
+        "actionId": { "$ref": "#/$defs/OpaqueId" },
+        "actionType": { "$ref": "#/$defs/AssistantActionType" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "targets": { "$ref": "#/$defs/AssistantActionTargets" },
+        "requiresExplicitConfirmation": { "const": true },
+        "executionState": { "const": "suggested" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "actionType": { "const": "compare" } }, "required": ["actionType"] },
+          "then": { "properties": { "targets": { "required": ["productRefs"], "properties": { "productRefs": { "minItems": 2 } } } } }
+        },
+        {
+          "if": { "properties": { "actionType": { "const": "add-to-cart" } }, "required": ["actionType"] },
+          "then": { "properties": { "targets": { "required": ["offerRef"] } } }
+        },
+        {
+          "if": { "properties": { "actionType": { "const": "track-parcel" } }, "required": ["actionType"] },
+          "then": {
+            "properties": { "targets": { "anyOf": [{ "required": ["orderRef"] }, { "required": ["shipmentRef"] }] } }
+          }
+        },
+        {
+          "if": { "properties": { "actionType": { "const": "start-return-cli08" } }, "required": ["actionType"] },
+          "then": { "properties": { "targets": { "required": ["orderRef"] } } }
+        }
+      ],
+      "description": "A proposed UI action only. It is not a command and has no side effect until a separately authorized owner command is explicitly confirmed."
+    },
+    "AssistantSellerInsight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "subjectRefs", "summary", "evidenceRefs", "requiresSellerApproval", "publicationState"],
+      "properties": {
+        "kind": { "enum": ["stagnation-analysis", "margin-simulation", "ad-copy-draft", "return-cause-analysis"] },
+        "subjectRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OpaqueId" },
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "simulationRef": { "$ref": "#/$defs/OpaqueId" },
+        "draftText": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantEvidenceRef" },
+          "minItems": 1,
+          "maxItems": 20,
+          "contains": { "properties": { "owner": { "const": "seller-analytics" } }, "required": ["owner"] },
+          "minContains": 1
+        },
+        "requiresSellerApproval": { "const": true },
+        "publicationState": { "const": "draft" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "margin-simulation" } }, "required": ["kind"] },
+          "then": { "required": ["simulationRef"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ad-copy-draft" } }, "required": ["kind"] },
+          "then": { "required": ["draftText"] }
+        }
+      ]
+    },
+    "AssistantOperationsInsight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "forecastRef", "windowStart", "windowEnd", "readyUnits", "expectedUnits", "forecastOnly", "evidenceRefs"],
+      "properties": {
+        "kind": { "const": "parcel-volume-forecast" },
+        "forecastRef": { "$ref": "#/$defs/OpaqueId" },
+        "windowStart": { "type": "string", "format": "date-time" },
+        "windowEnd": { "type": "string", "format": "date-time" },
+        "readyUnits": { "type": "integer", "minimum": 0 },
+        "expectedUnits": { "type": "integer", "minimum": 0 },
+        "forecastOnly": { "const": true },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantEvidenceRef" },
+          "minItems": 1,
+          "maxItems": 20,
+          "contains": { "properties": { "owner": { "const": "logistics" } }, "required": ["owner"] },
+          "minContains": 1
+        }
+      }
+    },
+    "AssistantRiskAdvisory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["advisoryRef", "severity", "recommendedNextStep", "customerDecision", "automaticAction", "evidenceRefs"],
+      "properties": {
+        "advisoryRef": { "$ref": "#/$defs/OpaqueId" },
+        "severity": { "enum": ["unknown", "low", "medium", "high"] },
+        "recommendedNextStep": { "enum": ["no-action", "human-review"] },
+        "customerDecision": { "const": "not-made" },
+        "automaticAction": { "const": "none" },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantEvidenceRef" },
+          "minItems": 1,
+          "maxItems": 20,
+          "contains": { "properties": { "owner": { "const": "risk-assessment" } }, "required": ["owner"] },
+          "minContains": 1
+        }
+      },
+      "description": "Advisory only. It cannot express an automated customer/order rejection or account restriction."
+    },
+    "AssistantStructuredResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "messageId",
+        "correlationId",
+        "status",
+        "locale",
+        "message",
+        "productRecommendations",
+        "comparisonCards",
+        "sizeAdvice",
+        "actionCards",
+        "sellerInsights",
+        "operationsInsights",
+        "riskAdvisories",
+        "clarificationQuestions"
+      ],
+      "properties": {
+        "contractVersion": { "const": "1" },
+        "messageId": { "$ref": "#/$defs/OpaqueId" },
+        "correlationId": { "$ref": "#/$defs/OpaqueId" },
+        "status": { "$ref": "#/$defs/AssistantResponseStatus" },
+        "locale": { "$ref": "#/$defs/AssistantLocale" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "productRecommendations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantProductRecommendation" },
+          "maxItems": 100
+        },
+        "comparisonCards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantComparisonCard" },
+          "maxItems": 30
+        },
+        "sizeAdvice": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantSizeAdvice" },
+          "maxItems": 30
+        },
+        "actionCards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantActionCard" },
+          "maxItems": 50
+        },
+        "sellerInsights": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantSellerInsight" },
+          "maxItems": 50
+        },
+        "operationsInsights": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantOperationsInsight" },
+          "maxItems": 50
+        },
+        "riskAdvisories": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssistantRiskAdvisory" },
+          "maxItems": 50
+        },
+        "clarificationQuestions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "maxItems": 10
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "no-match" } }, "required": ["status"] },
+          "then": {
+            "properties": {
+              "productRecommendations": { "maxItems": 0 },
+              "comparisonCards": { "maxItems": 0 },
+              "sizeAdvice": { "maxItems": 0 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "clarification-required" } }, "required": ["status"] },
+          "then": { "properties": { "clarificationQuestions": { "minItems": 1 } } }
+        }
+      ],
+      "description": "Structured logical response. Evidence refs support domain-owned facts; action cards are suggestions, never commands."
     },
     "EventEnvelope": {
       "type": "object",

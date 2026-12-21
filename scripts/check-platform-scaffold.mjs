@@ -68,7 +68,14 @@ const contractsPackage = JSON.parse(readFileSync("packages/api-contracts/package
 assert.equal(contractsPackage.name, "@c26/api-contracts");
 assert.ok(contractsPackage.exports["./schema"], "Contracts package must expose its schema");
 const schema = JSON.parse(readFileSync("packages/api-contracts/schemas/contracts.schema.json", "utf8"));
-for (const definition of ["FlowReferences", "CommandEnvelope", "Outcome", "EventEnvelope"]) {
+for (const definition of [
+  "FlowReferences",
+  "CommandEnvelope",
+  "Outcome",
+  "ContextualAssistantQuery",
+  "AssistantStructuredResponse",
+  "EventEnvelope",
+]) {
   assert.ok(schema.$defs[definition], `Missing API contract schema: ${definition}`);
 }
 for (const path of [
@@ -76,6 +83,7 @@ for (const path of [
   "packages/api-contracts/index.d.mts",
   "tests/e2e-rejeu/contract-path.mjs",
   "tests/e2e-rejeu/contract-flow.test.mjs",
+  "tests/e2e-rejeu/contextual-assistant-contract.test.mjs",
   "tests/e2e-rejeu/mocks/boundary-harness.mjs",
   "tests/e2e-rejeu/fixtures/contract-path.json",
   "tests/e2e-rejeu/fixtures/unknown-outcome.json",
