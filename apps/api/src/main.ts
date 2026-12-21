@@ -1,16 +1,115 @@
 import "reflect-metadata";
-import { Module, Controller, Get } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  ForbiddenException,
+  Get,
+  Headers,
+  Module,
+  NotFoundException,
+  Param,
+  Post,
+} from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { apiBindHost, isDemoSkeletonEnabled } from "./core/demo-gate";
+import { createDemoCore, SkeletonError } from "./core/runtime";
+
+const demoCore = createDemoCore();
+
 @Controller("api")
 class Health {
   @Get("health") status() {
     return { service: "Click26", status: "ok", mode: "demo" };
   }
 }
-@Module({ controllers: [Health] })
+
+function requireLocalDemoMode() {
+  if (!isDemoSkeletonEnabled()) throw new NotFoundException();
+}
+
+function rethrowApiError(error: unknown): never {
+  if (!(error instanceof SkeletonError)) throw error;
+  const body = { code: error.code, mode: "DEMO_ONLY" };
+  if (error.code.endsWith("_NOT_FOUND")) throw new NotFoundException(body);
+  if (error.code === "FORBIDDEN_ROLE") throw new ForbiddenException(body);
+  if (
+    error.code === "STOCK_UNAVAILABLE" ||
+    error.code === "IDEMPOTENCY_KEY_REUSED" ||
+    error.code === "EVENT_KEY_REUSED" ||
+    error.code === "INVALID_ORDER_TRANSITION" ||
+    error.code === "ORDER_NOT_READY_FOR_WAREHOUSE" ||
+    error.code === "WAREHOUSE_TASK_NOT_OPEN" ||
+    error.code === "ORDER_NOT_READY_FOR_TRANSPORT" ||
+    error.code === "INVALID_TRANSPORT_TRANSITION" ||
+    error.code === "RESERVATION_CONFLICT"
+  ) {
+    throw new ConflictException(body);
+  }
+  throw new BadRequestException(body);
+}
+
+@Controller("api/skeleton")
+class WalkingSkeletonController {
+  @Post("orders")
+  async createOrder(
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body() body: unknown,
+  ) {
+    requireLocalDemoMode();
+    try {
+      return await demoCore.createOrder(idempotencyKey, body);
+    } catch (error) {
+      rethrowApiError(error);
+    }
+  }
+
+  @Get("orders/:orderId")
+  getOrder(@Param("orderId") orderId: string) {
+    requireLocalDemoMode();
+    try {
+      return demoCore.getOrder(orderId);
+    } catch (error) {
+      rethrowApiError(error);
+    }
+  }
+
+  @Post("orders/:orderId/warehouse/ready")
+  markWarehouseReady(
+    @Param("orderId") orderId: string,
+    @Headers("idempotency-key") eventId: string | undefined,
+    @Headers("x-demo-role") actorRole: string | undefined,
+  ) {
+    requireLocalDemoMode();
+    try {
+      return demoCore.markWarehouseReady(orderId, { eventId, actorRole });
+    } catch (error) {
+      rethrowApiError(error);
+    }
+  }
+
+  @Post("orders/:orderId/transport/in-transit")
+  markInTransit(
+    @Param("orderId") orderId: string,
+    @Headers("idempotency-key") eventId: string | undefined,
+    @Headers("x-demo-role") actorRole: string | undefined,
+  ) {
+    requireLocalDemoMode();
+    try {
+      return demoCore.markInTransit(orderId, { eventId, actorRole });
+    } catch (error) {
+      rethrowApiError(error);
+    }
+  }
+}
+
+@Module({ controllers: [Health, WalkingSkeletonController] })
 class App {}
+
 async function main() {
   const app = await NestFactory.create(App);
-  await app.listen(Number(process.env.PORT || process.env.API_PORT || 3001));
+  await app.listen(Number(process.env.PORT || process.env.API_PORT || 3001), apiBindHost());
 }
+
 void main();

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
-    "test": "node --test packages/checkout/*.test.mjs"
+    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js"
   },
   "devDependencies": {
     "turbo": "^2.5.0"

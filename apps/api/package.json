@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc",
+    "test": "node --test src/core/*.test.js",
     "start": "node dist/main.js"
   },
   "dependencies": {
