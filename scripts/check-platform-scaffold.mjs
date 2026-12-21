@@ -60,6 +60,7 @@ assert.match(workspace, /^\s*-\s*packages\/\*\s*$/m, "pnpm workspace must includ
 const rootPackage = JSON.parse(readFileSync("package.json", "utf8"));
 assert.equal(rootPackage.scripts["check:platform"], "node scripts/check-platform-scaffold.mjs");
 assert.equal(rootPackage.scripts["test:e2e-rejeu"], "node --test tests/e2e-rejeu/*.test.mjs");
+assert.equal(rootPackage.scripts["test:commerce-orders"], "node --test services/commerce-orders/test/*.test.mjs");
 const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
 assert.match(lockfile, /^  packages\/api-contracts:\s*\{\}\s*$/m, "Lockfile must include the dependency-free contracts importer");
 
@@ -84,8 +85,21 @@ for (const path of [
   assert.ok(existsSync(path), `Missing Sprint 0 contract/rejeu artifact: ${path}`);
 }
 
+const commerceSchema = JSON.parse(readFileSync("services/commerce-orders/contracts/commerce-orders.schema.json", "utf8"));
+assert.equal(commerceSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
+assert.equal(commerceSchema.$id, "urn:c26:commerce-orders:cli03-cli05:v1");
+for (const path of [
+  "services/commerce-orders/src/operations.mjs",
+  "services/commerce-orders/src/service.mjs",
+  "services/commerce-orders/test/fakes.mjs",
+  "services/commerce-orders/test/service.test.mjs",
+]) {
+  assert.ok(existsSync(path), `Missing Sprint 1 commerce-orders artifact: ${path}`);
+}
+
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
 assert.ok(workflow.includes("pnpm check:platform"), "CI must run the platform scaffold check");
+assert.ok(workflow.includes("pnpm test:commerce-orders"), "CI must run the Sprint 1 commerce-orders suite");
 assert.ok(workflow.includes("pnpm test:e2e-rejeu"), "CI must run the contract Rejeu suite");
 assert.doesNotMatch(workflow, /^\s*-\s*run:.*(?:terraform apply|kubectl apply|pnpm deploy)\b/im, "Foundation CI must not deploy infrastructure or production");
 
