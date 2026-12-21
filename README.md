@@ -4,10 +4,10 @@
 
 ## أين وصلنا؟
 
-- **المسار الحالي:** أول مسار عمودي محاكى داخل API؛ واجهة المتجر لم تتغير، ولا تخزين دائم أو أموال أو ناقل حقيقي.
-- **ARCH-01 وARCH-02 معتمدان:** نواة واحدة مقسمة، وخريطة مسؤولياتها المنطقية — [ADR-005](docs/architecture/ADR-005-ARCH-01-Modular-Core.md) · [ADR-006](docs/architecture/ADR-006-ARCH-02-Core-Module-Map.md).
+- **المسار الحالي:** Phase 0 لتحضير المنصة وفق SAD V1.1؛ هيكل الخدمات لم يُنشأ بعد، والخطة تُعرض قبل الملفات.
+- **SAD V1.1 معتمد كهدف هندسي تحضيري:** خمس مجموعات نشر للواجهات وسبع خدمات خلفية ضمن Monorepo؛ راجع [ADR-005](docs/architecture/ADR-005-ARCH-01-Modular-Core.md) و[ADR-006](docs/architecture/ADR-006-ARCH-02-Core-Module-Map.md). هذا لا يعني التنفيذ أو النشر.
 - **جرد الأدوات المعتمد:** [docs/functional-inventory.md](docs/functional-inventory.md). يثبت الاحتياجات وتجميع الأدوات، لا اختيار التقنية أو المزوّد ولا الشراء أو التنفيذ.
-- **تجهيز الهندسة:** [جاهزية المستودع](docs/architecture/Engineering-Readiness.md) و[المخطط المنطقي الأولي](docs/architecture/Logical-Architecture-Blueprint.md) — يصفان المسؤوليات والتواصل والحماية دون اختيار تقني.
+- **تجهيز الهندسة:** [جاهزية المستودع](docs/architecture/Engineering-Readiness.md) و[المخطط المنطقي الأولي](docs/architecture/Logical-Architecture-Blueprint.md)؛ يميّزان هدف SAD V1.1 عن التنفيذ الحالي وعن اختيار مزود/تخزين كائني.
 - **أول مسار تجريبي:** [Walking Skeleton](docs/architecture/Walking-Skeleton.md) — API محاكى، بيانات داخل الذاكرة، لا أموال حقيقية.
 - **نقطة المتابعة المرجعية:** [docs/START.md](docs/START.md).
 - [الحوكمة والأولويات](docs/Governance.md) · [المخطط الهندسي](docs/architecture/Master-Plan.md) · [سجل التنفيذ](docs/Execution.md).
@@ -57,4 +57,4 @@ pnpm dev
 - [الخطة التقنية المرجعية](docs/reference/03-Spec/01-Technology.md) · [الاكتشاف والتجارة الاجتماعية](docs/reference/03-Spec/02-Discovery-Commerce.md) · [الأسعار والحملات](docs/reference/03-Spec/03-Promotions.md)
 - [خطة Click26 V10.1](docs/reference/01-Plans/Click26-v10-1.pdf)
 
-**قاعدة القراءة:** وجود ملف أو اسم خدمة أو إعداد داخل المستودع لا يثبت امتلاكه أو تشغيله أو اختباره في الإنتاج. لا تغيّر الأصول المرجعية لمجرد تنظيم الكود؛ وأي قرار تقنية/مزوّد/سياسة يُؤجّل إلى أن تستدعيه خطوة بناء محددة.
+**قاعدة القراءة:** وجود ملف أو اسم خدمة أو إعداد داخل المستودع لا يثبت امتلاكه أو تشغيله أو اختباره في الإنتاج. SAD V1.1 هدف هندسي تحضيري لا إثبات تنفيذ. لا تُثبت مزوداً سحابياً أو تخزيناً كائنياً في الكود؛ تمر قرارات التنفيذ ومفاتيح التشغيل عبر ADR وبوابات الحوكمة.
