@@ -4,4 +4,5 @@ export const commerceMigrations = [
   { version: '003', url: new URL('../migrations/003_synthetic_fin_inbox.sql', import.meta.url) },
   { version: '004', url: new URL('../migrations/004_receipt_only.sql', import.meta.url) },
   { version: '005', url: new URL('../migrations/005_signed_price_and_fin_results.sql', import.meta.url) },
+  { version: '006', url: new URL('../migrations/006_durable_fin_inbox.sql', import.meta.url) },
 ];

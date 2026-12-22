@@ -1,18 +1,28 @@
 // ONLY for an isolated local PostgreSQL used by CI/test; creates test roles/databases.
+import { pathToFileURL } from 'node:url';
 import pg from 'pg';
-const url = process.env.PG_TEST_ADMIN_URL;
-if (!url || process.env.C26_ALLOW_DISPOSABLE_POSTGRES_SETUP !== '1') throw new Error('Explicit disposable PostgreSQL setup opt-in required');
-const parsed = new URL(url);
-if (!['127.0.0.1','localhost','::1','[::1]'].includes(parsed.hostname)) throw new Error('Test provisioner only accepts a local database');
-const admin = new pg.Client({connectionString:url});
-await admin.connect();
-try {
-  for (const [role,db] of [['c26_commerce_app','c26_ci_commerce'],['c26_fin_app','c26_ci_fin']]) {
-    if (!(await admin.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role])).rowCount)
-      await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD 'local_test_only'`);
-    if (!(await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[db])).rowCount)
-      await admin.query(`CREATE DATABASE ${db}`);
-    await admin.query(`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
-    await admin.query(`GRANT CONNECT ON DATABASE ${db} TO ${role}`);
-  }
-} finally { await admin.end(); }
+
+export const RUNTIME_ROLES = Object.freeze({
+  commerce: ['c26_commerce_app','c26_commerce_inbox'],
+  fin_ledger: ['c26_fin_app','c26_fin_decider','c26_fin_delivery'],
+});
+
+async function provision() {
+  const url = process.env.PG_TEST_ADMIN_URL;
+  if (!url || process.env.C26_ALLOW_DISPOSABLE_POSTGRES_SETUP !== '1') throw new Error('Explicit disposable PostgreSQL setup opt-in required');
+  if (!['127.0.0.1','localhost','::1','[::1]'].includes(new URL(url).hostname)) throw new Error('Test provisioner only accepts a local database');
+  const admin = new pg.Client({connectionString:url});
+  await admin.connect();
+  try {
+    for (const [db,roles] of [['c26_ci_commerce',RUNTIME_ROLES.commerce],['c26_ci_fin',RUNTIME_ROLES.fin_ledger]]) {
+      if (!(await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[db])).rowCount) await admin.query(`CREATE DATABASE ${db}`);
+      await admin.query(`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
+      for (const role of roles) {
+        if (!(await admin.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role])).rowCount)
+          await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD 'local_test_only'`);
+        await admin.query(`GRANT CONNECT ON DATABASE ${db} TO ${role}`);
+      }
+    }
+  } finally { await admin.end(); }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await provision();

@@ -30,7 +30,7 @@
 
 - `contracts/commerce-orders.schema.json` — JSON Schema Draft 2020-12 لأغلفة الأوامر والحمولات والطرود ولقطة التقدير وربط العمليات بمعرفات F.
 - `src/service.mjs` — منطق الأعمال؛ يعتمد على منافذ الكتالوج والتوفر وتخطيط الطرود والتقدير والمخزون، ولا يختار تقنية لهذه المنافذ.
-- `src/postgres-store.mjs` و`src/synthetic-fin-inbox.mjs` — مسار PostgreSQL اصطناعي منفصل: Commerce يسجل `RECEIPT` فقط ويطبق نتيجة FIN الموقّعة مرة واحدة. انظر `tests/postgres/README.md`.
+- `src/postgres-store.mjs` و`src/synthetic-fin-inbox.mjs` — مسار PostgreSQL اصطناعي منفصل: Commerce يسجل `RECEIPT` فقط ويطبق نتيجة FIN الموقّعة مرة واحدة، ويحفظ كل نتيجة مقبولة كاملة في inbox حتى لو لم يوجد receipt. انظر `tests/postgres/README.md`.
 - `test/fakes.mjs` و`test/service.test.mjs` — محاكاة حتمية تشمل العرض غير المنشور/المنتهي/غير المتاح، السعر المتغير، تعارض الخطة والتقدير، آخر قطعة، النقر المزدوج، والنتيجة المجهولة ومصالحتها.
 - تشغيل الاختبارات: `pnpm test:commerce-orders`.
 

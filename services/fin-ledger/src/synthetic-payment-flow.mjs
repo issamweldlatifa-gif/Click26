@@ -52,14 +52,9 @@ export function createSyntheticPaymentFlow({fin,commerce}) {
       } catch { /* commit may have happened; reconcile, never repeat blindly */ }
       return hold(referenceId,attemptKey,'FIN_FINALIZE_UNKNOWN');
     }
-    if (decision?.status === 'REJECTED') {
-      // Only FIN may turn this into a release; without its decision it is a hold.
-      try {
-        const outcome=await fin.releaseAfterConfirmedFailure({referenceId,attemptKey});
-        if (outcome?.status === 'RELEASED') return outcome;
-      } catch { /* no confirmed release; keep the hold */ }
-      return hold(referenceId,attemptKey,'COMMERCE_REJECTION_UNVERIFIED');
-    }
+    // A rejection is not a FIN decision. The release needs a signed one and is a
+    // separate operation; this flow has no way to request or perform it.
+    if (decision?.status === 'REJECTED') return hold(referenceId,attemptKey,'COMMERCE_REJECTION_UNVERIFIED');
     return hold(referenceId,attemptKey,'COMMERCE_RECEIPT_UNKNOWN');
   }
   return Object.freeze({execute,reconcile:execute});

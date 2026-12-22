@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { priceApprovalFingerprint } from './price-approval.mjs';
+import { publicKeyFingerprint } from './signed-message.mjs';
 
 // Verifies an Ed25519-signed final price against the server-owned order context.
 // The verifier authenticates a signature by the configured key; it does not
@@ -73,7 +74,7 @@ export function createSignedPriceApprovalVerifier({ publicKeyPem, keyId, now } =
   function evaluate(input) {
     try { return evaluateAt(input, now()); } catch { return null; }
   }
-  const verifier = Object.freeze({ evaluate, evaluateAt, verify: input => evaluate(input) !== null });
+  const verifier = Object.freeze({ keyFingerprint: publicKeyFingerprint(key), evaluate, evaluateAt, verify: input => evaluate(input) !== null });
   verifiers.add(verifier);
   return verifier;
 }

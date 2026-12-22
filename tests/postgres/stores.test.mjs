@@ -22,8 +22,11 @@ const finUrl = process.env.FIN_LEDGER_DATABASE_URL;
 if (!commerceUrl || !finUrl) throw new Error('COMMERCE_DATABASE_URL and FIN_LEDGER_DATABASE_URL are required; use disposable test databases');
 const migrationPools = [createPool(process.env.COMMERCE_MIGRATION_DATABASE_URL || commerceUrl), createPool(process.env.FIN_LEDGER_MIGRATION_DATABASE_URL || finUrl)];
 const pools = [createPool(commerceUrl), createPool(commerceUrl), createPool(finUrl), createPool(finUrl)];
+const inboxPools = [0,1].map(() => createPool(process.env.COMMERCE_INBOX_DATABASE_URL)), decisionPool = createPool(process.env.FIN_DECIDER_DATABASE_URL);
+// Fixture rows need the migration role: service roles cannot create value.
+const seed = new PostgresFinLedgerStore(migrationPools[1]);
 // Ephemeral test keys, never authority for real settlement.
-const {approvedPrice,withPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,signPrice} = createSignedFixture();
+const {approvedPrice,withPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,signPrice,decideNoEffect,noEffectVerifier} = createSignedFixture();
 const [c1,c2] = [new PostgresCommerceStore(pools[0],{priceVerifier}),new PostgresCommerceStore(pools[1],{priceVerifier})];
 let f1,f2,decisionServer,tls,commerceClient;
 const prefix = `test-${randomUUID()}`;
@@ -40,11 +43,11 @@ before(async () => {
   process.env.C26_TEST_COMMERCE_URL=`https://127.0.0.1:${decisionServer.address().port}/`;
   process.env.C26_TEST_CA=tls.file('ca.crt'); process.env.C26_TEST_FIN_KEY=tls.file('fin.key'); process.env.C26_TEST_FIN_CERT=tls.file('fin.crt');
   commerceClient=createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:tls.read('fin.key'),cert:tls.read('fin.crt'),ca:tls.read('ca.crt')});
-  f1=createSyntheticFinRuntime({pool:pools[2],commerceClient,resultSigner,priceVerifier}); f2=createSyntheticFinRuntime({pool:pools[3],commerceClient,resultSigner,priceVerifier});
+  f1=createSyntheticFinRuntime({pool:pools[2],decisionPool,commerceClient,resultSigner,priceVerifier}); f2=createSyntheticFinRuntime({pool:pools[3],decisionPool,commerceClient,resultSigner,priceVerifier});
 });
 after(async () => {
   if (decisionServer) await new Promise((resolve)=>{decisionServer.close(resolve); decisionServer.closeAllConnections();});
-  await Promise.all([...pools, ...migrationPools].map(pool => pool.end()));
+  await Promise.all([...pools, ...inboxPools, decisionPool, ...migrationPools].map(pool => pool.end()));
   if (tls) tls.cleanup();
 });
 
@@ -85,8 +88,8 @@ test('commerce requires provenance for approved prices and never accepts real se
 
 test('FIN reservations hold voucher and evidence atomically across independent instances', async () => {
   const voucherId=id('voucher'), evidenceRef=id('evidence');
-  await f1.createVoucher({voucherId,balanceMinor:500});
-  await f1.createEvidence({evidenceRef,amountMinor:300});
+  await seed.createVoucher({voucherId,balanceMinor:500});
+  await seed.createEvidence({evidenceRef,amountMinor:300});
   await f1.createReference(withPrice({referenceId:id('fref-1'),orderId:id('ford-1'),paymentRevision:id('frev-1'),amountMinor:700}));
   await f1.createReference(withPrice({referenceId:id('fref-2'),orderId:id('ford-2'),paymentRevision:id('frev-2'),amountMinor:700}));
   const input = {referenceId:id('fref-1'),voucherId,idempotencyKey:id('fkey-1'),voucherMinor:400,supplementMinor:300,evidenceRef,syntheticOnly:true};
@@ -121,9 +124,9 @@ test('same commerce key in concurrent independent pools and after reconnect repl
 
 test('FIN evidence cannot be reserved twice even when two different vouchers have enough balance', async () => {
   const evidenceRef=id('shared-evidence');
-  await f1.createEvidence({evidenceRef,amountMinor:50});
+  await seed.createEvidence({evidenceRef,amountMinor:50});
   for (const n of [1,2]) {
-    await f1.createVoucher({voucherId:id(`ev-voucher-${n}`),balanceMinor:100});
+    await seed.createVoucher({voucherId:id(`ev-voucher-${n}`),balanceMinor:100});
     await f1.createReference(withPrice({referenceId:id(`ev-ref-${n}`),orderId:id(`ev-order-${n}`),paymentRevision:id(`ev-rev-${n}`),amountMinor:100}));
   }
   const command=(n)=>({referenceId:id(`ev-ref-${n}`),voucherId:id(`ev-voucher-${n}`),idempotencyKey:id(`ev-key-${n}`),voucherMinor:50,supplementMinor:50,evidenceRef,syntheticOnly:true});
@@ -178,8 +181,8 @@ test('removing F424 storage refuses existing activation metadata or movements', 
 
 test('Unknown retains reservation; failed FIN finalize rolls back and retry finalizes once', async () => {
   const orderId=id('flow-order'), voucherId=id('flow-voucher'),referenceId=id('flow-ref'),attemptKey=id('flow-key');
-  await f1.createVoucher({voucherId,balanceMinor:500});
-  await f1.createEvidence({evidenceRef:id('flow-evidence'),amountMinor:300});
+  await seed.createVoucher({voucherId,balanceMinor:500});
+  await seed.createEvidence({evidenceRef:id('flow-evidence'),amountMinor:300});
   await f1.createReference(withPrice({referenceId,orderId,orderTotal:1000,paymentRevision:id('flow-rev'),amountMinor:700}));
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:400,supplementMinor:300,evidenceRef:id('flow-evidence'),syntheticOnly:true};
   assert.equal((await f1.reservePayment(reservation)).status,'RESERVED');
@@ -250,8 +253,8 @@ test('service roles cannot connect across database boundaries', async () => {
 
 test('separate FIN processes cannot reserve the same evidence or overspend a voucher', async () => {
   const voucherId=id('process-voucher'), evidenceRef=id('process-evidence');
-  await f1.createVoucher({voucherId,balanceMinor:100});
-  await f1.createEvidence({evidenceRef,amountMinor:50});
+  await seed.createVoucher({voucherId,balanceMinor:100});
+  await seed.createEvidence({evidenceRef,amountMinor:50});
   for (const n of [1,2]) await f1.createReference(withPrice({referenceId:id(`fp-ref-${n}`),orderId:id(`fp-order-${n}`),paymentRevision:id(`fp-rev-${n}`),amountMinor:130}));
   const workers=[1,2].map(()=>fork(fileURLToPath(new URL('./worker-fin.mjs',import.meta.url)),[],{stdio:['ignore','ignore','inherit','ipc']}));
   try {
@@ -270,7 +273,7 @@ test('separate FIN processes cannot reserve the same evidence or overspend a vou
 
 test('mismatched supplement leaves voucher and evidence unreserved', async () => {
   const voucherId=id('rollback-voucher'),referenceId=id('rollback-ref'),evidenceRef=id('rollback-evidence');
-  await f1.createVoucher({voucherId,balanceMinor:100}); await f1.createEvidence({evidenceRef,amountMinor:19});
+  await seed.createVoucher({voucherId,balanceMinor:100}); await seed.createEvidence({evidenceRef,amountMinor:19});
   await f1.createReference(withPrice({referenceId,orderId:id('rollback-order'),paymentRevision:id('rollback-rev'),amountMinor:100}));
   const outcome=await f1.reservePayment({referenceId,voucherId,evidenceRef,idempotencyKey:id('rollback-key'),voucherMinor:80,supplementMinor:20,syntheticOnly:true});
   assert.equal(outcome.reasonCode,'EVIDENCE_MISMATCH');
@@ -282,14 +285,14 @@ test('mismatched supplement leaves voucher and evidence unreserved', async () =>
 
 test('FIN fails closed when Commerce verification is absent or unavailable', async () => {
   const voucherId=id('unverified-voucher'),referenceId=id('unverified-ref'),attemptKey=id('unverified-key'),orderId=id('unverified-order');
-  await f1.createVoucher({voucherId,balanceMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:100});
   await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('unverified-rev'),amountMinor:100}));
   await f1.reservePayment({referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true});
   const untrusted={status:'RECEIPT',orderId,paymentReferenceId:referenceId,paymentIdempotencyKey:attemptKey,paymentRevisionBefore:id('unverified-rev'),paymentRevisionAfter:id('unverified-next'),currencyCode:'TND',amountMinor:100,paidToDateMinor:100,amountDueMinor:0,syntheticOnly:true,realMoneyMoved:false,accountingEntryCreated:false};
   const absent=new PostgresFinLedgerStore(pools[2]);
   assert.equal((await absent.finalizePayment({referenceId,attemptKey,commerceReceipt:untrusted})).reasonCode,'COMMERCE_VERIFIER_NOT_CONFIGURED');
   const untrustedCA=createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:tls.read('fin.key'),cert:tls.read('fin.crt'),ca:tls.read('fin.crt')});
-  const unavailable=new PostgresFinLedgerStore(pools[2],{commerceClient:untrustedCA,resultSigner});
+  const unavailable=new PostgresFinLedgerStore(pools[2],{decisionPool,commerceClient:untrustedCA,resultSigner});
   assert.equal((await unavailable.finalizePayment({referenceId,attemptKey,commerceReceipt:untrusted})).reasonCode,'COMMERCE_RECEIPT_UNVERIFIED');
   const row=(await pools[2].query('SELECT balance_minor,reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0];
   assert.equal(Number(row.balance_minor),100); assert.equal(Number(row.reserved_minor),100);
@@ -311,8 +314,8 @@ async function runIsolatedWorker(filename, message) {
 
 test('a new process resumes each persisted phase and replays the same FIN and Commerce effects', async () => {
   const voucherId=id('restart-voucher'),referenceId=id('restart-fin-ref'),attemptKey=id('restart-fin-key'),orderId=id('restart-flow-order');
-  await f1.createVoucher({voucherId,balanceMinor:600});
-  await f1.createEvidence({evidenceRef:id('restart-flow-evidence'),amountMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:600});
+  await seed.createEvidence({evidenceRef:id('restart-flow-evidence'),amountMinor:100});
   await f1.createReference(withPrice({referenceId,orderId,orderTotal:900,paymentRevision:id('restart-flow-rev'),amountMinor:500}));
   await c1.createPaymentState({orderId,paymentRevision:id('restart-flow-rev'),currencyCode:'TND',...approvedPrice(orderId,900),syntheticOnly:true});
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:400,supplementMinor:100,evidenceRef:id('restart-flow-evidence'),syntheticOnly:true};
@@ -335,7 +338,7 @@ test('a new process resumes each persisted phase and replays the same FIN and Co
 
 test('caller-supplied operation cannot collide idempotency across FIN operations', async () => {
   const voucherId=id('operation-voucher'),referenceId=id('operation-ref'),key=id('operation-key');
-  await f1.createVoucher({voucherId,balanceMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:100});
   await f1.createReference(withPrice({referenceId,orderId:id('operation-order'),paymentRevision:id('operation-rev'),amountMinor:100}));
   const input={voucherId,referenceId,idempotencyKey:key,voucherMinor:100,supplementMinor:0,syntheticOnly:true,operation:'spoof'};
   // Simulate a different FIN operation, not a removed activation endpoint.
@@ -356,8 +359,8 @@ async function crashAfterCommit(filename, message) {
 
 test('process death after each commit preserves same-key replay and exactly-once synthetic effects', async () => {
   const voucherId=id('crash-voucher'),referenceId=id('crash-ref'),attemptKey=id('crash-key'),orderId=id('crash-order');
-  await f1.createVoucher({voucherId,balanceMinor:500});
-  await f1.createEvidence({evidenceRef:id('crash-evidence'),amountMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:500});
+  await seed.createEvidence({evidenceRef:id('crash-evidence'),amountMinor:100});
   await f1.createReference(withPrice({referenceId,orderId,orderTotal:800,paymentRevision:id('crash-rev'),amountMinor:400}));
   await c1.createPaymentState({orderId,paymentRevision:id('crash-rev'),currencyCode:'TND',...approvedPrice(orderId,800),syntheticOnly:true});
   const reserve={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:300,supplementMinor:100,evidenceRef:id('crash-evidence'),syntheticOnly:true};
@@ -417,7 +420,7 @@ test('runtime requires mTLS configuration and FIN refuses forged Commerce matche
   const wrongCA=createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:tls.read('fin.key'),cert:tls.read('fin.crt'),ca:tls.read('fin.crt')});
   await assert.rejects(()=>wrongCA.readCommerceDecision({referenceId:id('wrong-ca'),attemptKey:id('wrong-ca-key')}));
   const voucherId=id('forged-voucher'),referenceId=id('forged-ref'),attemptKey=id('forged-key'),orderId=id('forged-order');
-  await f1.createVoucher({voucherId,balanceMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:100});
   await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('forged-rev'),amountMinor:100}));
   await f1.reservePayment({referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true});
   const forged={status:'RECEIPT',orderId,paymentReferenceId:referenceId,paymentIdempotencyKey:attemptKey,paymentRevisionBefore:id('forged-rev'),paymentRevisionAfter:id('forged-next'),currencyCode:'TND',amountMinor:100,paidToDateMinor:100,amountDueMinor:0,syntheticOnly:true,realMoneyMoved:false,accountingEntryCreated:false};
@@ -428,7 +431,7 @@ test('runtime requires mTLS configuration and FIN refuses forged Commerce matche
 
 test('Commerce rejection without a FIN terminal decision retains both holds', async () => {
   const voucherId=id('release-voucher'),referenceId=id('release-ref'),attemptKey=id('release-key'),orderId=id('release-missing-order'),evidenceRef=id('release-evidence');
-  await f1.createVoucher({voucherId,balanceMinor:200}); await f1.createEvidence({evidenceRef,amountMinor:50});
+  await seed.createVoucher({voucherId,balanceMinor:200}); await seed.createEvidence({evidenceRef,amountMinor:50});
   await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('release-rev'),amountMinor:150}));
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:50,evidenceRef,syntheticOnly:true};
   assert.equal((await f1.reservePayment(reservation)).status,'RESERVED');
@@ -447,14 +450,14 @@ test('Commerce rejection without a FIN terminal decision retains both holds', as
   assert.equal((await pools[2].query('SELECT state FROM fin_ledger.payment_reservations WHERE reference_id=$1',[referenceId])).rows[0].state,'RESERVED');
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.synthetic_movements WHERE reference_id=$1',[referenceId])).rows[0].n,0);
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.collection_matches WHERE reference_id=$1',[referenceId])).rows[0].n,0);
-  await f1.createVoucher({voucherId:id('reuse-voucher'),balanceMinor:200});
+  await seed.createVoucher({voucherId:id('reuse-voucher'),balanceMinor:200});
   await f1.createReference(withPrice({referenceId:id('reuse-ref'),orderId:id('reuse-order'),paymentRevision:id('reuse-rev'),amountMinor:150}));
   assert.equal((await f1.reservePayment({...reservation,voucherId:id('reuse-voucher'),referenceId:id('reuse-ref'),idempotencyKey:id('reuse-key')})).reasonCode,'EVIDENCE_ALREADY_USED');
 });
 
 test('UNKNOWN after Commerce rejection retains a committed hold across process death', async () => {
   const voucherId=id('release-crash-voucher'),referenceId=id('release-crash-ref'),attemptKey=id('release-crash-key'),orderId=id('release-crash-order');
-  await f1.createVoucher({voucherId,balanceMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:100});
   await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('release-crash-rev'),amountMinor:100}));
   const reserve={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   await f1.reservePayment(reserve);
@@ -469,7 +472,7 @@ test('UNKNOWN after Commerce rejection retains a committed hold across process d
 
 test('sandbox coordinator reconciles a lost Commerce response with the same reference and key', async () => {
   const voucherId=id('coord-voucher'),referenceId=id('coord-ref'),attemptKey=id('coord-key'),orderId=id('coord-order');
-  await f1.createVoucher({voucherId,balanceMinor:500}); await f1.createEvidence({evidenceRef:id('coord-proof'),amountMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:500}); await seed.createEvidence({evidenceRef:id('coord-proof'),amountMinor:100});
   await f1.createReference(withPrice({referenceId,orderId,orderTotal:600,paymentRevision:id('coord-rev'),amountMinor:400}));
   await c1.createPaymentState({orderId,paymentRevision:id('coord-rev'),currencyCode:'TND',...approvedPrice(orderId,600),syntheticOnly:true});
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:300,supplementMinor:100,evidenceRef:id('coord-proof'),syntheticOnly:true};
@@ -489,7 +492,7 @@ test('sandbox coordinator reconciles a lost Commerce response with the same refe
 
 test('sandbox flow keeps hold for forged match and rejects real settlement before any effect', async () => {
   const voucherId=id('coord-forged-voucher'),referenceId=id('coord-forged-ref'),attemptKey=id('coord-forged-key'),orderId=id('coord-forged-order');
-  await f1.createVoucher({voucherId,balanceMinor:100}); await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('coord-forged-rev'),amountMinor:100}));
+  await seed.createVoucher({voucherId,balanceMinor:100}); await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('coord-forged-rev'),amountMinor:100}));
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:id('coord-forged-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
   let calls=0;
@@ -505,7 +508,7 @@ test('sandbox flow keeps hold for forged match and rejects real settlement befor
 
 test('sandbox coordinator retains hold after Commerce rejection without FIN decision', async () => {
   const voucherId=id('coord-release-voucher'),referenceId=id('coord-release-ref'),attemptKey=id('coord-release-key'),orderId=id('coord-release-missing');
-  await f1.createVoucher({voucherId,balanceMinor:100}); await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('coord-release-rev'),amountMinor:100}));
+  await seed.createVoucher({voucherId,balanceMinor:100}); await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('coord-release-rev'),amountMinor:100}));
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:id('coord-release-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
   const flow=createSyntheticPaymentFlow({fin:f1,commerce:c1});
@@ -520,7 +523,7 @@ test('runtime without a FIN no-effect authority holds after an unbacked receipt,
   for (const scenario of ['receipt','rejected','timeout']) {
     const voucherId=id(`fenced-flow-${scenario}-voucher`),referenceId=id(`fenced-flow-${scenario}-ref`);
     const attemptKey=id(`fenced-flow-${scenario}-key`),orderId=id(`fenced-flow-${scenario}-order`),revision=id(`fenced-flow-${scenario}-rev`);
-    await fin.createVoucher({voucherId,balanceMinor:100});
+    await seed.createVoucher({voucherId,balanceMinor:100});
     await fin.createReference(withPrice({referenceId,orderId,paymentRevision:revision,amountMinor:100}));
     const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
     const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:revision,idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
@@ -533,8 +536,8 @@ test('runtime without a FIN no-effect authority holds after an unbacked receipt,
     assert.equal((await flow.reconcile({reservation,commerceCommand})).status,'UNKNOWN');
     const replay=await fin.reservePayment(reservation);
     assert.equal(replay.fence,1); assert.equal(replay.intentSeq,1);
-    const row=(await pools[2].query(`SELECT r.status,r.fence_counter,r.intent_counter,p.state,p.fence,p.intent_seq,p.reconciliation_required,v.reserved_minor
-      FROM fin_ledger.payment_references r JOIN fin_ledger.payment_reservations p USING(reference_id)
+    const row=(await pools[2].query(`SELECT r.status,c.fence_counter,c.intent_counter,p.state,p.fence,p.intent_seq,p.reconciliation_required,v.reserved_minor
+      FROM fin_ledger.payment_references r JOIN fin_ledger.payment_reservations p USING(reference_id) JOIN fin_ledger.order_fences c USING(order_id)
       JOIN fin_ledger.vouchers v ON v.voucher_id=p.voucher_id WHERE r.reference_id=$1`,[referenceId])).rows[0];
     assert.equal(row.status,'RESERVED'); assert.equal(row.state,'RESERVED'); assert.equal(row.reconciliation_required,true);
     for (const key of ['fence_counter','intent_counter','fence','intent_seq']) assert.equal(Number(row[key]),1);
@@ -557,8 +560,8 @@ test('Commerce serializes a shared reference even when different orders race', a
 
 test('ESTIMATE_ONLY cannot match or finalize even in the synthetic financial flow', async () => {
   const voucherId=id('estimate-gate-voucher'),referenceId=id('estimate-gate-ref'),attemptKey=id('estimate-gate-key'),orderId=id('estimate-gate-order'),evidenceRef=id('estimate-gate-evidence');
-  await f1.createVoucher({voucherId,balanceMinor:200});
-  await f1.createEvidence({evidenceRef,amountMinor:50});
+  await seed.createVoucher({voucherId,balanceMinor:200});
+  await seed.createEvidence({evidenceRef,amountMinor:50});
   await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('estimate-gate-rev'),amountMinor:150}));
   await c1.createPaymentState({orderId,paymentRevision:id('estimate-gate-rev'),currencyCode:'TND',priceStatus:'ESTIMATE_ONLY',estimatedTotalMinor:150,syntheticOnly:true});
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:50,evidenceRef,syntheticOnly:true};
@@ -577,7 +580,7 @@ test('ESTIMATE_ONLY cannot match or finalize even in the synthetic financial flo
 
 test('a reference or receipt without signed price binding is never reserved or finalized', async () => {
   const voucherId=id('legacy-price-voucher'),referenceId=id('legacy-price-ref'),orderId=id('legacy-price-order');
-  await f1.createVoucher({voucherId,balanceMinor:100});
+  await seed.createVoucher({voucherId,balanceMinor:100});
   // A pre-migration row, inserted by the migration-owner fixture.
   await migrationPools[1].query(`INSERT INTO fin_ledger.payment_references(reference_id,order_id,payment_revision,amount_minor,currency_code,status) VALUES($1,$2,'legacy-rev',100,'TND','OPEN')`,[referenceId,orderId]);
   assert.equal((await f1.reservePayment({referenceId,voucherId,idempotencyKey:id('legacy-price-key'),voucherMinor:100,supplementMinor:0,syntheticOnly:true})).reasonCode,'PRICE_BINDING_REQUIRED');
@@ -600,12 +603,12 @@ test('receipt uses the signed final amount and carries the approval binding', as
 test('F420 redemption uniqueness is scoped to the synthetic operation', async () => {
   const voucherId = id('scope-voucher');
   const referenceId = id('scope-reference');
-  await f1.createVoucher({ voucherId, balanceMinor: 10 });
-  const insert = (movementId, kind, operation) => pools[2].query(
+  await seed.createVoucher({ voucherId, balanceMinor: 10 });
+  const insert = (movementId, kind, operation) => decisionPool.query(
     `INSERT INTO fin_ledger.synthetic_movements
      (movement_id, reference_id, voucher_id, movement_kind, amount_minor, operation)
      VALUES ($1,$2,$3,$4,1,$5)`, [movementId, referenceId, voucherId, kind, operation]);
-  const client = await pools[2].connect();
+  const client = await decisionPool.connect();
   try {
     await client.query('BEGIN');
     const sql = `INSERT INTO fin_ledger.synthetic_movements
@@ -646,7 +649,7 @@ test('FIN inbox verifies source and binding, orders, deduplicates and atomically
   // Look-alike callbacks are not verifiers.
   assert.throws(() => new SyntheticFinInbox(pools[0],{finResultVerifier:{open:x=>x.event},priceVerifier}), TypeError);
   assert.throws(() => new SyntheticFinInbox(pools[0],{finResultVerifier,priceVerifier:{evaluateAt:()=>({})}}), TypeError);
-  const inbox1=newInbox(pools[0]), inbox2=newInbox(pools[1]);
+  const inbox1=newInbox(inboxPools[0]), inbox2=newInbox(inboxPools[1]);
   const {orderId,revision,ref,event}=await receiptWithEvent('inbox',{total:1000,amount:400,fence:9,intentSeq:3});
   const sealed=resultSigner.seal(event), signed=change=>resultSigner.seal({...event,...change});
   for (const forged of [event,null,{...sealed,event:{...event,amountMinor:401}},{...sealed,keyId:'other'},{...sealed,extra:1},foreignResultSigner.seal(event)])
@@ -667,7 +670,7 @@ test('FIN inbox verifies source and binding, orders, deduplicates and atomically
 });
 
 test('FIN no-effect updates revision once; a failed inbox insert rolls everything back', async () => {
-  const inbox=newInbox(pools[0]);
+  const inbox=newInbox(inboxPools[0]);
   const {orderId,revision,event}=await receiptWithEvent('inbox-rollback',{total:700,amount:300});
   const sealed=resultSigner.seal({...event,status:'NO_EFFECT'});
   await migrationPools[0].query("CREATE FUNCTION commerce.test_inbox_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected inbox failure'; END $$");
@@ -683,14 +686,11 @@ test('FIN no-effect updates revision once; a failed inbox insert rolls everythin
 });
 
 test('synthetic FIN terminal release is atomic, fenced, durable and replayable to Commerce inbox', async () => {
-  let decisionStatus='UNKNOWN';
-  // Local test fixture, not an identity or an authorized production policy.
-  const authority={decideNoEffect:async input => ({...input,status:decisionStatus})};
-  const fin=new PostgresFinLedgerStore(pools[2],{finAuthority:authority,resultSigner,priceVerifier});
-  const inbox=newInbox(pools[0]);
+  const fin=new PostgresFinLedgerStore(pools[2],{decisionPool,noEffectVerifier,resultSigner,priceVerifier});
+  const inbox=newInbox(inboxPools[0]);
   const orderId=id('terminal-order'), ref=id('terminal-ref'), attempt=id('terminal-attempt'), voucherId=id('terminal-voucher'), evidenceRef=id('terminal-evidence'), revision=id('terminal-revision');
   await c1.createPaymentState({orderId,paymentRevision:revision,currencyCode:'TND',...approvedPrice(orderId,700),syntheticOnly:true});
-  await fin.createVoucher({voucherId,balanceMinor:500}); await fin.createEvidence({evidenceRef,amountMinor:300});
+  await seed.createVoucher({voucherId,balanceMinor:500}); await seed.createEvidence({evidenceRef,amountMinor:300});
   await fin.createReference(withPrice({referenceId:ref,orderId,paymentRevision:revision,amountMinor:700}));
   const reservation={referenceId:ref,idempotencyKey:attempt,voucherId,voucherMinor:400,supplementMinor:300,evidenceRef,syntheticOnly:true};
   const held = await fin.reservePayment(reservation);
@@ -698,17 +698,17 @@ test('synthetic FIN terminal release is atomic, fenced, durable and replayable t
   assert.equal((await c1.recordMatchedPayment({orderId,paymentReferenceId:ref,paymentRevision:revision,idempotencyKey:attempt,currencyCode:'TND',fence:held.fence,intentSeq:held.intentSeq,paidToDateMinor:0,amountDueMinor:700,amountMinor:700,syntheticOnly:true})).status,'RECEIPT');
   assert.equal((await fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt})).status,'UNKNOWN');
   assert.equal(Number((await pools[2].query('SELECT reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0].reserved_minor),400);
-  decisionStatus='NO_EFFECT';
+  const decision=await decideNoEffect(pools[2],{referenceId:ref,attemptKey:attempt});
   await migrationPools[1].query("CREATE FUNCTION fin_ledger.test_terminal_outbox_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected outbox failure'; END $$");
   await migrationPools[1].query('CREATE TRIGGER test_terminal_outbox_failure BEFORE INSERT ON fin_ledger.synthetic_terminal_outbox FOR EACH ROW EXECUTE FUNCTION fin_ledger.test_terminal_outbox_failure()');
-  try { await assert.rejects(fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt}),/injected outbox failure/); }
+  try { await assert.rejects(fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt,decision}),/injected outbox failure/); }
   finally { await migrationPools[1].query('DROP TRIGGER test_terminal_outbox_failure ON fin_ledger.synthetic_terminal_outbox'); await migrationPools[1].query('DROP FUNCTION fin_ledger.test_terminal_outbox_failure()'); }
   assert.equal(Number((await pools[2].query('SELECT reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0].reserved_minor),400);
   assert.equal((await fin.readReservedAttempt({referenceId:ref,attemptKey:attempt})).reservationState,'RESERVED');
-  const [a,b]=await Promise.all([fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt}),fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt})]);
+  const [a,b]=await Promise.all([1,2].map(() => fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt,decision})));
   assert.equal(a.status,'RELEASED'); assert.deepEqual(a,b); assert.deepEqual(await fin.reservePayment(reservation),a);
   assert.equal(Number((await pools[2].query('SELECT reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0].reserved_minor),0);
-  assert.equal((await fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:id('wrong-terminal-attempt')})).reasonCode,'RESERVATION_NOT_FOUND');
+  assert.equal((await fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:id('wrong-terminal-attempt'),decision})).status,'UNKNOWN');
   const outbox=await pools[2].query('SELECT payload,key_id,signature FROM fin_ledger.synthetic_terminal_outbox WHERE reference_id=$1',[ref]);
   assert.equal(outbox.rowCount,1);
   const envelope={keyId:outbox.rows[0].key_id,event:outbox.rows[0].payload,signature:outbox.rows[0].signature};
@@ -749,35 +749,32 @@ test('Commerce records only a receipt and leaves payment unchanged until FIN inb
 
 test('F107 cannot be committed without the matching finalized reservation', async () => {
   const referenceId=id('unfinal-f107-ref'), voucherId=id('unfinal-f107-voucher'), evidenceRef=id('unfinal-f107-evidence');
-  await f1.createVoucher({voucherId,balanceMinor:50}); await f1.createEvidence({evidenceRef,amountMinor:50});
+  await seed.createVoucher({voucherId,balanceMinor:50}); await seed.createEvidence({evidenceRef,amountMinor:50});
   await f1.createReference(withPrice({referenceId,orderId:id('unfinal-f107-order'),paymentRevision:id('unfinal-f107-revision'),amountMinor:100}));
   await f1.reservePayment({referenceId,voucherId,evidenceRef,idempotencyKey:id('unfinal-f107-attempt'),voucherMinor:50,supplementMinor:50,syntheticOnly:true});
-  await assert.rejects(pools[2].query('INSERT INTO fin_ledger.collection_matches(reference_id,evidence_ref,amount_minor) VALUES($1,$2,50)',[referenceId,evidenceRef]), {code:'23514'});
+  await assert.rejects(decisionPool.query('INSERT INTO fin_ledger.collection_matches(reference_id,evidence_ref,amount_minor) VALUES($1,$2,50)',[referenceId,evidenceRef]), {code:'23514'});
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.collection_matches WHERE reference_id=$1',[referenceId])).rows[0].n,0);
 });
 
 test('FIN allocates fence once inside reservation idempotency; rollback and process death are safe', async () => {
-  // Fixture is deliberately unable to approve any terminal decision.
-  const authority={decideNoEffect:async () => ({status:'UNKNOWN'})};
-  const one=new PostgresFinLedgerStore(pools[2],{finAuthority:authority,resultSigner,priceVerifier});
-  const two=new PostgresFinLedgerStore(pools[3],{finAuthority:authority,resultSigner,priceVerifier});
+  const [one,two]=[pools[2],pools[3]].map(pool => new PostgresFinLedgerStore(pool,{priceVerifier}));
+  const counter=async orderId => (await pools[2].query('SELECT fence_counter::int fence,intent_counter::int intent FROM fin_ledger.order_fences WHERE order_id=$1',[orderId])).rows[0];
   const voucherId=id('fence-voucher'),referenceId=id('fence-ref'),attemptKey=id('fence-attempt');
-  await one.createVoucher({voucherId,balanceMinor:500});
+  await seed.createVoucher({voucherId,balanceMinor:500});
   await one.createReference(withPrice({referenceId,orderId:id('fence-order'),paymentRevision:id('fence-revision'),amountMinor:100}));
   const input={referenceId,idempotencyKey:attemptKey,voucherId,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   await migrationPools[1].query("CREATE FUNCTION fin_ledger.test_fence_insert_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected reservation failure'; END $$");
   await migrationPools[1].query('CREATE TRIGGER test_fence_insert_failure BEFORE INSERT ON fin_ledger.payment_reservations FOR EACH ROW EXECUTE FUNCTION fin_ledger.test_fence_insert_failure()');
   try { await assert.rejects(one.reservePayment(input),/injected reservation failure/); }
   finally { await migrationPools[1].query('DROP TRIGGER test_fence_insert_failure ON fin_ledger.payment_reservations'); await migrationPools[1].query('DROP FUNCTION fin_ledger.test_fence_insert_failure()'); }
-  let ref=(await pools[2].query('SELECT status,fence_counter,intent_counter FROM fin_ledger.payment_references WHERE reference_id=$1',[referenceId])).rows[0];
-  assert.equal(ref.status,'OPEN'); assert.equal(Number(ref.fence_counter),0); assert.equal(Number(ref.intent_counter),0);
+  assert.equal((await pools[2].query('SELECT status FROM fin_ledger.payment_references WHERE reference_id=$1',[referenceId])).rows[0].status,'OPEN');
+  assert.equal(await counter(id('fence-order')),undefined);
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.idempotency WHERE key=$1',[attemptKey])).rows[0].n,0);
   const [a,b]=await Promise.all([one.reservePayment(input),two.reservePayment(input)]);
   assert.equal(a.status,'RESERVED'); assert.deepEqual(a,b); assert.equal(a.fence,1); assert.equal(a.intentSeq,1);
   assert.deepEqual(await two.reservePayment(input),a);
   assert.equal((await one.reservePayment({...input,voucherMinor:99})).reasonCode,'IDEMPOTENCY_PAYLOAD_CONFLICT');
-  ref=(await pools[2].query('SELECT fence_counter,intent_counter FROM fin_ledger.payment_references WHERE reference_id=$1',[referenceId])).rows[0];
-  assert.equal(Number(ref.fence_counter),1); assert.equal(Number(ref.intent_counter),1);
+  assert.deepEqual(await counter(id('fence-order')),{fence:1,intent:1});
   const stored=(await pools[2].query('SELECT fence,intent_seq FROM fin_ledger.payment_reservations WHERE reference_id=$1',[referenceId])).rows[0];
   assert.equal(Number(stored.fence),a.fence); assert.equal(Number(stored.intent_seq),a.intentSeq);
   const crashRef=id('fence-crash-ref'), crashKey=id('fence-crash-key');
@@ -787,6 +784,5 @@ test('FIN allocates fence once inside reservation idempotency; rollback and proc
   const replay=await runIsolatedWorker('./worker-fenced-fin.mjs',{input:crashInput});
   assert.equal(replay.status,'RESERVED'); assert.equal(replay.fence,1); assert.equal(replay.intentSeq,1);
   assert.deepEqual(await one.reservePayment(crashInput),replay);
-  const crashCounters=(await pools[2].query('SELECT fence_counter,intent_counter FROM fin_ledger.payment_references WHERE reference_id=$1',[crashRef])).rows[0];
-  assert.equal(Number(crashCounters.fence_counter),1); assert.equal(Number(crashCounters.intent_counter),1);
+  assert.deepEqual(await counter(id('fence-crash-order')),{fence:1,intent:1});
 });

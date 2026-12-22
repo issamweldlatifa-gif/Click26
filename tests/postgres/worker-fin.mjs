@@ -3,8 +3,9 @@ import { createPool } from '../../packages/pg-store/index.mjs';
 import { createCommerceDecisionClient, createSyntheticFinRuntime } from '../../services/fin-ledger/src/commerce-decision-client.mjs';
 import { finSignerFromEnv, priceVerifierFromEnv } from './signed-fixture.mjs';
 const pool = createPool(process.env.FIN_LEDGER_DATABASE_URL);
+const decisionPool = createPool(process.env.FIN_DECIDER_DATABASE_URL);
 const commerceClient=createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:readFileSync(process.env.C26_TEST_FIN_KEY),cert:readFileSync(process.env.C26_TEST_FIN_CERT),ca:readFileSync(process.env.C26_TEST_CA)});
-const store=createSyntheticFinRuntime({pool,commerceClient,resultSigner:finSignerFromEnv(),priceVerifier:priceVerifierFromEnv()});
+const store=createSyntheticFinRuntime({pool,decisionPool,commerceClient,resultSigner:finSignerFromEnv(),priceVerifier:priceVerifierFromEnv()});
 process.send({ready:true,pid:process.pid});
 process.on('message', async (message) => {
   try {
@@ -14,5 +15,5 @@ process.on('message', async (message) => {
     if (message.crashAfterCommit) process.kill(process.pid,'SIGKILL');
     process.send({result});
   } catch (error) { process.send({error:error.message}); }
-  finally { await pool.end(); process.disconnect(); }
+  finally { await pool.end(); await decisionPool.end(); process.disconnect(); }
 });

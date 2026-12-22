@@ -1,0 +1,50 @@
+# Reconciliation plan for older sandbox data
+
+**Status: proposed, not approved.** No migration converts old financial rows by guessing. Each one stops, in its own transaction, when it finds rows that it could only accept by inventing evidence. This page says how to find those rows and who has to decide.
+
+Every database so far is synthetic and disposable, so the correct action today is to recreate it. The steps below apply only if a database must be kept.
+
+## Rules
+
+1. Take a backup, stop the services and the delivery worker, and run the read-only queries with the migration role.
+2. FIN decides the outcome of a FIN row. Commerce never infers it from its own rejection, from a timeout or from a missing row.
+3. Never delete or edit a terminal row, a movement or a match, and never sign an event for an old decision as if it had been signed at the time. A correction is a new, separately authorised record.
+4. An unresolved hold stays held until FIN signs a decision for it.
+5. Without a decision the migration stays blocked. Do not bypass its check.
+
+## What each migration refuses
+
+| Before | Find the rows | Decision needed |
+| --- | --- | --- |
+| Commerce `004` | Q1 | Was the match a real synthetic payment? It already changed the balance, so it is not a receipt. |
+| Commerce `005` | Q2 | Which signed price does the attempt belong to? If none exists, keep the attempt out of the upgraded database. |
+| FIN `009` | Q3 | F424 data needs its own authorised task. |
+| FIN `010` | Q4 | Which old terminal results should Commerce learn about, and who confirms each one? |
+| FIN `011` | Q5 | Which authority confirms each old release? |
+| FIN `011` | Q6 | Why do the status, the hold and the reservation disagree? Find the cause first. |
+
+```sql
+-- Q1 (Commerce at 003)
+SELECT payment_reference_id, order_id, amount_minor FROM commerce.payment_decisions WHERE result->>'status' = 'MATCHED';
+-- Q2 (Commerce at 004)
+SELECT reference_id, order_id, amount_minor, terminal FROM commerce.synthetic_fin_attempts;
+-- Q3 (FIN at 008)
+SELECT voucher_id FROM fin_ledger.vouchers WHERE face_value_minor IS NOT NULL OR activation_reference_id IS NOT NULL OR activation_evidence_ref IS NOT NULL;
+SELECT movement_id, reference_id FROM fin_ledger.synthetic_movements WHERE operation = 'F424';
+-- Q4 (FIN at 009)
+SELECT reference_id, state, voucher_minor, supplement_minor FROM fin_ledger.payment_reservations WHERE state IN ('FINALIZED','RELEASED');
+SELECT reference_id, result_version FROM fin_ledger.synthetic_terminal_outbox;
+-- Q5 (FIN at 010)
+SELECT reference_id, release_decision FROM fin_ledger.payment_reservations WHERE state = 'RELEASED';
+-- Q6 (FIN at 010)
+SELECT r.reference_id, r.status, p.state FROM fin_ledger.payment_references r LEFT JOIN fin_ledger.payment_reservations p USING (reference_id)
+ WHERE r.status <> CASE p.state WHEN 'RESERVED' THEN 'RESERVED' WHEN 'FINALIZED' THEN 'MATCHED' ELSE 'OPEN' END;
+SELECT v.voucher_id, v.reserved_minor, COALESCE(sum(p.voucher_minor), 0) AS held FROM fin_ledger.vouchers v
+ LEFT JOIN fin_ledger.payment_reservations p ON p.voucher_id = v.voucher_id AND p.state = 'RESERVED'
+ GROUP BY v.voucher_id, v.reserved_minor HAVING v.reserved_minor <> COALESCE(sum(p.voucher_minor), 0);
+```
+
+## Rows that upgrade but still need attention
+
+- **Holds without a price binding or a fence.** They stay held and cannot be finalized or released: `SELECT reference_id FROM fin_ledger.payment_reservations WHERE state = 'RESERVED' AND fence IS NULL;`
+- **No-effect results that Commerce acknowledged without an inbox row** (Commerce `005` and earlier). Commerce `006` accepts them unchanged. List them in FIN with `SELECT reference_id, result_version FROM fin_ledger.synthetic_outbox_deliveries WHERE state = 'DELIVERED' AND acknowledgement->>'receiptRecorded' = 'false';` and send the same stored event again through `deliverFinResult`. The inbox checks the signature and records it once. The FIN delivery row does not change.

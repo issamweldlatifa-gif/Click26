@@ -26,6 +26,9 @@ jobs:
       FIN_LEDGER_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_fin
       COMMERCE_DATABASE_URL: postgresql://c26_commerce_app:local_test_only@127.0.0.1:5432/c26_ci_commerce
       FIN_LEDGER_DATABASE_URL: postgresql://c26_fin_app:local_test_only@127.0.0.1:5432/c26_ci_fin
+      COMMERCE_INBOX_DATABASE_URL: postgresql://c26_commerce_inbox:local_test_only@127.0.0.1:5432/c26_ci_commerce
+      FIN_DECIDER_DATABASE_URL: postgresql://c26_fin_decider:local_test_only@127.0.0.1:5432/c26_ci_fin
+      FIN_DELIVERY_DATABASE_URL: postgresql://c26_fin_delivery:local_test_only@127.0.0.1:5432/c26_ci_fin
       COMMERCE_CROSS_DATABASE_URL: postgresql://c26_commerce_app:local_test_only@127.0.0.1:5432/c26_ci_fin
       FIN_CROSS_DATABASE_URL: postgresql://c26_fin_app:local_test_only@127.0.0.1:5432/c26_ci_commerce
     steps:

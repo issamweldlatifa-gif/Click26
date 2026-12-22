@@ -104,6 +104,10 @@ export class PostgresCommerceStore {
               Number(state.due_minor) !== input.amountDueMinor || state.currency_code !== input.currencyCode ||
               input.amountMinor > input.amountDueMinor) result = reject('PAYMENT_STATE_MISMATCH');
           else if ((await client.query('SELECT 1 FROM commerce.synthetic_fin_attempts WHERE order_id=$1 AND revision_before=$2', [input.orderId,input.paymentRevision])).rowCount) result = reject('PAYMENT_REVISION_PENDING');
+          // FIN's fence is order-wide: a newer reference that Commerce has seen
+          // closes the door to a delayed request for an older one.
+          else if ((await client.query(`SELECT 1 FROM commerce.synthetic_fin_attempts WHERE order_id=$1 AND fence >= $2
+              UNION ALL SELECT 1 FROM commerce.synthetic_fin_inbox WHERE order_id=$1 AND fence >= $2 LIMIT 1`, [input.orderId,input.fence])).rowCount) result = reject('FENCE_STALE');
         }
         if (!result) {
           result = { status:'RECEIPT', orderId:input.orderId, paymentReferenceId:input.paymentReferenceId,

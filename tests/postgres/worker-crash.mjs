@@ -7,7 +7,7 @@ import { createFinResultVerifier } from '../../packages/shared-utils/fin-result-
 import { PostgresFinLedgerStore } from '../../services/fin-ledger/src/postgres-store.mjs';
 import { TerminalOutbox, createFinResultDeliveryWorker } from '../../services/fin-ledger/src/terminal-outbox.mjs';
 import { createCommerceDecisionClient } from '../../services/fin-ledger/src/commerce-decision-client.mjs';
-import { FIN_KEY_ID, finSignerFromEnv, priceVerifierFromEnv } from './signed-fixture.mjs';
+import { FIN_KEY_ID, finSignerFromEnv, noEffectVerifierFromEnv, priceVerifierFromEnv } from './signed-fixture.mjs';
 
 const die = () => { process.kill(process.pid,'SIGKILL'); return new Promise(() => {}); };
 // `at` is 'before' (statement never sent) or 'after' (its commit is durable).
@@ -23,13 +23,14 @@ function crashing(pool, {match,at}) {
     return {query:wrap(client.query.bind(client)),release:() => client.release()};
   }};
 }
-process.on('message', async ({step,at,input,decision}) => {
-  const commerce=/^(receipt|apply)$/.test(step);
+process.on('message', async ({step,at,input}) => {
+  // Each step runs under the role that owns it.
+  const url={reserve:'FIN_LEDGER_DATABASE_URL',receipt:'COMMERCE_DATABASE_URL',finalize:'FIN_DECIDER_DATABASE_URL',release:'FIN_DECIDER_DATABASE_URL',
+    claim:'FIN_DELIVERY_DATABASE_URL',apply:'COMMERCE_INBOX_DATABASE_URL',settle:'FIN_DELIVERY_DATABASE_URL'}[step];
   const match={claim:/WITH due/,settle:/state='DELIVERED'/}[step] ?? /^COMMIT$/;
-  const pool=crashing(createPool(commerce ? process.env.COMMERCE_DATABASE_URL : process.env.FIN_LEDGER_DATABASE_URL),{match,at});
+  const pool=crashing(createPool(process.env[url]),{match,at});
   const client=() => createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:readFileSync(process.env.C26_TEST_FIN_KEY),cert:readFileSync(process.env.C26_TEST_FIN_CERT),ca:readFileSync(process.env.C26_TEST_CA)});
-  const fin=() => new PostgresFinLedgerStore(pool,{commerceClient:client(),resultSigner:finSignerFromEnv(),priceVerifier:priceVerifierFromEnv(),
-    finAuthority:{decideNoEffect:async x => ({...x,status:decision})}});
+  const fin=() => new PostgresFinLedgerStore(pool,{decisionPool:pool,commerceClient:client(),resultSigner:finSignerFromEnv(),priceVerifier:priceVerifierFromEnv(),noEffectVerifier:noEffectVerifierFromEnv()});
   const deliver=() => createFinResultDeliveryWorker({outbox:new TerminalOutbox(pool),commerceClient:client(),owner:`crash-${process.pid}`,leaseMs:150}).runOnce();
   const steps={reserve:() => fin().reservePayment(input),receipt:() => new PostgresCommerceStore(pool,{priceVerifier:priceVerifierFromEnv()}).recordMatchedPayment(input),
     finalize:() => fin().finalizePayment(input),release:() => fin().releaseAfterConfirmedFailure(input),

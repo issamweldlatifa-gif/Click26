@@ -20,7 +20,7 @@
 - `src/cli06-service.mjs`: facade قراءة/نية فقط لـCLI06.
 - `src/c26-pay-service.mjs`: تنسيق F419/F420 عبر منفذ قراءة/تسجيل مطابقة في Commerce ومنفذ FIN؛ لا يملك دفتر الحالة ولا يؤكد الطلب.
 - `src/synthetic-adapter.mjs`: مصدر الحالة المحاكى في الذاكرة، وF106/F107/F109 الاصطناعية؛ لا عمليات F424، وأهلية F108 مغلقة.
-- `src/postgres-store.mjs` و`src/terminal-outbox.mjs`: مسار PostgreSQL اصطناعي منفصل عن هذه المحاكاة وغير موصول بها؛ حدوده في `tests/postgres/README.md`.
+- `src/postgres-store.mjs` و`src/terminal-outbox.mjs`: تجربة PostgreSQL منفصلة عن هذه المحاكاة، ويفشل `test/sandbox-isolation.test.mjs` إذا رُكّبت في خدمة أو تطبيق؛ التحرير فيها يحتاج قراراً موقّعاً من سلطة مستقلة؛ حدوده في `tests/postgres/README.md`.
 - اختبارات حتمية: `node --test services/fin-ledger/test/*.test.mjs`، واختبارات الحدود عبر `pnpm test:e2e-rejeu`.
 
 ## حاجز الجاهزية

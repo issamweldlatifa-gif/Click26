@@ -2,7 +2,7 @@
 import { createPool } from '../../packages/pg-store/index.mjs';
 import { PostgresFinLedgerStore } from '../../services/fin-ledger/src/postgres-store.mjs';
 const pool = createPool(process.env.FIN_LEDGER_DATABASE_URL);
-const store = new PostgresFinLedgerStore(pool, {finAuthority:{decideNoEffect:async () => ({status:'UNKNOWN'})}});
+const store = new PostgresFinLedgerStore(pool);
 process.send({ready:true,pid:process.pid});
 process.on('message', async (message) => {
   try {

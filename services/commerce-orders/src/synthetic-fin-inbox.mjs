@@ -8,7 +8,8 @@ const rejected = (reasonCode) => ({ status: 'REJECTED', reasonCode });
 // Aborts the transaction, so a refusal never leaves a partial tombstone.
 class Refusal extends Error { constructor(reasonCode) { super(reasonCode); this.reasonCode = reasonCode; } }
 
-// Applies FIN's signed terminal result exactly once. The binding and the price
+// Applies FIN's signed terminal result exactly once and always records the signed
+// event itself, also when there is no receipt to apply it to. The binding and the price
 // evidence come from the RECEIPT that Commerce itself recorded, and the source is
 // proved by the FIN signature, not by a callback. Synthetic sandbox only.
 export class SyntheticFinInbox {
@@ -39,13 +40,13 @@ export class SyntheticFinInbox {
     const claimed = !succeeded && (await client.query(`INSERT INTO commerce.idempotency (key,fingerprint) VALUES ($1,$2)
       ON CONFLICT DO NOTHING RETURNING key`, [event.attemptKey,`fin-terminal:${hash}`])).rowCount > 0;
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`commerce:reference:${event.referenceId}`]);
+    const previous = (await client.query('SELECT * FROM commerce.synthetic_fin_inbox WHERE reference_id=$1 AND result_version=$2', [event.referenceId,event.resultVersion])).rows[0];
+    if (previous) { if (previous.payload_fingerprint === hash) return previous.applied_result; throw new Refusal('FIN_RESULT_VERSION_CONFLICT'); }
     const attempt = (await client.query('SELECT * FROM commerce.synthetic_fin_attempts WHERE reference_id=$1 FOR UPDATE', [event.referenceId])).rows[0];
-    if (!attempt) return this.#acknowledgeWithoutReceipt(client, event, hash, claimed, succeeded);
+    if (!attempt) return this.#recordWithoutReceipt(client, event, sealed, hash, claimed, succeeded);
     if (attempt.attempt_key !== event.attemptKey || attempt.order_id !== event.orderId || attempt.revision_before !== event.paymentRevision ||
         Number(attempt.fence) !== event.fence || Number(attempt.intent_seq) !== event.intentSeq || Number(attempt.amount_minor) !== event.amountMinor ||
         attempt.price_approval_id !== event.priceApprovalId || attempt.price_approval_fingerprint !== event.priceApprovalFingerprint) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
-    const previous = (await client.query('SELECT * FROM commerce.synthetic_fin_inbox WHERE reference_id=$1 AND result_version=$2', [event.referenceId,event.resultVersion])).rows[0];
-    if (previous) { if (previous.payload_fingerprint === hash) return previous.applied_result; throw new Refusal('FIN_RESULT_VERSION_CONFLICT'); }
     if (attempt.terminal) throw new Refusal('FIN_RESULT_ALREADY_TERMINAL');
     if (event.resultVersion !== Number(attempt.result_version) + 1) throw new Refusal('FIN_RESULT_VERSION_GAP');
     const state = (await client.query('SELECT * FROM commerce.payment_state WHERE order_id=$1 FOR UPDATE', [event.orderId])).rows[0];
@@ -61,17 +62,25 @@ export class SyntheticFinInbox {
       WHERE order_id=$3 RETURNING paid_minor,due_minor`, [succeeded ? event.amountMinor : 0,revision,event.orderId])).rows[0];
     const result = { status:'APPLIED', referenceId:event.referenceId, resultVersion:event.resultVersion, finStatus:event.status, eventFingerprint:hash,
       effect:succeeded ? 'PAID' : 'NONE', paymentRevision:revision, paidToDateMinor:Number(updated.paid_minor), amountDueMinor:Number(updated.due_minor), syntheticOnly:true };
-    await client.query(`INSERT INTO commerce.synthetic_fin_inbox(reference_id,result_version,payload_fingerprint,payload,applied_result)
-      VALUES($1,$2,$3,$4::jsonb,$5::jsonb)`, [event.referenceId,event.resultVersion,hash,JSON.stringify(sealed),JSON.stringify(result)]);
+    await this.#record(client, sealed, hash, result);
     await client.query('UPDATE commerce.synthetic_fin_attempts SET result_version=$2,terminal=true WHERE reference_id=$1', [event.referenceId,event.resultVersion]);
     return result;
   }
 
+  #record(client, sealed, hash, result) {
+    return client.query(`INSERT INTO commerce.synthetic_fin_inbox(reference_id,result_version,payload_fingerprint,payload,applied_result)
+      VALUES($1,$2,$3,$4::jsonb,$5::jsonb)`, [result.referenceId,result.resultVersion,hash,JSON.stringify(sealed),JSON.stringify(result)]);
+  }
+
   // A no-effect result can arrive when Commerce rejected the request, or never
-  // received it. Nothing changes, but the reference is closed durably so that a
+  // received it. The payment state does not change, but the signed event is
+  // recorded like any other result, and an unknown reference is closed so that a
   // delayed request cannot open a receipt for a reference FIN already released.
-  async #acknowledgeWithoutReceipt(client, event, hash, claimed, succeeded) {
+  async #recordWithoutReceipt(client, event, sealed, hash, claimed, succeeded) {
     if (succeeded) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
+    if (event.resultVersion !== 1) throw new Refusal('FIN_RESULT_VERSION_GAP');
+    // Serializes with a receipt request of another reference of the same order.
+    await client.query('SELECT 1 FROM commerce.payment_state WHERE order_id=$1 FOR UPDATE', [event.orderId]);
     const decision = (await client.query('SELECT * FROM commerce.payment_decisions WHERE payment_reference_id=$1', [event.referenceId])).rows[0];
     if (decision) {
       if (claimed || decision.result.status !== 'REJECTED' || decision.idempotency_key !== event.attemptKey || decision.order_id !== event.orderId ||
@@ -87,7 +96,9 @@ export class SyntheticFinInbox {
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
       [event.referenceId,event.attemptKey,event.orderId,event.paymentRevision,event.amountMinor,event.currencyCode,`fin-terminal:${hash}`,JSON.stringify(closed),event.fence,event.intentSeq]);
     }
-    return { status:'APPLIED', referenceId:event.referenceId, resultVersion:event.resultVersion, finStatus:event.status,
+    const result = { status:'APPLIED', referenceId:event.referenceId, resultVersion:event.resultVersion, finStatus:event.status,
       eventFingerprint:hash, effect:'NONE', receiptRecorded:false, syntheticOnly:true };
+    await this.#record(client, sealed, hash, result);
+    return result;
   }
 }

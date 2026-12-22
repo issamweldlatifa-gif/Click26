@@ -40,12 +40,12 @@ export function createCommerceDecisionClient({ url, key, cert, ca, timeoutMs = 3
 }
 
 // Opt-in sandbox composition only. Refuse missing/arbitrary fake verifier at
-// startup. Without a signer it cannot finalize, and without a price verifier it
-// cannot create references. It has no FIN no-effect authority, so it can never
-// release a hold; a separate FIN-owned composition must take that decision.
-export function createSyntheticFinRuntime({ pool, commerceClient, resultSigner, priceVerifier }) {
+// startup. Without a signer and the decision role's pool it cannot finalize, and
+// without a price verifier it cannot create references. It has no no-effect
+// verifier, so it can never release a hold, even when handed a signed decision.
+export function createSyntheticFinRuntime({ pool, decisionPool, commerceClient, resultSigner, priceVerifier }) {
   if (!pool || !trustedClients.has(commerceClient)) throw new TypeError('A configured authenticated Commerce client is required');
-  const runtime = new PostgresFinLedgerStore(pool, {commerceClient,resultSigner,priceVerifier});
+  const runtime = new PostgresFinLedgerStore(pool, {decisionPool,commerceClient,resultSigner,priceVerifier});
   syntheticRuntimes.add(runtime);
   return runtime;
 }
