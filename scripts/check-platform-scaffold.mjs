@@ -61,6 +61,8 @@ const rootPackage = JSON.parse(readFileSync("package.json", "utf8"));
 assert.equal(rootPackage.scripts["check:platform"], "node scripts/check-platform-scaffold.mjs");
 assert.equal(rootPackage.scripts["test:e2e-rejeu"], "node --test tests/e2e-rejeu/*.test.mjs");
 assert.equal(rootPackage.scripts["test:commerce-orders"], "node --test services/commerce-orders/test/*.test.mjs");
+assert.equal(rootPackage.scripts["test:fin-ledger"], "node --test services/fin-ledger/test/*.test.mjs");
+assert.match(rootPackage.scripts.test, /services\/fin-ledger\/test\/\*\.test\.mjs/, "pnpm test must include the Sprint 2 unit suite");
 const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
 assert.match(lockfile, /^  packages\/api-contracts:\s*\{\}\s*$/m, "Lockfile must include the dependency-free contracts importer");
 
@@ -96,6 +98,10 @@ for (const path of [
 const commerceSchema = JSON.parse(readFileSync("services/commerce-orders/contracts/commerce-orders.schema.json", "utf8"));
 assert.equal(commerceSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
 assert.equal(commerceSchema.$id, "urn:c26:commerce-orders:cli03-cli05:v1");
+assert.equal(commerceSchema.$defs.NonNegativeMinor.maximum, Number.MAX_SAFE_INTEGER);
+assert.ok(commerceSchema.$defs.OrderPaymentSnapshot, "Commerce must own the current payment-due snapshot contract");
+assert.ok(commerceSchema.$defs.OrderPaymentMatchInput, "Commerce must define the idempotent payment-match input");
+assert.ok(commerceSchema.$defs.OrderPaymentMatchRecord, "Commerce must define the payment-match record");
 for (const path of [
   "services/commerce-orders/src/operations.mjs",
   "services/commerce-orders/src/service.mjs",
@@ -105,9 +111,28 @@ for (const path of [
   assert.ok(existsSync(path), `Missing Sprint 1 commerce-orders artifact: ${path}`);
 }
 
+const finLedgerSchema = JSON.parse(readFileSync("services/fin-ledger/contracts/cli06-pay-fin-ledger.schema.json", "utf8"));
+assert.equal(finLedgerSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
+assert.equal(finLedgerSchema.$defs.Minor.maximum, Number.MAX_SAFE_INTEGER, "FIN Ledger amounts must match runtime safe-integer bounds");
+assert.ok(finLedgerSchema.$defs.OrderPaymentSnapshot, "FIN Ledger must define the Commerce-owned payment snapshot");
+assert.ok(finLedgerSchema.$defs.CommandF022BalanceRead, "FIN Ledger contract must include CLI06/F022");
+assert.ok(finLedgerSchema.$defs.CommandF420PaymentExecute, "FIN Ledger contract must include PAY/F420");
+for (const path of [
+  "services/fin-ledger/src/cli06-service.mjs",
+  "services/fin-ledger/src/c26-pay-service.mjs",
+  "services/fin-ledger/src/synthetic-adapter.mjs",
+  "services/fin-ledger/policies/cli06-sandbox-policy.json",
+  "services/fin-ledger/test/cli06-service.test.mjs",
+  "services/fin-ledger/test/c26-pay-service.test.mjs",
+  "services/fin-ledger/test/service.test.mjs",
+]) {
+  assert.ok(existsSync(path), `Missing Sprint 2 fin-ledger artifact: ${path}`);
+}
+
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
 assert.ok(workflow.includes("pnpm check:platform"), "CI must run the platform scaffold check");
 assert.ok(workflow.includes("pnpm test:commerce-orders"), "CI must run the Sprint 1 commerce-orders suite");
+assert.ok(workflow.includes("pnpm test:fin-ledger"), "CI must run the Sprint 2 FIN Ledger suite");
 assert.ok(workflow.includes("pnpm test:e2e-rejeu"), "CI must run the contract Rejeu suite");
 assert.doesNotMatch(workflow, /^\s*-\s*run:.*(?:terraform apply|kubectl apply|pnpm deploy)\b/im, "Foundation CI must not deploy infrastructure or production");
 
@@ -117,4 +142,4 @@ assert.ok(existsSync("apps/api/src/core/runtime.js"), "Walking Skeleton source m
 const e2eReadme = readFileSync("tests/e2e-rejeu/README.md", "utf8");
 assert.match(e2eReadme, /مرشحاً غير مختبر/, "The critical path must remain explicitly untested");
 
-console.log(`Platform/Sprint 0 check passed: ${requiredDirectories.length} scaffold directories, ${requiredReadmes.length} README files, contracts, fixtures, mocks, CODEOWNERS, workspace, and CI.`);
+console.log(`Platform/Sprint 2 check passed: ${requiredDirectories.length} scaffold directories, ${requiredReadmes.length} README files, contracts, fixtures, mocks, CODEOWNERS, workspace, and CI.`);

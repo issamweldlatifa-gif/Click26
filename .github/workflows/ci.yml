@@ -22,6 +22,7 @@ jobs:
       - run: node --test docs/prototypes/warehouse/*.test.mjs
       - run: pnpm test
       - run: pnpm test:commerce-orders
+      - run: pnpm test:fin-ledger
       - run: pnpm test:e2e-rejeu
       - run: pnpm build
       - run: cd docs/reference && sha256sum -c SHA256SUMS

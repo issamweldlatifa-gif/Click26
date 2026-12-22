@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:c26:cli06-pay-fin-ledger:sandbox-v1",
+  "title": "Click26 CLI06 · C26 Pay · FIN Ledger synthetic sandbox contracts",
+  "description": "Reference-only contracts for F022-F024, PAY F419-F420/F424, and HQ03 F106-F109. TND amounts are integer millimes. No real-money provider, formal accounting posting, or automated settlement is enabled.",
+  "$defs": {
+    "OpaqueId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$"
+    },
+    "Minor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "PositiveMinor": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "CurrencyCode": {
+      "const": "TND"
+    },
+    "RefundStatus": {
+      "enum": ["REQUESTED", "VERIFIED", "AUTHORIZED", "SETTLED", "FAILED"]
+    },
+    "CommandEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "messageId", "correlationId", "idempotencyKey", "operation", "refs", "payload"],
+      "properties": {
+        "contractVersion": { "const": "1" },
+        "messageId": { "$ref": "#/$defs/OpaqueId" },
+        "correlationId": { "$ref": "#/$defs/OpaqueId" },
+        "causationId": { "$ref": "#/$defs/OpaqueId" },
+        "idempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "operation": { "$ref": "#/$defs/OpaqueId" },
+        "refs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orderId": { "$ref": "#/$defs/OpaqueId" },
+            "unitIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/OpaqueId" } },
+            "containerIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/OpaqueId" } },
+            "parcelPassportId": { "$ref": "#/$defs/OpaqueId" },
+            "shipmentId": { "$ref": "#/$defs/OpaqueId" },
+            "financialFileId": { "$ref": "#/$defs/OpaqueId" }
+          }
+        },
+        "payload": { "type": "object" }
+      }
+    },
+    "OrderPaymentSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orderId", "orderRevision", "paymentRevision", "priceRevision", "planRevision", "currencyCode", "totalMinor", "paidToDateMinor", "amountDueMinor", "parcels"],
+      "properties": {
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "orderRevision": { "$ref": "#/$defs/OpaqueId" },
+        "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+        "priceRevision": { "$ref": "#/$defs/OpaqueId" },
+        "planRevision": { "$ref": "#/$defs/OpaqueId" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "totalMinor": { "$ref": "#/$defs/Minor" },
+        "paidToDateMinor": { "$ref": "#/$defs/Minor" },
+        "amountDueMinor": { "$ref": "#/$defs/Minor" },
+        "parcels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["parcelId", "packageRevision", "amountMinor"],
+            "properties": {
+              "parcelId": { "$ref": "#/$defs/OpaqueId" },
+              "packageRevision": { "$ref": "#/$defs/OpaqueId" },
+              "amountMinor": { "$ref": "#/$defs/Minor" }
+            }
+          }
+        }
+      },
+      "description": "Commerce-owned snapshot for F419/F420. Runtime requires paidToDateMinor + amountDueMinor = totalMinor and uses paymentRevision as the sequential allocation boundary."
+    },
+    "SupplementSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selectionId", "methodCode", "amountMinor", "explicitlySelected", "evidenceRef"],
+      "properties": {
+        "selectionId": { "$ref": "#/$defs/OpaqueId" },
+        "methodCode": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "explicitlySelected": { "const": true },
+        "evidenceRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "RefundTransition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "status", "evidenceRef", "changedAt", "functionId", "syntheticOnly", "realMoneyMoved"],
+      "properties": {
+        "from": { "type": ["string", "null"] },
+        "status": { "$ref": "#/$defs/RefundStatus" },
+        "evidenceRef": { "$ref": "#/$defs/OpaqueId" },
+        "changedAt": { "type": "string", "format": "date-time" },
+        "functionId": { "const": "F109" },
+        "syntheticOnly": { "const": true },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "BalanceReadPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voucherId"],
+      "properties": { "voucherId": { "$ref": "#/$defs/OpaqueId" } }
+    },
+    "TopUpRequestPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voucherId", "requestedAmountMinor"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "requestedAmountMinor": { "$ref": "#/$defs/PositiveMinor" }
+      }
+    },
+    "RefundStatusReadPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refundId"],
+      "properties": { "refundId": { "$ref": "#/$defs/OpaqueId" } }
+    },
+    "PaymentReferenceCreatePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orderId", "amountMinor", "expiresAt"],
+      "properties": {
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Caller-supplied expiry; the unresolved business duration is not selected by this sandbox." }
+      }
+    },
+    "SplitPaymentExecutePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paymentReferenceId", "orderId"],
+      "properties": {
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "supplement": { "$ref": "#/$defs/SupplementSelection" }
+      }
+    },
+    "PaymentReconcilePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paymentReferenceId", "targetIdempotencyKey"],
+      "properties": {
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "targetIdempotencyKey": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "VoucherCreatePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voucherId", "faceValueMinor"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "faceValueMinor": { "$ref": "#/$defs/PositiveMinor" }
+      }
+    },
+    "VoucherActivatePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voucherId", "activationEvidenceRef"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "activationEvidenceRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "VoucherCashOutPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voucherId", "amountMinor"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
+      }
+    },
+    "VoucherTransferPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voucherId", "targetVoucherId", "amountMinor"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "targetVoucherId": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
+      }
+    },
+    "SyntheticMovementPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["movementKind", "paymentReferenceId", "voucherId", "amountMinor"],
+      "properties": {
+        "movementKind": { "enum": ["SYNTHETIC_VOUCHER_ACTIVATION", "SYNTHETIC_VOUCHER_REDEMPTION"] },
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
+      }
+    },
+    "CollectionMatchPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paymentReferenceId", "paymentIdempotencyKey", "selectionId", "methodCode", "amountMinor", "evidenceRef"],
+      "properties": {
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "paymentIdempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "selectionId": { "$ref": "#/$defs/OpaqueId" },
+        "methodCode": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "evidenceRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "SettlementEligibilityPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["settlementRefId"],
+      "properties": { "settlementRefId": { "$ref": "#/$defs/OpaqueId" } }
+    },
+    "RefundStatusAdvancePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refundId", "nextStatus", "evidenceRef"],
+      "properties": {
+        "refundId": { "$ref": "#/$defs/OpaqueId" },
+        "nextStatus": { "$ref": "#/$defs/RefundStatus" },
+        "evidenceRef": { "$ref": "#/$defs/OpaqueId" }
+      }
+    },
+    "BalanceResult": {
+      "type": "object",
+      "required": ["voucherId", "voucherStatus", "currencyCode", "availableMinor", "balanceScope", "balanceSubject", "generalWalletIncluded", "realMoneyMoved"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "voucherStatus": { "enum": ["INACTIVE", "ACTIVE"] },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "availableMinor": { "$ref": "#/$defs/Minor" },
+        "balanceScope": { "const": "CLICK26_ONLY" },
+        "balanceSubject": { "const": "VOUCHER_ONLY" },
+        "generalWalletIncluded": { "const": false },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "TopUpIntentResult": {
+      "type": "object",
+      "required": ["intentId", "voucherId", "requestedAmountMinor", "currencyCode", "status", "creditedMinor", "balanceMinorAfter", "realMoneyMoved"],
+      "properties": {
+        "intentId": { "$ref": "#/$defs/OpaqueId" },
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "requestedAmountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "status": { "const": "REQUESTED" },
+        "creditedMinor": { "const": 0 },
+        "balanceMinorAfter": { "$ref": "#/$defs/Minor" },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "RefundStatusResult": {
+      "type": "object",
+      "required": ["refundId", "status", "history", "cashDisbursementEnabled", "realMoneyMoved"],
+      "properties": {
+        "refundId": { "$ref": "#/$defs/OpaqueId" },
+        "status": { "$ref": "#/$defs/RefundStatus" },
+        "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RefundTransition" } },
+        "cashDisbursementEnabled": { "const": false },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "PaymentReferenceResult": {
+      "type": "object",
+      "required": ["referenceId", "orderId", "amountMinor", "currencyCode", "orderRevision", "paymentRevision", "priceRevision", "planRevision", "parcelIds", "orderTotalMinor", "paidToDateMinor", "amountDueMinor", "expiresAt", "status", "realMoneyMoved", "accountingEntryCreated"],
+      "properties": {
+        "referenceId": { "$ref": "#/$defs/OpaqueId" },
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "orderRevision": { "$ref": "#/$defs/OpaqueId" },
+        "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+        "priceRevision": { "$ref": "#/$defs/OpaqueId" },
+        "planRevision": { "$ref": "#/$defs/OpaqueId" },
+        "parcelIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/OpaqueId" } },
+        "orderTotalMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "paidToDateMinor": { "$ref": "#/$defs/Minor" },
+        "amountDueMinor": { "$ref": "#/$defs/Minor" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "status": { "const": "OPEN" },
+        "realMoneyMoved": { "const": false },
+        "accountingEntryCreated": { "const": false }
+      }
+    },
+    "SplitPaymentResult": {
+      "type": "object",
+      "required": ["paymentReferenceId", "paymentIdempotencyKey", "paymentStatus", "currencyCode", "paymentRevision", "paidToDateMinor", "amountDueMinorBefore", "selectedAmountMinor", "voucher", "supplement", "matchedTotalMinor", "remainingOnOrderBeforeSupplementMinor", "remainingOnOrderMinor", "exactAmountMatched", "orderConfirmationAllowed", "reconciliationRequired", "syntheticOnly", "accountingEntryCreated", "realMoneyMoved"],
+      "properties": {
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "paymentIdempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "paymentStatus": { "enum": ["MATCHED", "UNKNOWN"] },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+        "paidToDateMinor": { "$ref": "#/$defs/Minor" },
+        "amountDueMinorBefore": { "$ref": "#/$defs/PositiveMinor" },
+        "selectedAmountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "voucher": {
+          "type": "object",
+          "required": ["applied", "voucherId", "contributionMinor", "balanceBeforeMinor", "balanceAfterMinor", "scope"],
+          "properties": {
+            "applied": { "type": "boolean" },
+            "voucherId": { "type": ["string", "null"] },
+            "contributionMinor": { "$ref": "#/$defs/Minor" },
+            "balanceBeforeMinor": { "$ref": "#/$defs/Minor" },
+            "balanceAfterMinor": { "$ref": "#/$defs/Minor" },
+            "scope": { "const": "CLICK26_ONLY" }
+          }
+        },
+        "supplement": {
+          "type": "object",
+          "required": ["selected", "explicitlySelected", "selectionId", "methodCode", "amountMinor", "evidenceRef", "matchId"],
+          "properties": {
+            "selected": { "type": "boolean" },
+            "explicitlySelected": { "type": "boolean" },
+            "selectionId": { "type": ["string", "null"] },
+            "methodCode": { "type": ["string", "null"] },
+            "amountMinor": { "$ref": "#/$defs/Minor" },
+            "evidenceRef": { "type": ["string", "null"] },
+            "matchId": { "type": ["string", "null"] }
+          }
+        },
+        "matchedTotalMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "remainingOnOrderBeforeSupplementMinor": { "$ref": "#/$defs/Minor" },
+        "remainingOnOrderMinor": { "$ref": "#/$defs/Minor" },
+        "exactAmountMatched": { "const": true },
+        "orderConfirmationAllowed": { "type": "boolean" },
+        "reconciliationRequired": { "type": "boolean" },
+        "syntheticOnly": { "const": true },
+        "accountingEntryCreated": { "const": false },
+        "realMoneyMoved": { "const": false },
+        "commercePaymentMatch": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["paymentReferenceId", "paymentRevision", "paidToDateMinor", "amountDueMinor"],
+          "properties": {
+            "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+            "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+            "paidToDateMinor": { "$ref": "#/$defs/Minor" },
+            "amountDueMinor": { "$ref": "#/$defs/Minor" }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "paymentStatus": { "const": "MATCHED" },
+            "orderConfirmationAllowed": { "const": true },
+            "reconciliationRequired": { "const": false }
+          }
+        },
+        {
+          "properties": {
+            "paymentStatus": { "const": "UNKNOWN" },
+            "orderConfirmationAllowed": { "const": false },
+            "reconciliationRequired": { "const": true }
+          }
+        }
+      ]
+    },
+    "PaymentReconcileResult": {
+      "type": "object",
+      "required": ["paymentReferenceId", "targetIdempotencyKey", "orderId", "currencyCode", "paymentRevision", "paidToDateMinor", "amountDueMinor", "amountMinor", "paymentStatus", "alreadyApplied", "orderConfirmationAllowed", "reconciliationRequired", "syntheticOnly", "accountingEntryCreated", "realMoneyMoved"],
+      "properties": {
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "targetIdempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+        "paidToDateMinor": { "$ref": "#/$defs/Minor" },
+        "amountDueMinor": { "$ref": "#/$defs/Minor" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "paymentStatus": { "enum": ["MATCHED", "UNKNOWN"] },
+        "alreadyApplied": { "type": "boolean" },
+        "orderConfirmationAllowed": { "type": "boolean" },
+        "reconciliationRequired": { "type": "boolean" },
+        "syntheticOnly": { "const": true },
+        "accountingEntryCreated": { "const": false },
+        "realMoneyMoved": { "const": false }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "paymentStatus": { "const": "MATCHED" },
+            "orderConfirmationAllowed": { "const": true },
+            "reconciliationRequired": { "const": false }
+          }
+        },
+        {
+          "properties": {
+            "paymentStatus": { "const": "UNKNOWN" },
+            "orderConfirmationAllowed": { "const": false },
+            "reconciliationRequired": { "const": true }
+          }
+        }
+      ]
+    },
+    "VoucherResult": {
+      "type": "object",
+      "required": ["voucherId", "status", "scope", "currencyCode", "availableMinor", "realMoneyMoved", "accountingEntryCreated"],
+      "properties": {
+        "voucherId": { "$ref": "#/$defs/OpaqueId" },
+        "status": { "enum": ["INACTIVE", "ACTIVE"] },
+        "scope": { "const": "CLICK26_ONLY" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "availableMinor": { "$ref": "#/$defs/Minor" },
+        "realMoneyMoved": { "const": false },
+        "accountingEntryCreated": { "const": false }
+      }
+    },
+    "ProhibitedOperationResult": {
+      "type": "object",
+      "required": ["realMoneyMoved", "balanceChanged"],
+      "properties": {
+        "realMoneyMoved": { "const": false },
+        "balanceChanged": { "const": false }
+      }
+    },
+    "SyntheticMovementResult": {
+      "type": "object",
+      "required": ["movementId", "functionId", "movementKind", "amountMinor", "syntheticOnly", "accountingEntryCreated", "realMoneyMoved"],
+      "properties": {
+        "movementId": { "$ref": "#/$defs/OpaqueId" },
+        "functionId": { "const": "F106" },
+        "movementKind": { "enum": ["SYNTHETIC_VOUCHER_ACTIVATION", "SYNTHETIC_VOUCHER_REDEMPTION"] },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "syntheticOnly": { "const": true },
+        "accountingEntryCreated": { "const": false },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "CollectionMatchResult": {
+      "type": "object",
+      "required": ["matchId", "functionId", "paymentReferenceId", "selectionId", "methodCode", "amountMinor", "evidenceRef", "status", "syntheticOnly", "realMoneyMoved"],
+      "properties": {
+        "matchId": { "$ref": "#/$defs/OpaqueId" },
+        "functionId": { "const": "F107" },
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "selectionId": { "$ref": "#/$defs/OpaqueId" },
+        "methodCode": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "evidenceRef": { "$ref": "#/$defs/OpaqueId" },
+        "status": { "const": "MATCHED" },
+        "syntheticOnly": { "const": true },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "SettlementEligibilityResult": {
+      "type": "object",
+      "required": ["settlementRefId", "evaluationStatus", "eligible", "releaseAllowed", "reasonCode", "functionId", "realMoneyMoved"],
+      "properties": {
+        "settlementRefId": { "$ref": "#/$defs/OpaqueId" },
+        "evaluationStatus": { "const": "NOT_CONFIGURED" },
+        "eligible": { "const": false },
+        "releaseAllowed": { "const": false },
+        "reasonCode": { "const": "J42_OPEN_POLICY_UNCONFIGURED" },
+        "functionId": { "const": "F108" },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "RefundStatusAdvanceResult": {
+      "type": "object",
+      "required": ["refundId", "status", "history", "cashDisbursementEnabled", "realMoneyMoved"],
+      "properties": {
+        "refundId": { "$ref": "#/$defs/OpaqueId" },
+        "status": { "$ref": "#/$defs/RefundStatus" },
+        "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RefundTransition" } },
+        "cashDisbursementEnabled": { "const": false },
+        "realMoneyMoved": { "const": false }
+      }
+    },
+    "CommandF022BalanceRead": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "CLI06.F022.balance.read" }, "payload": { "$ref": "#/$defs/BalanceReadPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F022"
+    },
+    "CommandF023TopUpRequest": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "CLI06.F023.top-up.request" }, "payload": { "$ref": "#/$defs/TopUpRequestPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F023"
+    },
+    "CommandF024RefundRead": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "CLI06.F024.refund.status.read" }, "payload": { "$ref": "#/$defs/RefundStatusReadPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F024"
+    },
+    "CommandF419PaymentReferenceCreate": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F419.payment-reference.create" }, "payload": { "$ref": "#/$defs/PaymentReferenceCreatePayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F419"
+    },
+    "CommandF420PaymentExecute": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F420.split-payment.execute" }, "payload": { "$ref": "#/$defs/SplitPaymentExecutePayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F420"
+    },
+    "CommandF420PaymentReconcile": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F420.split-payment.reconcile" }, "payload": { "$ref": "#/$defs/PaymentReconcilePayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F420"
+    },
+    "CommandF424VoucherCreate": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.create" }, "payload": { "$ref": "#/$defs/VoucherCreatePayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F424"
+    },
+    "CommandF424VoucherActivate": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.activate" }, "payload": { "$ref": "#/$defs/VoucherActivatePayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F424"
+    },
+    "CommandF424VoucherCashOut": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.cash-out" }, "payload": { "$ref": "#/$defs/VoucherCashOutPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F424"
+    },
+    "CommandF424VoucherTransfer": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.transfer" }, "payload": { "$ref": "#/$defs/VoucherTransferPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F424"
+    },
+    "CommandF106SyntheticMovement": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "HQ03.F106.synthetic-movement.record" }, "payload": { "$ref": "#/$defs/SyntheticMovementPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F106"
+    },
+    "CommandF107CollectionMatch": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "HQ03.F107.collection.match" }, "payload": { "$ref": "#/$defs/CollectionMatchPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F107"
+    },
+    "CommandF108SettlementEligibilityRead": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "HQ03.F108.settlement-eligibility.read" }, "payload": { "$ref": "#/$defs/SettlementEligibilityPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F108"
+    },
+    "CommandF109RefundStatusRead": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "HQ03.F109.refund-status.read" }, "payload": { "$ref": "#/$defs/RefundStatusReadPayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F109"
+    },
+    "CommandF109RefundStatusAdvance": {
+      "allOf": [
+        { "$ref": "#/$defs/CommandEnvelope" },
+        { "type": "object", "properties": { "operation": { "const": "HQ03.F109.refund-status.advance" }, "payload": { "$ref": "#/$defs/RefundStatusAdvancePayload" } }, "required": ["operation", "payload"] }
+      ],
+      "x-c26-function-id": "F109"
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/CommandF022BalanceRead" },
+    { "$ref": "#/$defs/CommandF023TopUpRequest" },
+    { "$ref": "#/$defs/CommandF024RefundRead" },
+    { "$ref": "#/$defs/CommandF419PaymentReferenceCreate" },
+    { "$ref": "#/$defs/CommandF420PaymentExecute" },
+    { "$ref": "#/$defs/CommandF420PaymentReconcile" },
+    { "$ref": "#/$defs/CommandF424VoucherCreate" },
+    { "$ref": "#/$defs/CommandF424VoucherActivate" },
+    { "$ref": "#/$defs/CommandF424VoucherCashOut" },
+    { "$ref": "#/$defs/CommandF424VoucherTransfer" },
+    { "$ref": "#/$defs/CommandF106SyntheticMovement" },
+    { "$ref": "#/$defs/CommandF107CollectionMatch" },
+    { "$ref": "#/$defs/CommandF108SettlementEligibilityRead" },
+    { "$ref": "#/$defs/CommandF109RefundStatusRead" },
+    { "$ref": "#/$defs/CommandF109RefundStatusAdvance" }
+  ],
+  "x-c26-functional-traceability": {
+    "CLI06": {
+      "F022": ["CLI06.F022.balance.read"],
+      "F023": ["CLI06.F023.top-up.request"],
+      "F024": ["CLI06.F024.refund.status.read"]
+    },
+    "PAY-IDEA-01": {
+      "F419": ["PAY.F419.payment-reference.create"],
+      "F420": ["PAY.F420.split-payment.execute", "PAY.F420.split-payment.reconcile"],
+      "F424": ["PAY.F424.voucher.create", "PAY.F424.voucher.activate", "PAY.F424.voucher.cash-out", "PAY.F424.voucher.transfer"]
+    },
+    "HQ03": {
+      "F106": ["HQ03.F106.synthetic-movement.record"],
+      "F107": ["HQ03.F107.collection.match"],
+      "F108": ["HQ03.F108.settlement-eligibility.read"],
+      "F109": ["HQ03.F109.refund-status.read", "HQ03.F109.refund-status.advance"]
+    }
+  },
+  "x-c26-operation-result-contracts": {
+    "CLI06.F022.balance.read": "#/$defs/BalanceResult",
+    "CLI06.F023.top-up.request": "#/$defs/TopUpIntentResult",
+    "CLI06.F024.refund.status.read": "#/$defs/RefundStatusResult",
+    "PAY.F419.payment-reference.create": "#/$defs/PaymentReferenceResult",
+    "PAY.F420.split-payment.execute": "#/$defs/SplitPaymentResult",
+    "PAY.F420.split-payment.reconcile": "#/$defs/PaymentReconcileResult",
+    "PAY.F424.voucher.create": "#/$defs/VoucherResult",
+    "PAY.F424.voucher.activate": "#/$defs/VoucherResult",
+    "PAY.F424.voucher.cash-out": "#/$defs/ProhibitedOperationResult",
+    "PAY.F424.voucher.transfer": "#/$defs/ProhibitedOperationResult",
+    "HQ03.F106.synthetic-movement.record": "#/$defs/SyntheticMovementResult",
+    "HQ03.F107.collection.match": "#/$defs/CollectionMatchResult",
+    "HQ03.F108.settlement-eligibility.read": "#/$defs/SettlementEligibilityResult",
+    "HQ03.F109.refund-status.read": "#/$defs/RefundStatusResult",
+    "HQ03.F109.refund-status.advance": "#/$defs/RefundStatusAdvanceResult"
+  }
+}

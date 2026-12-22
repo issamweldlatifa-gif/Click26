@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:c26:commerce-orders:cli03-cli05:v1",
   "title": "Click26 Commerce Orders · CLI03 and CLI05",
-  "description": "Provider-neutral contracts for video-to-offer discovery, parcel review, estimate confirmation, atomic inventory reservation, and attempt reconciliation. Amounts are integer currency subunits; shipping and advance amounts remain estimates. No payment or final tariff is performed here.",
+  "description": "Provider-neutral contracts for video-to-offer discovery, parcel review, estimate confirmation, atomic inventory reservation, and attempt reconciliation. Amounts are safe integer currency subunits; shipping and advance amounts remain estimates. Commerce owns the F419/F420 payment-due snapshot and records exact synthetic match allocations, but no payment provider, real-money movement, or final tariff is performed here.",
   "$defs": {
     "OpaqueId": {
       "type": "string",
@@ -15,11 +15,18 @@
     },
     "NonNegativeMinor": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "PositiveMinor": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
     },
     "PositiveQuantity": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 9007199254740991
     },
     "FlowReferences": {
       "type": "object",
@@ -233,6 +240,73 @@
         }
       }
     },
+    "OrderPaymentSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orderId", "orderRevision", "paymentRevision", "priceRevision", "planRevision", "currencyCode", "totalMinor", "paidToDateMinor", "amountDueMinor", "parcels"],
+      "properties": {
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "orderRevision": { "$ref": "#/$defs/OpaqueId" },
+        "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+        "priceRevision": { "$ref": "#/$defs/OpaqueId" },
+        "planRevision": { "$ref": "#/$defs/OpaqueId" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "totalMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "paidToDateMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "amountDueMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "parcels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["parcelId", "packageRevision", "amountMinor"],
+            "properties": {
+              "parcelId": { "$ref": "#/$defs/OpaqueId" },
+              "packageRevision": { "$ref": "#/$defs/OpaqueId" },
+              "amountMinor": { "$ref": "#/$defs/NonNegativeMinor" }
+            }
+          }
+        }
+      },
+      "description": "Commerce-owned current allocation snapshot. After an idempotent matched payment, Commerce advances paymentRevision and reduces amountDueMinor before a subsequent F419 reference is issued."
+    },
+    "OrderPaymentMatchInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orderId", "paymentReferenceId", "paymentIdempotencyKey", "paymentRevision", "currencyCode", "syntheticOnly", "paidToDateMinor", "amountDueMinor", "amountMinor"],
+      "properties": {
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "paymentIdempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "paymentRevision": { "$ref": "#/$defs/OpaqueId" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "syntheticOnly": { "const": true },
+        "paidToDateMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "amountDueMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
+      }
+    },
+    "OrderPaymentMatchRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "orderId", "paymentReferenceId", "paymentIdempotencyKey", "paymentRevisionBefore", "paymentRevisionAfter", "amountMinor", "paidToDateMinor", "amountDueMinor", "currencyCode", "syntheticOnly", "accountingEntryCreated", "realMoneyMoved"],
+      "properties": {
+        "status": { "const": "MATCHED" },
+        "orderId": { "$ref": "#/$defs/OpaqueId" },
+        "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
+        "paymentIdempotencyKey": { "$ref": "#/$defs/OpaqueId" },
+        "paymentRevisionBefore": { "$ref": "#/$defs/OpaqueId" },
+        "paymentRevisionAfter": { "$ref": "#/$defs/OpaqueId" },
+        "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
+        "paidToDateMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "amountDueMinor": { "$ref": "#/$defs/NonNegativeMinor" },
+        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
+        "syntheticOnly": { "const": true },
+        "accountingEntryCreated": { "const": false },
+        "realMoneyMoved": { "const": false }
+      }
+    },
     "ReviewIdPayload": {
       "type": "object",
       "additionalProperties": false,
@@ -283,7 +357,7 @@
       "properties": {
         "offerId": { "$ref": "#/$defs/OpaqueId" },
         "offerVersion": { "$ref": "#/$defs/OpaqueId" },
-        "availableQuantity": { "type": "integer", "minimum": 0 },
+        "availableQuantity": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "checkedAt": { "type": "string", "format": "date-time" },
         "freshness": { "const": "CURRENT" }
       }
@@ -310,7 +384,7 @@
         "expiresAt": { "type": "string", "format": "date-time" },
         "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
         "unitPriceMinor": { "$ref": "#/$defs/NonNegativeMinor" },
-        "availableQuantity": { "type": "integer", "minimum": 1 },
+        "availableQuantity": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
         "availability": { "const": "AVAILABLE" }
       }
     },
@@ -323,7 +397,7 @@
         "quoteRevision": { "$ref": "#/$defs/OpaqueId" },
         "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
         "tariffStatus": { "const": "ESTIMATE_ONLY" },
-        "parcelCount": { "type": "integer", "minimum": 1 },
+        "parcelCount": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
         "estimatedTotalMinor": { "$ref": "#/$defs/NonNegativeMinor" },
         "estimatedAdvanceMinor": { "$ref": "#/$defs/NonNegativeMinor" },
         "remainingMinor": { "$ref": "#/$defs/NonNegativeMinor" }

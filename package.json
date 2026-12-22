@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
-    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js",
+    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js services/fin-ledger/test/*.test.mjs",
     "test:e2e-rejeu": "node --test tests/e2e-rejeu/*.test.mjs",
     "test:commerce-orders": "node --test services/commerce-orders/test/*.test.mjs",
+    "test:fin-ledger": "node --test services/fin-ledger/test/*.test.mjs",
     "check:platform": "node scripts/check-platform-scaffold.mjs"
   },
   "devDependencies": {

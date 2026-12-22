@@ -49,6 +49,11 @@ function reviewIdOf(outcome) {
 test("F013–F021 operations, schemas, and test artifacts map to the exact functional inventory IDs", () => {
   assert.equal(serviceSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.equal(serviceSchema.$id, "urn:c26:commerce-orders:cli03-cli05:v1");
+  assert.equal(serviceSchema.$defs.NonNegativeMinor.maximum, Number.MAX_SAFE_INTEGER);
+  assert.equal(serviceSchema.$defs.PositiveQuantity.maximum, Number.MAX_SAFE_INTEGER);
+  assert.ok(serviceSchema.$defs.OrderPaymentSnapshot);
+  assert.ok(serviceSchema.$defs.OrderPaymentMatchInput);
+  assert.ok(serviceSchema.$defs.OrderPaymentMatchRecord);
   assert.deepEqual(
     Object.keys(CommerceTraceability).sort(),
     Object.values(Op).sort(),
@@ -199,6 +204,115 @@ test("F018 review and F019 presentation freeze offer versions and estimate each 
   assert.equal(confirmed.result.order.quoteSnapshot.tariffStatus, "ESTIMATE_ONLY");
   assert.equal(harness.counters.reservations, 1);
   assert.equal(harness.counters.ordersGenerated, 1);
+});
+
+test("Commerce owns a revisioned payment due snapshot and records exact matches idempotently", async () => {
+  const harness = createHarness();
+  const reviewed = await review(harness);
+  const reviewId = reviewIdOf(reviewed);
+  const confirmed = await harness.service.confirmOrder(confirmCommand(reviewId, reviewed.result.quoteRevision));
+  const orderId = confirmed.result.order.orderId;
+  const initial = harness.service.readPaymentSnapshot({ orderId });
+  assert.equal(initial.totalMinor, 11200);
+  assert.equal(initial.paidToDateMinor, 0);
+  assert.equal(initial.amountDueMinor, 11200);
+  assert.equal(initial.parcels.reduce((total, parcel) => total + parcel.amountMinor, 0), initial.totalMinor);
+
+  const firstMatch = {
+    orderId,
+    paymentReferenceId: "payment-reference-commerce-1",
+    paymentIdempotencyKey: "idem-payment-commerce-1",
+    paymentRevision: initial.paymentRevision,
+    currencyCode: initial.currencyCode,
+    syntheticOnly: true,
+    paidToDateMinor: initial.paidToDateMinor,
+    amountDueMinor: initial.amountDueMinor,
+    amountMinor: 5000,
+  };
+  const first = harness.service.recordMatchedPayment(firstMatch);
+  assert.equal(first.status, "MATCHED");
+  assert.equal(first.paymentRevisionBefore, initial.paymentRevision);
+  assert.notEqual(first.paymentRevisionAfter, initial.paymentRevision);
+  assert.equal(first.paidToDateMinor, 5000);
+  assert.equal(first.amountDueMinor, 6200);
+  assert.deepEqual(harness.service.recordMatchedPayment(firstMatch), first, "same reference and payment key must replay without another allocation");
+  assert.equal(harness.service.recordMatchedPayment({
+    ...firstMatch,
+    paymentReferenceId: "payment-reference-commerce-key-conflict",
+  }).reasonCode, "PAYMENT_IDEMPOTENCY_CONFLICT");
+
+  const afterFirst = harness.service.readPaymentSnapshot({ orderId });
+  assert.equal(afterFirst.paymentRevision, first.paymentRevisionAfter);
+  assert.equal(afterFirst.paidToDateMinor, 5000);
+  assert.equal(afterFirst.amountDueMinor, 6200);
+  assert.equal(harness.service.recordMatchedPayment({
+    ...firstMatch,
+    paymentReferenceId: "payment-reference-commerce-stale",
+    paymentIdempotencyKey: "idem-payment-commerce-stale",
+  }).reasonCode, "PAYMENT_REVISION_CONFLICT");
+  assert.equal(harness.service.recordMatchedPayment({
+    ...firstMatch,
+    paymentReferenceId: "payment-reference-commerce-overdue",
+    paymentIdempotencyKey: "idem-payment-commerce-overdue",
+    paymentRevision: afterFirst.paymentRevision,
+    paidToDateMinor: afterFirst.paidToDateMinor,
+    amountDueMinor: afterFirst.amountDueMinor,
+    amountMinor: afterFirst.amountDueMinor + 1,
+  }).reasonCode, "PAYMENT_AMOUNT_EXCEEDS_DUE");
+
+  const second = harness.service.recordMatchedPayment({
+    orderId,
+    paymentReferenceId: "payment-reference-commerce-2",
+    paymentIdempotencyKey: "idem-payment-commerce-2",
+    paymentRevision: afterFirst.paymentRevision,
+    currencyCode: afterFirst.currencyCode,
+    syntheticOnly: true,
+    paidToDateMinor: afterFirst.paidToDateMinor,
+    amountDueMinor: afterFirst.amountDueMinor,
+    amountMinor: afterFirst.amountDueMinor,
+  });
+  assert.equal(second.status, "MATCHED");
+  const finalSnapshot = harness.service.readPaymentSnapshot({ orderId });
+  assert.equal(finalSnapshot.paidToDateMinor, finalSnapshot.totalMinor);
+  assert.equal(finalSnapshot.amountDueMinor, 0);
+  assert.notEqual(finalSnapshot.paymentRevision, afterFirst.paymentRevision);
+});
+
+test("Commerce serializes competing allocations against one paymentRevision", async () => {
+  const harness = createHarness();
+  const reviewed = await review(harness);
+  const confirmed = await harness.service.confirmOrder(confirmCommand(
+    reviewIdOf(reviewed),
+    reviewed.result.quoteRevision,
+  ));
+  const orderId = confirmed.result.order.orderId;
+  const snapshot = harness.service.readPaymentSnapshot({ orderId });
+  const first = {
+    orderId,
+    paymentReferenceId: "payment-reference-race-a",
+    paymentIdempotencyKey: "idem-payment-race-a",
+    paymentRevision: snapshot.paymentRevision,
+    currencyCode: snapshot.currencyCode,
+    syntheticOnly: true,
+    paidToDateMinor: snapshot.paidToDateMinor,
+    amountDueMinor: snapshot.amountDueMinor,
+    amountMinor: 7000,
+  };
+  const second = {
+    ...first,
+    paymentReferenceId: "payment-reference-race-b",
+    paymentIdempotencyKey: "idem-payment-race-b",
+  };
+  const results = await Promise.all([
+    Promise.resolve().then(() => harness.service.recordMatchedPayment(first)),
+    Promise.resolve().then(() => harness.service.recordMatchedPayment(second)),
+  ]);
+  assert.equal(results.filter(({ status }) => status === "MATCHED").length, 1);
+  assert.equal(results.filter(({ reasonCode }) => reasonCode === "PAYMENT_REVISION_CONFLICT").length, 1);
+  const after = harness.service.readPaymentSnapshot({ orderId });
+  assert.equal(after.paidToDateMinor, 7000);
+  assert.equal(after.amountDueMinor, 4200);
+  assert.equal(after.paidToDateMinor + after.amountDueMinor, after.totalMinor);
 });
 
 test("F018/F020 never turn an unknown availability read into stock or a purchase", async () => {

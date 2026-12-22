@@ -294,6 +294,29 @@ function compareOfferToSnapshot(current, snapshot) {
   return null;
 }
 
+function isPaymentMatchInput(value) {
+  return isRecord(value) && hasOnlyKeys(value, [
+    "orderId",
+    "paymentReferenceId",
+    "paymentIdempotencyKey",
+    "paymentRevision",
+    "currencyCode",
+    "syntheticOnly",
+    "paidToDateMinor",
+    "amountDueMinor",
+    "amountMinor",
+  ]) &&
+    nonEmpty(value.orderId) &&
+    nonEmpty(value.paymentReferenceId) &&
+    nonEmpty(value.paymentIdempotencyKey) &&
+    nonEmpty(value.paymentRevision) &&
+    typeof value.currencyCode === "string" && /^[A-Z]{3}$/.test(value.currencyCode) &&
+    value.syntheticOnly === true &&
+    Number.isSafeInteger(value.paidToDateMinor) && value.paidToDateMinor >= 0 &&
+    Number.isSafeInteger(value.amountDueMinor) && value.amountDueMinor >= 0 &&
+    Number.isSafeInteger(value.amountMinor) && value.amountMinor > 0;
+}
+
 export function createCommerceOrdersService({
   catalogPort,
   availabilityPort,
@@ -321,6 +344,9 @@ export function createCommerceOrdersService({
   const reviewClaims = new Map();
   const confirmationAttempts = new Map();
   const orders = new Map();
+  const paymentSnapshots = new Map();
+  const paymentMatches = new Map();
+  const paymentMatchKeys = new Map();
   const generatedIds = new Map();
 
   function makeGeneratedId(kind) {
@@ -687,7 +713,25 @@ export function createCommerceOrdersService({
       paymentStarted: false,
       realMoneyMoved: false,
     };
+    const totalMinor = review.quoteSnapshot.totals.estimatedTotalMinor;
+    const paymentSnapshot = {
+      orderId,
+      orderRevision: orderId,
+      paymentRevision: makeGeneratedId("payment-revision"),
+      priceRevision: review.quoteSnapshot.quoteRevision,
+      planRevision: review.quoteSnapshot.planRevision,
+      currencyCode: review.quoteSnapshot.currencyCode,
+      totalMinor,
+      paidToDateMinor: 0,
+      amountDueMinor: totalMinor,
+      parcels: review.quoteSnapshot.parcels.map((parcel) => ({
+        parcelId: parcel.parcelId,
+        packageRevision: review.quoteSnapshot.planRevision,
+        amountMinor: parcel.estimatedTotalMinor,
+      })),
+    };
     orders.set(orderId, order);
+    paymentSnapshots.set(orderId, paymentSnapshot);
     attempt.order = order;
     attempt.phase = "complete";
     const refs = { ...attempt.originalCommand.refs, orderId };
@@ -1042,6 +1086,77 @@ export function createCommerceOrdersService({
     return queryOutcome(command, attempt);
   }
 
+  function readPaymentSnapshot({ orderId } = {}) {
+    if (!nonEmpty(orderId)) return null;
+    const snapshot = paymentSnapshots.get(orderId);
+    return snapshot ? clone(snapshot) : null;
+  }
+
+  function recordMatchedPayment(input) {
+    if (!isPaymentMatchInput(input)) return { status: "REJECTED", reasonCode: "INVALID_PAYMENT_MATCH" };
+    const fingerprint = canonical(input);
+    const priorByReference = paymentMatches.get(input.paymentReferenceId);
+    const priorByKey = paymentMatchKeys.get(input.paymentIdempotencyKey);
+    const prior = priorByReference ?? priorByKey;
+    if (prior) {
+      if (
+        prior.fingerprint !== fingerprint ||
+        prior.result.paymentReferenceId !== input.paymentReferenceId ||
+        prior.result.paymentIdempotencyKey !== input.paymentIdempotencyKey
+      ) return { status: "REJECTED", reasonCode: "PAYMENT_IDEMPOTENCY_CONFLICT" };
+      return clone(prior.result);
+    }
+
+    const current = paymentSnapshots.get(input.orderId);
+    if (!current) return { status: "REJECTED", reasonCode: "ORDER_NOT_FOUND" };
+    if (
+      current.paymentRevision !== input.paymentRevision ||
+      current.currencyCode !== input.currencyCode ||
+      current.paidToDateMinor !== input.paidToDateMinor ||
+      current.amountDueMinor !== input.amountDueMinor
+    ) return { status: "REJECTED", reasonCode: "PAYMENT_REVISION_CONFLICT" };
+    if (input.amountMinor > current.amountDueMinor) {
+      return { status: "REJECTED", reasonCode: "PAYMENT_AMOUNT_EXCEEDS_DUE" };
+    }
+
+    const paidToDateMinor = current.paidToDateMinor + input.amountMinor;
+    const amountDueMinor = current.amountDueMinor - input.amountMinor;
+    if (
+      !Number.isSafeInteger(paidToDateMinor) ||
+      !Number.isSafeInteger(amountDueMinor) ||
+      paidToDateMinor + amountDueMinor !== current.totalMinor
+    ) return { status: "REJECTED", reasonCode: "PAYMENT_TOTAL_INVARIANT_FAILED" };
+
+    const nextSnapshot = {
+      ...current,
+      paymentRevision: makeGeneratedId("payment-revision"),
+      paidToDateMinor,
+      amountDueMinor,
+    };
+    const result = {
+      status: "MATCHED",
+      orderId: input.orderId,
+      paymentReferenceId: input.paymentReferenceId,
+      paymentIdempotencyKey: input.paymentIdempotencyKey,
+      paymentRevisionBefore: current.paymentRevision,
+      paymentRevisionAfter: nextSnapshot.paymentRevision,
+      amountMinor: input.amountMinor,
+      paidToDateMinor,
+      amountDueMinor,
+      currencyCode: current.currencyCode,
+      syntheticOnly: true,
+      accountingEntryCreated: false,
+      realMoneyMoved: false,
+    };
+
+    // A single synchronous replacement is the Commerce-side allocation boundary in this in-memory reference adapter.
+    const paymentMatchRecord = { fingerprint, result: clone(result) };
+    paymentSnapshots.set(input.orderId, nextSnapshot);
+    paymentMatches.set(input.paymentReferenceId, paymentMatchRecord);
+    paymentMatchKeys.set(input.paymentIdempotencyKey, paymentMatchRecord);
+    return clone(result);
+  }
+
   function getOrderSnapshot(orderId) {
     const order = orders.get(orderId);
     return order ? clone(order) : null;
@@ -1055,5 +1170,7 @@ export function createCommerceOrdersService({
     confirmOrder,
     queryAttempt,
     getOrderSnapshot,
+    readPaymentSnapshot,
+    recordMatchedPayment,
   });
 }
