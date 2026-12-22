@@ -1,0 +1,6 @@
+export const commerceMigrations = [
+  { version: '001', url: new URL('../migrations/001_payment_state.sql', import.meta.url) },
+  { version: '002', url: new URL('../migrations/002_payment_decisions.sql', import.meta.url) },
+  { version: '003', url: new URL('../migrations/003_synthetic_fin_inbox.sql', import.meta.url) },
+  { version: '004', url: new URL('../migrations/004_receipt_only.sql', import.meta.url) },
+];

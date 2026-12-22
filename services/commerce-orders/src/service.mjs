@@ -1092,8 +1092,15 @@ export function createCommerceOrdersService({
     return snapshot ? clone(snapshot) : null;
   }
 
+  // This is intentionally not configurable from client input or a test flag.
+  // Enabling payment requires a future reviewed, authenticated integration.
+  function trustedFinalPriceAuthorityAvailable() { return false; }
+
   function recordMatchedPayment(input) {
     if (!isPaymentMatchInput(input)) return { status: "REJECTED", reasonCode: "INVALID_PAYMENT_MATCH" };
+    // No authenticated pricing-authority channel is integrated in this service.
+    // No caller-supplied flag or structural fingerprint can override this hold.
+    if (!trustedFinalPriceAuthorityAvailable()) return { status: "REJECTED", reasonCode: "FINAL_PRICE_AUTHORITY_UNAVAILABLE" };
     const fingerprint = canonical(input);
     const priorByReference = paymentMatches.get(input.paymentReferenceId);
     const priorByKey = paymentMatchKeys.get(input.paymentIdempotencyKey);

@@ -146,6 +146,28 @@ test("F424 activation stages F106 before committing the voucher balance", () => 
   assert.equal(adapter.getSnapshot().movements.length, 1);
 });
 
+test("activation F106 references are distinct and stable across idempotent retries", () => {
+  const adapter = createSyntheticFinLedgerAdapter();
+  const references = [];
+  for (const voucherId of ["v-one", "v-two"]) {
+    assert.equal(adapter.port.createVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CREATE, {
+      voucherId, faceValueMinor: 1000,
+    }, { idempotencyKey: `create-${voucherId}` })).status, "Success");
+    const command = makeCommand(VoucherOperation.F424_VOUCHER_ACTIVATE, {
+      voucherId, activationEvidenceRef: `evidence-${voucherId}`,
+    }, { idempotencyKey: `activate-${voucherId}` });
+    const first = adapter.port.activateVoucher(command);
+    assert.deepEqual(adapter.port.activateVoucher(command), first);
+    const snapshot = adapter.getSnapshot();
+    const voucher = snapshot.vouchers.find((entry) => entry.voucherId === voucherId);
+    const movements = snapshot.movements.filter((entry) => entry.voucherId === voucherId);
+    assert.equal(movements.length, 1);
+    assert.equal(movements[0].paymentReferenceId, voucher.activationReferenceId);
+    references.push(voucher.activationReferenceId);
+  }
+  assert.notEqual(references[0], references[1]);
+});
+
 test("F420 stages F106 and F107 before committing voucher or evidence state", async () => {
   let failMovementId = false;
   const harness = createHarness({

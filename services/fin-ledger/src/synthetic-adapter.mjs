@@ -330,9 +330,11 @@ export function createSyntheticFinLedgerAdapter({
       if (voucher.status !== VoucherStatus.Inactive) return rejected(command, "VOUCHER_NOT_INACTIVE");
 
       const activatedAt = asIso(now);
+      // One activation per voucher: derive an injective, retry-stable synthetic reference.
+      const activationReferenceId = `voucher-activation-${Buffer.from(voucherId, "utf16le").toString("hex")}`;
       const movementRecord = buildMovementRecord(command, {
         movementKind: "SYNTHETIC_VOUCHER_ACTIVATION",
-        paymentReferenceId: "voucher-activation",
+        paymentReferenceId: activationReferenceId,
         voucherId,
         amountMinor: voucher.faceValueMinor,
       });
@@ -355,6 +357,7 @@ export function createSyntheticFinLedgerAdapter({
         balanceMinor: voucher.faceValueMinor,
         activatedAt,
         activationEvidenceRef,
+        activationReferenceId,
         version: voucher.version + 1,
       };
       const nextVouchers = new Map(state.vouchers);
@@ -367,6 +370,10 @@ export function createSyntheticFinLedgerAdapter({
     });
   }
 
+  // Temporary fail-closed hold: the current adapter has no authenticated source
+  // of final-price approval. Structural fields and caller flags are not authority.
+  function trustedFinalPriceAuthorityAvailable() { return false; }
+
   function createPaymentReference(command, orderSnapshot) {
     const inputError = validateReadCommand(command, PayOperation.F419_PAYMENT_REFERENCE_CREATE, [
       "orderId",
@@ -376,6 +383,7 @@ export function createSyntheticFinLedgerAdapter({
     if (inputError) return rejected(command, inputError);
     const { orderId, amountMinor, expiresAt } = command.payload;
     if (!isOpaqueId(orderId) || !isMinor(amountMinor, { allowZero: false })) return rejected(command, "INVALID_REQUEST");
+    if (!trustedFinalPriceAuthorityAvailable()) return rejected(command, "FINAL_PRICE_AUTHORITY_UNAVAILABLE", { orderConfirmationAllowed: false });
     return runIdempotent(command, () => {
       const normalizedSnapshot = normalizePaymentSnapshot(orderSnapshot, orderId);
       if (!normalizedSnapshot) return unknown(command, "ORDER_SNAPSHOT_UNVERIFIED", { orderConfirmationAllowed: false });
@@ -516,6 +524,7 @@ export function createSyntheticFinLedgerAdapter({
     if (!isOpaqueId(paymentReferenceId) || !isOpaqueId(orderId)) return rejected(command, "INVALID_REQUEST");
     if (voucherId !== undefined && !isOpaqueId(voucherId)) return rejected(command, "INVALID_REQUEST");
     if (supplement !== undefined && !isExplicitSupplement(supplement)) return rejected(command, "INVALID_REQUEST");
+    if (!trustedFinalPriceAuthorityAvailable()) return rejected(command, "FINAL_PRICE_AUTHORITY_UNAVAILABLE", { confirmationAllowed: false });
 
     return runIdempotent(command, (executePayloadHash) => {
       counters.paymentExecutions += 1;
@@ -719,6 +728,9 @@ export function createSyntheticFinLedgerAdapter({
     if (inputError) return rejected(command, inputError);
     const { paymentReferenceId, targetIdempotencyKey } = command.payload;
     if (!isOpaqueId(paymentReferenceId) || !isOpaqueId(targetIdempotencyKey)) return rejected(command, "INVALID_REQUEST");
+    // A historical/unknown attempt cannot be converted to MATCHED merely by
+    // retrying while authority and current approval cannot be verified.
+    if (!trustedFinalPriceAuthorityAvailable()) return unknown(command, "FINAL_PRICE_AUTHORITY_UNAVAILABLE", { confirmationAllowed: false, reconciliationRequired: true });
 
     return runIdempotent(command, () => {
       counters.paymentReconciliations += 1;
@@ -803,6 +815,7 @@ export function createSyntheticFinLedgerAdapter({
 
   function acknowledgeCommercePaymentMatch({ paymentReferenceId, paymentIdempotencyKey } = {}) {
     if (!isOpaqueId(paymentReferenceId) || !isOpaqueId(paymentIdempotencyKey)) return false;
+    if (!trustedFinalPriceAuthorityAvailable()) return false;
     const reference = state.paymentReferences.get(paymentReferenceId);
     const attempt = state.paymentAttempts.get(paymentIdempotencyKey);
     const storedExecution = state.idempotency.get(paymentIdempotencyKey);
@@ -969,6 +982,12 @@ export function createSyntheticFinLedgerAdapter({
 
   function readIdempotency(command) {
     validateCommandEnvelope(command);
+    // Do not replay a prior successful F419/F420 or reconcile result around the
+    // hold. An old effect may exist, so report Unknown instead of rejecting it.
+    if (!trustedFinalPriceAuthorityAvailable() && [PayOperation.F419_PAYMENT_REFERENCE_CREATE, PayOperation.F420_PAYMENT_EXECUTE, PayOperation.F420_PAYMENT_RECONCILE].includes(command.operation)) {
+      const prior = idempotencyReplay(command);
+      if (prior.handled) return prior.outcome.status === OutcomeStatus.Rejected ? clone(prior.outcome) : unknown(command, "FINAL_PRICE_AUTHORITY_UNAVAILABLE", { confirmationAllowed: false, reconciliationRequired: true });
+    }
     const replay = idempotencyReplay(command);
     return replay.handled ? clone(replay.outcome) : null;
   }

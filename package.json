@@ -9,9 +9,15 @@
     "test:e2e-rejeu": "node --test tests/e2e-rejeu/*.test.mjs",
     "test:commerce-orders": "node --test services/commerce-orders/test/*.test.mjs",
     "test:fin-ledger": "node --test services/fin-ledger/test/*.test.mjs",
-    "check:platform": "node scripts/check-platform-scaffold.mjs"
+    "check:platform": "node scripts/check-platform-scaffold.mjs",
+    "migrate:commerce": "node services/commerce-orders/src/migrate.mjs",
+    "migrate:fin-ledger": "node services/fin-ledger/src/migrate.mjs",
+    "test:postgres-stores": "node --test tests/postgres/*.test.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

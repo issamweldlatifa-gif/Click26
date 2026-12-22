@@ -1,0 +1,43 @@
+name: Financial PostgreSQL tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      C26_ALLOW_DISPOSABLE_POSTGRES_SETUP: '1'
+      PG_TEST_ADMIN_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/postgres
+      COMMERCE_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_commerce
+      FIN_LEDGER_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_fin
+      COMMERCE_DATABASE_URL: postgresql://c26_commerce_app:local_test_only@127.0.0.1:5432/c26_ci_commerce
+      FIN_LEDGER_DATABASE_URL: postgresql://c26_fin_app:local_test_only@127.0.0.1:5432/c26_ci_fin
+      COMMERCE_CROSS_DATABASE_URL: postgresql://c26_commerce_app:local_test_only@127.0.0.1:5432/c26_ci_fin
+      FIN_CROSS_DATABASE_URL: postgresql://c26_fin_app:local_test_only@127.0.0.1:5432/c26_ci_commerce
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node tests/postgres/provision.mjs
+      - run: COMMERCE_DATABASE_URL="$COMMERCE_MIGRATION_DATABASE_URL" pnpm migrate:commerce
+      - run: FIN_LEDGER_DATABASE_URL="$FIN_LEDGER_MIGRATION_DATABASE_URL" pnpm migrate:fin-ledger
+      - run: node tests/postgres/grant-runtime.mjs
+      - run: pnpm test:postgres-stores
