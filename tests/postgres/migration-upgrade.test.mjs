@@ -35,7 +35,7 @@ const reserve=async (pool,state='RESERVED') => {
 test('FIN upgrade keeps an old unresolved hold, unbound and not payable', () => withDatabase(async (pool) => {
   await migrate(pool,'fin_ledger',upTo(finMigrations,'009')); await reserve(pool);
   await migrate(pool,'fin_ledger',finMigrations); await migrate(pool,'fin_ledger',finMigrations);
-  assert.equal(await versions(pool,'fin_ledger'),'011');
+  assert.equal(await versions(pool,'fin_ledger'),'012');
   const row=(await pool.query('SELECT r.status,r.price_approval_id,p.state,v.reserved_minor::int held FROM fin_ledger.payment_references r JOIN fin_ledger.payment_reservations p USING(reference_id) JOIN fin_ledger.vouchers v USING(voucher_id)')).rows[0];
   assert.deepEqual(row,{status:'RESERVED',price_approval_id:null,state:'RESERVED',held:10});
   // An unfenced older hold stays unfenced; no fence is invented for it.
@@ -61,9 +61,11 @@ test('Commerce upgrade refuses attempts bound through fixture callbacks and keep
 
 test('FIN order fences continue after the highest fence already issued for that order', () => withDatabase(async (pool) => {
   await migrate(pool,'fin_ledger',upTo(finMigrations,'010')); await reserve(pool);
-  await pool.query("UPDATE fin_ledger.payment_references SET fence_counter=1,intent_counter=1; UPDATE fin_ledger.payment_reservations SET fence=1,intent_seq=1");
+  await pool.query("UPDATE fin_ledger.payment_references SET fence_counter=2,intent_counter=5; UPDATE fin_ledger.payment_reservations SET fence=2,intent_seq=5");
   await migrate(pool,'fin_ledger',finMigrations);
-  assert.deepEqual((await pool.query('SELECT order_id,fence_counter::int f,intent_counter::int i FROM fin_ledger.order_fences')).rows,[{order_id:'o',f:1,i:1}]);
+  assert.deepEqual((await pool.query('SELECT order_id,fence_counter::int f FROM fin_ledger.order_fences')).rows,[{order_id:'o',f:5}]);
+  // One number from here on; the numbers already issued stay as they were.
+  assert.deepEqual((await pool.query('SELECT fence::int f,intent_seq::int i FROM fin_ledger.payment_reservations')).rows,[{f:2,i:5}]);
   await assert.rejects(pool.query('UPDATE fin_ledger.order_fences SET fence_counter=0'),{code:'23514'});
 }));
 
@@ -81,7 +83,7 @@ test('FIN upgrade refuses releases without a signed decision and holds that do n
 });
 
 test('an older no-effect acknowledgement without an inbox row is completed by delivering the event again', () => withDatabase(async (pool) => {
-  const {resultSigner,finResultVerifier,priceVerifier}=createSignedFixture();
+  const {resultSigner,finResultVerifier,priceVerifier,installSealKeys}=createSignedFixture();
   const event={eventVersion:1,referenceId:'r',attemptKey:'k',orderId:'o',paymentRevision:'p',fence:1,intentSeq:1,resultVersion:1,amountMinor:10,currencyCode:'TND',status:'NO_EFFECT',priceApprovalId:'a',priceApprovalFingerprint:'a'.repeat(64),syntheticOnly:true};
   const {finResultFingerprint}=await import('../../packages/shared-utils/fin-result-event.mjs'), hash=finResultFingerprint(event);
   await migrate(pool,'commerce',upTo(commerceMigrations,'005'));
@@ -89,10 +91,24 @@ test('an older no-effect acknowledgement without an inbox row is completed by de
   const closed=JSON.stringify({status:'REJECTED',reasonCode:'FIN_ALREADY_TERMINAL',eventFingerprint:hash});
   await pool.query('INSERT INTO commerce.idempotency(key,fingerprint,result) VALUES($1,$2,$3)',['k',`fin-terminal:${hash}`,closed]);
   await pool.query("INSERT INTO commerce.payment_decisions(payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq) VALUES('r','k','o','p',10,'TND',$1,$2,1,1)",[`fin-terminal:${hash}`,closed]);
-  await migrate(pool,'commerce',commerceMigrations);
+  await migrate(pool,'commerce',commerceMigrations); await installSealKeys({commerce:pool});
   const inbox=new SyntheticFinInbox(pool,{finResultVerifier,priceVerifier});
   assert.equal((await inbox.applyResult(resultSigner.seal({...event,status:'CANCELLED_NO_EFFECT'}))).reasonCode,'FIN_RESULT_BINDING_MISMATCH');
   const applied=await inbox.applyResult(resultSigner.seal(event));
   assert.equal(applied.status,'APPLIED'); assert.deepEqual(await inbox.applyResult(resultSigner.seal(event)),applied);
   assert.equal((await pool.query('SELECT count(*)::int n FROM commerce.synthetic_fin_inbox')).rows[0].n,1);
 }));
+
+test('upgrades refuse earlier FIN events and results that carry no database seal', async () => {
+  await withDatabase(async (pool) => {
+    await migrate(pool,'fin_ledger',upTo(finMigrations,'011'));
+    await pool.query(`SET session_replication_role=replica; INSERT INTO fin_ledger.synthetic_terminal_outbox(reference_id,result_version,attempt_key,fence,intent_seq,payload,key_id,signature) VALUES('r',1,'k',1,1,'{"status":"SUCCEEDED"}','k','s'); RESET session_replication_role`);
+    await assert.rejects(migrate(pool,'fin_ledger',finMigrations),/no database seal/); assert.equal(await versions(pool,'fin_ledger'),'011');
+  });
+  await withDatabase(async (pool) => {
+    await migrate(pool,'commerce',upTo(commerceMigrations,'006'));
+    await pool.query(`SET session_replication_role=replica; INSERT INTO commerce.synthetic_fin_inbox(reference_id,result_version,payload_fingerprint,payload,applied_result)
+      VALUES('r',1,repeat('a',64),'{"keyId":"k","signature":"s","event":{"referenceId":"r","resultVersion":1,"orderId":"o","paymentRevision":"p","fence":1,"amountMinor":1,"status":"NO_EFFECT"}}','{"effect":"NONE"}'); RESET session_replication_role`);
+    await assert.rejects(migrate(pool,'commerce',commerceMigrations),/no database seal/); assert.equal(await versions(pool,'commerce'),'006');
+  });
+});

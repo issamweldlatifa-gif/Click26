@@ -22,6 +22,8 @@ Every database so far is synthetic and disposable, so the correct action today i
 | FIN `010` | Q4 | Which old terminal results should Commerce learn about, and who confirms each one? |
 | FIN `011` | Q5 | Which authority confirms each old release? |
 | FIN `011` | Q6 | Why do the status, the hold and the reservation disagree? Find the cause first. |
+| FIN `012` | Q7 | Does Commerce hold the same result? An old `DELIVERED` has no provable acknowledgement, and an old event has no seal. |
+| Commerce `007` | Q8 | Does FIN hold the same signed event? If not, treat the payment as unexplained. |
 
 ```sql
 -- Q1 (Commerce at 003)
@@ -42,9 +44,16 @@ SELECT r.reference_id, r.status, p.state FROM fin_ledger.payment_references r LE
 SELECT v.voucher_id, v.reserved_minor, COALESCE(sum(p.voucher_minor), 0) AS held FROM fin_ledger.vouchers v
  LEFT JOIN fin_ledger.payment_reservations p ON p.voucher_id = v.voucher_id AND p.state = 'RESERVED'
  GROUP BY v.voucher_id, v.reserved_minor HAVING v.reserved_minor <> COALESCE(sum(p.voucher_minor), 0);
+-- Q7 (FIN at 011)
+SELECT o.reference_id, o.result_version, o.payload, o.key_id, o.signature, d.state, d.acknowledgement FROM fin_ledger.synthetic_terminal_outbox o
+ LEFT JOIN fin_ledger.synthetic_outbox_deliveries d USING (reference_id, result_version) ORDER BY o.outbox_seq;
+-- Q8 (Commerce at 006)
+SELECT reference_id, result_version, payload_fingerprint, payload, applied_result FROM commerce.synthetic_fin_inbox;
 ```
 
 ## Rows that upgrade but still need attention
 
 - **Holds without a price binding or a fence.** They stay held and cannot be finalized or released: `SELECT reference_id FROM fin_ledger.payment_reservations WHERE state = 'RESERVED' AND fence IS NULL;`
-- **No-effect results that Commerce acknowledged without an inbox row** (Commerce `005` and earlier). Commerce `006` accepts them unchanged. List them in FIN with `SELECT reference_id, result_version FROM fin_ledger.synthetic_outbox_deliveries WHERE state = 'DELIVERED' AND acknowledgement->>'receiptRecorded' = 'false';` and send the same stored event again through `deliverFinResult`. The inbox checks the signature and records it once. The FIN delivery row does not change.
+- **Reservations whose fence and intent differ.** Issued numbers do not change, and the order's counter continues above both: `SELECT reference_id, fence, intent_seq FROM fin_ledger.payment_reservations WHERE fence <> intent_seq;`
+
+Compare Q7 and Q8 by reference, version and signed content. A FIN event without a Commerce row was not delivered, whatever its delivery state says. That includes no-effect results that Commerce `005` and earlier acknowledged without a row. A Commerce row without the same FIN event needs an investigation. How to carry matching pairs over the upgrade is **not designed**: it needs an authority that may seal old events, and none exists.

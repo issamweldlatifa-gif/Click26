@@ -88,9 +88,9 @@ export class PostgresFinLedgerStore {
     const event = { eventVersion:1, referenceId:ref.reference_id, attemptKey:reservation.attempt_key, orderId:ref.order_id, paymentRevision:ref.payment_revision,
       fence:Number(reservation.fence), intentSeq:Number(reservation.intent_seq), resultVersion:1, amountMinor:Number(ref.amount_minor), currencyCode:ref.currency_code,
       status, priceApprovalId:ref.price_approval_id, priceApprovalFingerprint:ref.price_approval_fingerprint, syntheticOnly:true };
-    const { keyId, signature } = this.#resultSigner.seal(event);
-    await client.query(`INSERT INTO fin_ledger.synthetic_terminal_outbox(reference_id,result_version,attempt_key,fence,intent_seq,payload,key_id,signature)
-      VALUES($1,1,$2,$3,$4,$5::jsonb,$6,$7)`, [event.referenceId,event.attemptKey,event.fence,event.intentSeq,JSON.stringify(event),keyId,signature]);
+    const { keyId, signature, seal } = this.#resultSigner.seal(event);
+    await client.query(`INSERT INTO fin_ledger.synthetic_terminal_outbox(reference_id,result_version,attempt_key,fence,intent_seq,payload,key_id,signature,seal)
+      VALUES($1,1,$2,$3,$4,$5::jsonb,$6,$7,$8::jsonb)`, [event.referenceId,event.attemptKey,event.fence,event.intentSeq,JSON.stringify(event),keyId,signature,JSON.stringify(seal)]);
     await client.query('INSERT INTO fin_ledger.synthetic_outbox_deliveries(reference_id,result_version) VALUES($1,1)', [event.referenceId]);
   }
 

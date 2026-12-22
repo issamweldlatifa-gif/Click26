@@ -22,7 +22,7 @@ const grants = {
   // Records FIN's decision and publishes it. It cannot open a reference or a hold.
   c26_fin_decider: { idempotency:'SELECT,UPDATE (result)', payment_references:'SELECT,UPDATE (status)', vouchers:'SELECT,UPDATE (balance_minor, reserved_minor)', supplement_evidence:'SELECT,UPDATE (synthetic_only)',
     payment_reservations:'SELECT,UPDATE (state, reconciliation_required, commerce_fingerprint, commerce_match, finalized_result, release_decision, release_result)',
-    synthetic_movements:'SELECT,INSERT', collection_matches:'SELECT,INSERT', synthetic_terminal_outbox:'SELECT,INSERT (reference_id, result_version, attempt_key, fence, intent_seq, payload, key_id, signature)',
+    synthetic_movements:'SELECT,INSERT', collection_matches:'SELECT,INSERT', synthetic_terminal_outbox:'SELECT,INSERT (reference_id, result_version, attempt_key, fence, intent_seq, payload, key_id, signature, seal)',
     synthetic_outbox_deliveries:'SELECT,INSERT (reference_id, result_version)' },
   // Sends events. It sees no voucher or reservation.
   c26_fin_delivery: { synthetic_terminal_outbox:'SELECT', synthetic_outbox_deliveries:`SELECT,UPDATE (${DELIVERY})` },

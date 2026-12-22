@@ -10,4 +10,5 @@ export const finMigrations = [
   { version: '009', url: new URL('../migrations/009_remove_f424_postgres.sql', import.meta.url) },
   { version: '010', url: new URL('../migrations/010_signed_terminal_outbox.sql', import.meta.url) },
   { version: '011', url: new URL('../migrations/011_order_fence_and_ledger_guards.sql', import.meta.url) },
+  { version: '012', url: new URL('../migrations/012_sealed_events_and_deliveries.sql', import.meta.url) },
 ];

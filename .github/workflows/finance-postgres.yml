@@ -39,6 +39,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Ties this log to one commit, clock and toolchain.
+      - run: |
+          git log -1 --format='commit %H%ncommitted %cI'
+          echo "clock $(date -u +%FT%TZ)"; echo "node $(node -v)"
+          psql "$PG_TEST_ADMIN_URL" -Atc 'SHOW server_version'
       - run: node tests/postgres/provision.mjs
       - run: COMMERCE_DATABASE_URL="$COMMERCE_MIGRATION_DATABASE_URL" pnpm migrate:commerce
       - run: FIN_LEDGER_DATABASE_URL="$FIN_LEDGER_MIGRATION_DATABASE_URL" pnpm migrate:fin-ledger

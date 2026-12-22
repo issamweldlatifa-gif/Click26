@@ -84,7 +84,6 @@ export function createCli06Service({ finLedgerPort }) {
       balanceSubject: "VOUCHER_ONLY",
       generalWalletIncluded: false,
       realMoneyMoved: false,
-      sourceFunctionId: result.sourceFunctionId,
     });
   }
 

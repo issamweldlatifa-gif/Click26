@@ -28,11 +28,11 @@ export class TerminalOutbox {
       SET lease_owner=$1,lease_token=d.lease_token+1,lease_expires_at=clock_timestamp()+$2*interval '1 millisecond',attempts=d.attempts+1
       FROM due JOIN fin_ledger.synthetic_terminal_outbox o USING (reference_id,result_version)
       WHERE d.reference_id=due.reference_id AND d.result_version=due.result_version
-      RETURNING d.reference_id,d.result_version,d.lease_token,d.attempts,o.payload,o.key_id,o.signature`, [owner,leaseMs]);
+      RETURNING d.reference_id,d.result_version,d.lease_token,d.attempts,o.payload,o.key_id,o.signature,o.seal`, [owner,leaseMs]);
     if (!rows.length) return null;
     const row = rows[0];
     return { referenceId:row.reference_id, resultVersion:Number(row.result_version), leaseToken:Number(row.lease_token), attempts:row.attempts,
-      envelope:{ keyId:row.key_id, event:row.payload, signature:row.signature } };
+      envelope:{ keyId:row.key_id, event:row.payload, signature:row.signature, seal:row.seal } };
   }
 
   // Each transition requires the current token, so a worker that lost its lease
@@ -44,8 +44,11 @@ export class TerminalOutbox {
     [lease.referenceId,lease.resultVersion,lease.leaseToken,...values]);
     return rowCount === 1;
   }
-  markDelivered(lease, acknowledgement) {
-    return this.#settle(lease, "state='DELIVERED',settled_at=clock_timestamp(),last_error=NULL,acknowledgement=$4::jsonb", [JSON.stringify(acknowledgement)]);
+  // The database accepts this only with Commerce's seal for this exact event, so
+  // the delivery role cannot invent it. UNPROVEN leaves the event leased.
+  async markDelivered(lease, acknowledgement) {
+    try { return await this.#settle(lease, "state='DELIVERED',settled_at=clock_timestamp(),last_error=NULL,acknowledgement=$4::jsonb", [JSON.stringify(acknowledgement)]); }
+    catch (error) { if (error.constraint === 'delivery_requires_commerce_ack') return 'UNPROVEN'; throw error; }
   }
   markBlocked(lease, reasonCode) {
     return this.#settle(lease, "state='BLOCKED',settled_at=clock_timestamp(),last_error=$4", [String(reasonCode).slice(0, 200)]);
@@ -81,7 +84,11 @@ export function createFinResultDeliveryWorker({ outbox, commerceClient, owner, l
     try { answer = await commerceClient.deliverFinResult(lease.envelope); }
     catch (error) { failure = error.message; }
     if (answer?.status === 'APPLIED' && answer.referenceId === referenceId && answer.resultVersion === resultVersion &&
-        answer.eventFingerprint === finResultFingerprint(lease.envelope.event)) return report('DELIVERED', await outbox.markDelivered(lease, answer));
+        answer.eventFingerprint === finResultFingerprint(lease.envelope.event)) {
+      const recorded = await outbox.markDelivered(lease, answer);
+      if (recorded !== 'UNPROVEN') return report('DELIVERED', recorded);
+      failure = 'COMMERCE_ACKNOWLEDGEMENT_UNPROVEN';
+    }
     if (answer?.status === 'REJECTED' && typeof answer.reasonCode === 'string') {
       if (answer.reasonCode !== 'FIN_RESULT_VERSION_GAP') return report('BLOCKED', await outbox.markBlocked(lease, answer.reasonCode));
       failure = answer.reasonCode;

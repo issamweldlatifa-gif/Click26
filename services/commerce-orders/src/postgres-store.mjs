@@ -15,6 +15,10 @@ export async function readVerifiedPrice(client, priceVerifier, { orderId, approv
     evidence.fingerprint === row.claims_fingerprint && evidence.finalTotalMinor === Number(row.final_total_minor) ? evidence : null;
 }
 
+// Serializes everything that records or compares a fence of one order, also while
+// the order row does not exist yet. Always taken after the reference lock.
+export const lockOrderFences = (client, orderId) => client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`commerce:order-fence:${orderId}`]);
+
 // This store owns only the payment state of an already confirmed order.
 // It is synthetic-only; it is not connected to the Sprint 2 service yet.
 export class PostgresCommerceStore {
@@ -92,6 +96,7 @@ export class PostgresCommerceStore {
           if (previous.idempotency_key === input.idempotencyKey && previous.request_fingerprint === requestFingerprint) return previous.result;
           return reject('PAYMENT_REFERENCE_CONFLICT');
         }
+        await lockOrderFences(client, input.orderId);
         const { rows } = await client.query('SELECT * FROM commerce.payment_state WHERE order_id = $1 FOR UPDATE', [input.orderId]);
         const state = rows[0];
         let result, evidence = null;
@@ -104,10 +109,10 @@ export class PostgresCommerceStore {
               Number(state.due_minor) !== input.amountDueMinor || state.currency_code !== input.currencyCode ||
               input.amountMinor > input.amountDueMinor) result = reject('PAYMENT_STATE_MISMATCH');
           else if ((await client.query('SELECT 1 FROM commerce.synthetic_fin_attempts WHERE order_id=$1 AND revision_before=$2', [input.orderId,input.paymentRevision])).rowCount) result = reject('PAYMENT_REVISION_PENDING');
-          // FIN's fence is order-wide: a newer reference that Commerce has seen
-          // closes the door to a delayed request for an older one.
-          else if ((await client.query(`SELECT 1 FROM commerce.synthetic_fin_attempts WHERE order_id=$1 AND fence >= $2
-              UNION ALL SELECT 1 FROM commerce.synthetic_fin_inbox WHERE order_id=$1 AND fence >= $2 LIMIT 1`, [input.orderId,input.fence])).rowCount) result = reject('FENCE_STALE');
+          // FIN's fence is order-wide: a newer request that Commerce has decided,
+          // also by rejecting it, closes the door to a delayed older one. Every
+          // receipt, rejection and FIN result has its decision row.
+          else if ((await client.query('SELECT 1 FROM commerce.payment_decisions WHERE order_id=$1 AND fence >= $2 LIMIT 1', [input.orderId,input.fence])).rowCount) result = reject('FENCE_STALE');
         }
         if (!result) {
           result = { status:'RECEIPT', orderId:input.orderId, paymentReferenceId:input.paymentReferenceId,

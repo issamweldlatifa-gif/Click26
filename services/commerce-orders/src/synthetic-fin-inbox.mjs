@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { transaction } from '../../../packages/pg-store/index.mjs';
 import { FinTerminalStatus, finResultFingerprint, isFinResultVerifier } from '../../../packages/shared-utils/fin-result-event.mjs';
 import { isSignedPriceApprovalVerifier } from '../../../packages/shared-utils/signed-price-approval.mjs';
-import { readVerifiedPrice } from './postgres-store.mjs';
+import { lockOrderFences, readVerifiedPrice } from './postgres-store.mjs';
 
 const rejected = (reasonCode) => ({ status: 'REJECTED', reasonCode });
 // Aborts the transaction, so a refusal never leaves a partial tombstone.
@@ -27,9 +27,13 @@ export class SyntheticFinInbox {
   async applyResult(envelope) {
     const event = this.#finResultVerifier.open(envelope);
     if (!event) return rejected('FIN_RESULT_UNVERIFIED');
-    const { keyId, signature } = envelope;
-    try { return await transaction(this.pool, (client) => this.#apply(client, event, { keyId, event, signature })); }
-    catch (error) { if (error instanceof Refusal) return rejected(error.reasonCode); throw error; }
+    const { keyId, signature, seal } = envelope;
+    try { return await transaction(this.pool, (client) => this.#apply(client, event, { keyId, event, signature, seal })); }
+    catch (error) {
+      if (error instanceof Refusal) return rejected(error.reasonCode);
+      if (error.constraint === 'inbox_requires_fin_seal') return rejected('FIN_RESULT_SEAL_INVALID');
+      throw error;
+    }
   }
 
   async #apply(client, event, sealed) {
@@ -80,6 +84,7 @@ export class SyntheticFinInbox {
     if (succeeded) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
     if (event.resultVersion !== 1) throw new Refusal('FIN_RESULT_VERSION_GAP');
     // Serializes with a receipt request of another reference of the same order.
+    await lockOrderFences(client, event.orderId);
     await client.query('SELECT 1 FROM commerce.payment_state WHERE order_id=$1 FOR UPDATE', [event.orderId]);
     const decision = (await client.query('SELECT * FROM commerce.payment_decisions WHERE payment_reference_id=$1', [event.referenceId])).rows[0];
     if (decision) {

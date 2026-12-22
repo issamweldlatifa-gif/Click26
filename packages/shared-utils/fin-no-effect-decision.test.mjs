@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { createNoEffectDecisionSigner, createNoEffectDecisionVerifier, isNoEffectDecisionVerifier } from './fin-no-effect-decision.mjs';
+import { SealPurpose, createDatabaseSealer } from './database-seal.mjs';
 import { createFinResultSigner, createFinResultVerifier } from './fin-result-event.mjs';
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -22,10 +23,11 @@ test('a no-effect decision is bound to every field and cannot express another ou
 test('a signature of one message type is never valid for another, even with the same key', () => {
   const event = { eventVersion: 1, referenceId: 'ref', attemptKey: 'attempt', orderId: 'order', paymentRevision: 'revision', fence: 1, intentSeq: 1, resultVersion: 1,
     amountMinor: 100, currencyCode: 'TND', status: 'NO_EFFECT', priceApprovalId: 'approval', priceApprovalFingerprint: 'a'.repeat(64), syntheticOnly: true };
-  const result = createFinResultSigner({ privateKeyPem, keyId: 'key' }).seal(event);
+  const databaseSealer = createDatabaseSealer({ purpose: SealPurpose.FinResult, keyId: 'seal', secret: Buffer.alloc(32, 1) });
+  const result = createFinResultSigner({ privateKeyPem, keyId: 'key', databaseSealer }).seal(event);
   assert.equal(verifier.open(result), null);
   assert.equal(verifier.open({ keyId: 'key', decision, signature: result.signature }), null);
-  assert.equal(createFinResultVerifier({ publicKeyPem, keyId: 'key' }).open({ keyId: 'key', event, signature: signer.seal(decision).signature }), null);
+  assert.equal(createFinResultVerifier({ publicKeyPem, keyId: 'key' }).open({ keyId: 'key', event, signature: signer.seal(decision).signature, seal: result.seal }), null);
   // The same key under two names is still recognised as one key.
-  assert.equal(createFinResultSigner({ privateKeyPem, keyId: 'other-name' }).keyFingerprint, verifier.keyFingerprint);
+  assert.equal(createFinResultSigner({ privateKeyPem, keyId: 'other-name', databaseSealer }).keyFingerprint, verifier.keyFingerprint);
 });

@@ -26,7 +26,7 @@ const inboxPools = [0,1].map(() => createPool(process.env.COMMERCE_INBOX_DATABAS
 // Fixture rows need the migration role: service roles cannot create value.
 const seed = new PostgresFinLedgerStore(migrationPools[1]);
 // Ephemeral test keys, never authority for real settlement.
-const {approvedPrice,withPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,signPrice,decideNoEffect,noEffectVerifier} = createSignedFixture();
+const {approvedPrice,withPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,signPrice,decideNoEffect,noEffectVerifier,installSealKeys} = createSignedFixture();
 const [c1,c2] = [new PostgresCommerceStore(pools[0],{priceVerifier}),new PostgresCommerceStore(pools[1],{priceVerifier})];
 let f1,f2,decisionServer,tls,commerceClient;
 const prefix = `test-${randomUUID()}`;
@@ -37,6 +37,7 @@ before(async () => {
     migrate(migrationPools[0], 'commerce', commerceMigrations),
     migrate(migrationPools[1], 'fin_ledger', finMigrations),
     migrate(migrationPools[1], 'fin_ledger', finMigrations)]);
+  await installSealKeys({commerce:migrationPools[0],fin:migrationPools[1]});
   tls=createTestCertificates();
   decisionServer=createCommerceDecisionServer({store:c1,key:tls.read('commerce.key'),cert:tls.read('commerce.crt'),ca:tls.read('ca.crt'),expectedClientCertificate:tls.read('fin.crt')});
   await new Promise((resolve,reject)=>{decisionServer.once('error',reject);decisionServer.listen(0,'127.0.0.1',resolve);});
@@ -536,11 +537,11 @@ test('runtime without a FIN no-effect authority holds after an unbacked receipt,
     assert.equal((await flow.reconcile({reservation,commerceCommand})).status,'UNKNOWN');
     const replay=await fin.reservePayment(reservation);
     assert.equal(replay.fence,1); assert.equal(replay.intentSeq,1);
-    const row=(await pools[2].query(`SELECT r.status,c.fence_counter,c.intent_counter,p.state,p.fence,p.intent_seq,p.reconciliation_required,v.reserved_minor
+    const row=(await pools[2].query(`SELECT r.status,c.fence_counter,p.state,p.fence,p.intent_seq,p.reconciliation_required,v.reserved_minor
       FROM fin_ledger.payment_references r JOIN fin_ledger.payment_reservations p USING(reference_id) JOIN fin_ledger.order_fences c USING(order_id)
       JOIN fin_ledger.vouchers v ON v.voucher_id=p.voucher_id WHERE r.reference_id=$1`,[referenceId])).rows[0];
     assert.equal(row.status,'RESERVED'); assert.equal(row.state,'RESERVED'); assert.equal(row.reconciliation_required,true);
-    for (const key of ['fence_counter','intent_counter','fence','intent_seq']) assert.equal(Number(row[key]),1);
+    for (const key of ['fence_counter','fence','intent_seq']) assert.equal(Number(row[key]),1);
     assert.equal(Number(row.reserved_minor),100);
     assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.synthetic_terminal_outbox WHERE reference_id=$1',[referenceId])).rows[0].n,0);
   }
@@ -709,9 +710,9 @@ test('synthetic FIN terminal release is atomic, fenced, durable and replayable t
   assert.equal(a.status,'RELEASED'); assert.deepEqual(a,b); assert.deepEqual(await fin.reservePayment(reservation),a);
   assert.equal(Number((await pools[2].query('SELECT reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0].reserved_minor),0);
   assert.equal((await fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:id('wrong-terminal-attempt'),decision})).status,'UNKNOWN');
-  const outbox=await pools[2].query('SELECT payload,key_id,signature FROM fin_ledger.synthetic_terminal_outbox WHERE reference_id=$1',[ref]);
+  const outbox=await pools[2].query('SELECT payload,key_id,signature,seal FROM fin_ledger.synthetic_terminal_outbox WHERE reference_id=$1',[ref]);
   assert.equal(outbox.rowCount,1);
-  const envelope={keyId:outbox.rows[0].key_id,event:outbox.rows[0].payload,signature:outbox.rows[0].signature};
+  const envelope={keyId:outbox.rows[0].key_id,event:outbox.rows[0].payload,signature:outbox.rows[0].signature,seal:outbox.rows[0].seal};
   const applied=await inbox.applyResult(envelope);
   assert.equal(applied.status,'APPLIED'); assert.equal(applied.paidToDateMinor,0); assert.equal(applied.amountDueMinor,700);
   assert.notEqual(applied.paymentRevision,revision); assert.deepEqual(await inbox.applyResult(envelope),applied);
@@ -758,7 +759,7 @@ test('F107 cannot be committed without the matching finalized reservation', asyn
 
 test('FIN allocates fence once inside reservation idempotency; rollback and process death are safe', async () => {
   const [one,two]=[pools[2],pools[3]].map(pool => new PostgresFinLedgerStore(pool,{priceVerifier}));
-  const counter=async orderId => (await pools[2].query('SELECT fence_counter::int fence,intent_counter::int intent FROM fin_ledger.order_fences WHERE order_id=$1',[orderId])).rows[0];
+  const counter=async orderId => (await pools[2].query('SELECT fence_counter::int fence FROM fin_ledger.order_fences WHERE order_id=$1',[orderId])).rows[0];
   const voucherId=id('fence-voucher'),referenceId=id('fence-ref'),attemptKey=id('fence-attempt');
   await seed.createVoucher({voucherId,balanceMinor:500});
   await one.createReference(withPrice({referenceId,orderId:id('fence-order'),paymentRevision:id('fence-revision'),amountMinor:100}));
@@ -774,7 +775,7 @@ test('FIN allocates fence once inside reservation idempotency; rollback and proc
   assert.equal(a.status,'RESERVED'); assert.deepEqual(a,b); assert.equal(a.fence,1); assert.equal(a.intentSeq,1);
   assert.deepEqual(await two.reservePayment(input),a);
   assert.equal((await one.reservePayment({...input,voucherMinor:99})).reasonCode,'IDEMPOTENCY_PAYLOAD_CONFLICT');
-  assert.deepEqual(await counter(id('fence-order')),{fence:1,intent:1});
+  assert.deepEqual(await counter(id('fence-order')),{fence:1});
   const stored=(await pools[2].query('SELECT fence,intent_seq FROM fin_ledger.payment_reservations WHERE reference_id=$1',[referenceId])).rows[0];
   assert.equal(Number(stored.fence),a.fence); assert.equal(Number(stored.intent_seq),a.intentSeq);
   const crashRef=id('fence-crash-ref'), crashKey=id('fence-crash-key');
@@ -784,5 +785,5 @@ test('FIN allocates fence once inside reservation idempotency; rollback and proc
   const replay=await runIsolatedWorker('./worker-fenced-fin.mjs',{input:crashInput});
   assert.equal(replay.status,'RESERVED'); assert.equal(replay.fence,1); assert.equal(replay.intentSeq,1);
   assert.deepEqual(await one.reservePayment(crashInput),replay);
-  assert.deepEqual(await counter(id('fence-crash-order')),{fence:1,intent:1});
+  assert.deepEqual(await counter(id('fence-crash-order')),{fence:1});
 });

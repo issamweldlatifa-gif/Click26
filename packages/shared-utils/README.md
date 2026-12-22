@@ -7,6 +7,7 @@
 - `signed-price-approval.mjs`: تحقق Ed25519 من موافقة السعر النهائي.
 - `fin-result-event.mjs`: توقيع نتيجة FIN النهائية والتحقق منها.
 - `fin-no-effect-decision.mjs`: قرار FIN الموقّع بأن محاولة محددة بلا أثر، بمفتاح مستقل.
+- `database-seal.mjs`: ختم HMAC-SHA256 تتحقق منه قاعدة البيانات نفسها، لأن PostgreSQL لا يتحقق من Ed25519؛ مكمّل للتوقيع لا بديل عنه.
 - `signed-message.mjs`: غلاف Ed25519 المشترك للرسالتين.
 - `snapshot-price-authority.mjs`: ربط السعر الموقّع بلقطة الطلب في الخدمتين اللتين في الذاكرة.
 

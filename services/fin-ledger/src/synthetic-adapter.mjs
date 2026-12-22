@@ -250,7 +250,6 @@ export function createSyntheticFinLedgerAdapter({
       balanceScope: effectivePolicy.voucher.scope,
       generalWalletIncluded: false,
       realMoneyMoved: false,
-      sourceFunctionId: "F424",
     });
   }
 

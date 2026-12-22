@@ -6,31 +6,40 @@ This is a separate **experiment**, not a product path. It is not wired to Sprint
 
 **HOLD — not ready for merge, deployment or real money.** The synthetic path below completes end to end in tests, but only with keys and authorities that the tests create. No production composition installs a price verifier, a FIN result signer, a no-effect verifier or the deciding role, and without them every step refuses or keeps the hold.
 
-1. FIN creates a reference only for a final price with a valid Ed25519 signature, and reserves the voucher and evidence. The database issues the fence and intent numbers in that same transaction from one counter per **order**, and they are part of the idempotent result. A new reference therefore fences every older reference of its order; Commerce answers `FENCE_STALE` to a late request below a fence it has already seen. Vouchers and evidence are shared between orders and are protected by row locks and unique constraints, not by the fence.
+1. FIN creates a reference only for a final price with a valid Ed25519 signature, and reserves the voucher and evidence. The database issues one number per reservation in that same transaction, from one counter per **order**; it is part of the idempotent result. `fence` and `intentSeq` in the signed messages both carry that number for every new attempt. Reservations older than FIN `012` may hold two different numbers, and the counter continues above both. A new reference therefore fences every older reference of its order; Commerce answers `FENCE_STALE` to a late request at or below a fence it has already decided for that order, **also when that newer request was rejected**: the append-only decision row is the watermark. A request that Commerce refuses before it records any decision (not synthetic, no price verifier, a reference that already has a decision) does not raise it. Vouchers and evidence are shared between orders and are protected by row locks and unique constraints, not by the fence.
 2. Commerce checks the same signed approval against its own order and records a `RECEIPT`. A receipt does not change the balance or the payment revision.
 3. FIN decides. `SUCCEEDED`, `NO_EFFECT` or `CANCELLED_NO_EFFECT` is signed and written to the outbox in the same transaction as the reservation change. Success needs Commerce's receipt, read back over mTLS. No effect needs a decision signed by a separate no-effect authority for this exact attempt; the caller only carries it, and the signed envelope is stored with the release. Deferred triggers refuse a terminal reservation unless its status, effects, balance, decision and event agree.
-4. A delivery worker sends events at least once over mTLS, in outbox order per order, with expiring leases, lease tokens and bounded backoff. An explicit refusal becomes `BLOCKED` for review; it also stops later events of the same order until `requeueBlocked` is called.
+4. A delivery worker sends events at least once over mTLS, in outbox order per order, with expiring leases, lease tokens and bounded backoff. An event becomes `DELIVERED` only with Commerce's sealed acknowledgement of that exact event. An answer without a valid seal is retried. An explicit refusal becomes `BLOCKED` for review; it also stops later events of the same order until `requeueBlocked` is called.
 5. The Commerce inbox verifies FIN's signature and the full binding (reference, key, order, revision, fence, intent, amount, approval), then applies the result once. Every accepted result leaves one inbox row with the complete signed event, also when Commerce never recorded a receipt or had already rejected the request; the payment state does not change in that case.
 
 A Commerce rejection, a timeout or an unknown answer never releases a hold. Only a signed FIN no-effect decision does. The payment flow cannot request one, and `createSyntheticFinRuntime` has no verifier for it, so it cannot release a hold even when it is handed a valid decision.
 
 What these signatures do **not** prove: who holds the pricing, no-effect or FIN key, that a human approved the price, or that funds exist. Key custody, rotation and revocation are not designed. `FINAL_APPROVED` and `approvedBy` alone are not evidence and cannot be paid.
 
-Migrations Commerce `005` and FIN `010` and `011` refuse to run when earlier attempts, terminal results or releases exist, because no signed evidence can be invented for them. `RECONCILIATION.md` lists the affected rows and the decisions they need. Unresolved older holds are kept, but they have no price binding and cannot be reserved again or finalized. Migrations 006, 007 and 008 are unchanged. Migration 009 removed F424 storage; the in-memory F424 operations and contracts are now removed as well, and wait for their own authorised task.
+Migrations Commerce `005` and `007` and FIN `010`, `011` and `012` refuse to run when earlier attempts, terminal results, releases or unsealed events exist, because no evidence can be invented for them. `RECONCILIATION.md` lists the affected rows and the decisions they need. Unresolved older holds are kept, but they have no price binding and cannot be reserved again or finalized. Migrations 006, 007 and 008 are unchanged. Migration 009 removed F424 storage. The in-memory F424 operations and contracts are removed too, and no answer names F424 as its source. The name remains in migrations 006 and 009, in architecture documents and in the policy that forbids cash-out and transfer.
 
 ## Database roles
 
 | Role | May do |
 | --- | --- |
 | `c26_fin_app` | Create references and holds. It has no write access to a fence, a terminal state, an effect, an event or a balance. |
-| `c26_fin_decider` | Record FIN's decision, its effects and its event. It cannot create a reference, a hold or value. |
-| `c26_fin_delivery` | Lease and settle deliveries. It cannot read vouchers or reservations. |
+| `c26_fin_decider` | Record FIN's decision, its effects and its event, but only an event sealed by FIN's result signer. It cannot create a reference, a hold or value. |
+| `c26_fin_delivery` | Lease deliveries and store Commerce's sealed acknowledgement. It cannot make one, and cannot read vouchers or reservations. |
 | `c26_commerce_app` | Record orders and receipts. It cannot change a balance or a revision, or close a receipt. |
-| `c26_commerce_inbox` | Apply a FIN result. It cannot create orders, prices or receipts. |
+| `c26_commerce_inbox` | Apply a FIN result sealed by FIN's result signer. It cannot create orders, prices or receipts. |
 
 Triggers apply to every role, including the table owner. A fence counter only advances by one, a terminal reservation is frozen, a reserved amount equals the sum of its open holds, a voucher balance equals its opening value minus its redemptions, and a Commerce balance changes only with the inbox row that explains it. Superusers and owners can still disable triggers.
 
-**What the database cannot do:** PostgreSQL cannot verify an Ed25519 signature. A hijacked `c26_fin_decider` connection could commit a consistent decision with a false signature. Commerce refuses that event, the delivery becomes `BLOCKED` and the order stays unpaid, but FIN's own row is wrong and needs review. A hijacked `c26_commerce_inbox` connection could in the same way store a false event together with its payment change, and nothing detects that yet. Keep these two credentials, and the result key, away from the processes that take payment requests. These grants are examples, not a production authorization design.
+**Seals.** PostgreSQL cannot verify an Ed25519 signature, but it can recompute an HMAC-SHA256. Two seals let the databases check the origin of a row for every role, and each covers the fingerprint that the database recomputes from the stored event:
+
+| Seal | Made by | Checked by | Without it |
+| --- | --- | --- | --- |
+| `fin-result` | FIN's result signer | FIN outbox and Commerce inbox | No terminal FIN state; no Commerce result or balance change |
+| `commerce-ack` | Commerce's mTLS server, after its commit | FIN deliveries | No `DELIVERED` |
+
+The owner installs the keys in `seal_keys`. No service role can read that table or call the check, and a missing key refuses everything. The signature is still required and checked by the services.
+
+**Limits.** A seal key is symmetric: whoever holds it, the owner of the checking database included, can make a seal. A stolen `fin-result` seal key together with the deciding connection can still commit a false FIN row; Commerce then refuses its signature and the delivery becomes `BLOCKED`. With the inbox connection instead, the same stolen key can store a false payment in Commerce, because only the Commerce service checks the signature. A hijacked delivery role can delay or block an event; that stays visible as `PENDING` or `BLOCKED` and holds back later events of the order, but nothing raises an alert yet. A caller of the receipt operation is not authenticated and could raise an order's watermark with a false high fence, which stops payments of that order. These grants are examples, not a production authorization design.
 
 ## Reproducible local tests
 

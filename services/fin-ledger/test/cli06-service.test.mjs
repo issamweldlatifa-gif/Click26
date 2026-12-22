@@ -22,6 +22,9 @@ test("CLI06 F022 formats only the voucher balance and never reads a general wall
   assert.equal(outcome.result.balanceScope, "CLICK26_ONLY");
   assert.equal(outcome.result.balanceSubject, "VOUCHER_ONLY");
   assert.equal(outcome.result.generalWalletIncluded, false);
+  // F424 is outside this scope: neither the port nor CLI06 may name it as a source.
+  const direct = await harness.port.readBalance(makeBalanceRead("voucher-read-only"));
+  for (const answer of [outcome, direct]) assert.equal(JSON.stringify(answer).includes("F424"), false);
   assert.equal(outcome.result.realMoneyMoved, false);
   assert.equal(after.vouchers[0].balanceMinor, before.vouchers[0].balanceMinor);
   assert.deepEqual(Object.keys(harness.cli06).sort(), ["readBalance", "readRefundStatus", "requestTopUp"]);
