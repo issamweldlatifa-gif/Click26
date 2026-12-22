@@ -2,19 +2,32 @@
 
 **HOLD stays in force.** This is a report on synthetic tests, not acceptance. No merge, deployment, provider or real money is authorized.
 
-Tested commit: `4ca49e1d052e0681db0092797f7470ab265b7ee0`, 2026-12-22. Later commits that change only this file do not change the result. Earlier reports refer to `8fa58d9` or `57fdc9b` and do not describe this code.
+Tested commit: `e327dd7fea1f69e64d0b66ad589dc24c0b51360b`, 2026-12-22 UTC. Later commits that change only this file do not change the result. Reports on `a43d376`, `4ca49e1`, `57fdc9b` or `8fa58d9` do not describe this code.
+
+The date was checked against the clocks of GitHub, npm and PyPI on the day of the run, and GitHub's own run records carry it. A reader whose clock shows an earlier day should compare it with those sources.
 
 ## Results
 
-| Check | At `57fdc9b` | At `4ca49e1` |
+| Check | At `57fdc9b` | At `e327dd7` |
 | --- | --- | --- |
-| `pnpm test` | 38 of 41 | 57 of 57 |
+| `pnpm test` | 38 of 41 | 60 of 60 |
 | `pnpm test:commerce-orders` | 57 of 59 | 60 of 60 |
-| `pnpm test:fin-ledger` | 17 of 20 | 19 of 19 |
+| `pnpm test:fin-ledger` | 17 of 20 | 20 of 20 |
 | `pnpm test:e2e-rejeu` | 15 of 24 | 24 of 24 |
-| `pnpm test:postgres-stores` | 28 of 39 | 82 of 82 |
+| `pnpm test:postgres-stores` | 28 of 39 | 93 of 93 |
 
-No test is skipped. `pnpm test` includes the FIN suite, so the rows overlap. PostgreSQL was 17.12 locally on throwaway clusters and `postgres:17` in CI; Node was 22. Both remote workflows passed on the tested commit: [Foundation CI](https://github.com/issamweldlatifa-gif/Click26/actions/runs/51185696083) and [Financial PostgreSQL tests](https://github.com/issamweldlatifa-gif/Click26/actions/runs/51185696020).
+No test is skipped. `pnpm test` includes the FIN suite, so the rows overlap. PostgreSQL was 17.12 locally (three new clusters and one repeated run on a used one) and `postgres:17` in CI; Node was 22. Both remote workflows passed on the tested commit: [Foundation CI](https://github.com/issamweldlatifa-gif/Click26/actions/runs/51192782507) and [Financial PostgreSQL tests](https://github.com/issamweldlatifa-gif/Click26/actions/runs/51192782554).
+
+## Findings of the review of `a43d376`
+
+| Finding | Result |
+| --- | --- |
+| A no-effect result without a receipt left no inbox row | Closed. Every accepted result stores its complete signed event once, also after a Commerce rejection. Replay returns the same answer and a different event is refused. |
+| The no-effect decision was a callback | Closed in the protocol: the release needs a decision signed with a separate key for the exact attempt, and the signed envelope is kept. **Open:** who holds the price and no-effect keys is an owner decision that code cannot prove. |
+| A service role could change counters and states | Closed for the reservation, delivery and receipt roles, by grants and by triggers that apply to every role. **Limit:** the database cannot check a signature. A hijacked deciding role can still commit a false but consistent FIN row, which Commerce then refuses; a hijacked Commerce inbox role can store a false payment undetected. |
+| The path is not integrated | Unchanged on purpose. It is declared a separate experiment, and a test fails if a service or application composes it. |
+| The fence covered one reference only | Closed. The counter is per order, and Commerce refuses a late request below a fence it has seen. |
+| Old data | A proposed plan with tested read-only queries is in `tests/postgres/RECONCILIATION.md`. It needs owner approval before any use. |
 
 ## Why the old tests failed, and what changed
 
@@ -24,11 +37,11 @@ No test is skipped. `pnpm test` includes the FIN suite, so the rows overlap. Pos
 
 ## What is covered
 
-The full path is described in `tests/postgres/README.md`. Tests kill the process before and after each commit for a success and a no-effect result, and check replay, concurrency, reordering, lease takeover, and upgrades from the previous schema. Ten safeguards of the PostgreSQL path were also broken on purpose, one at a time, before the final commit; each break failed at least one test.
+The full path is described in `tests/postgres/README.md`. Tests kill the process before and after each commit for a success, a no-effect result and a no-effect result without a receipt. They check replay, concurrency, reordering, lease takeover, upgrades from older schemas and direct SQL attacks from every service role. Twenty of the new safeguards were broken on purpose, one at a time; each break failed at least one test.
 
 ## Still open
 
-- No real pricing authority, FIN no-effect authority, key custody, rotation or revocation exists. Test keys prove the protocol only.
+- No real pricing or no-effect authority exists, nor key custody, rotation or revocation. Test keys prove the protocol only.
 - The PostgreSQL path is not connected to the Sprint 2 services. The in-memory reference still answers `MATCHED` after FIN's synthetic effect; it has no receipt, outbox or inbox and loses its state on restart.
 - A reservation that stays `RESERVED` is reconciled by manual replay. `BLOCKED` deliveries have no alert or operator screen.
 - Reference expiry and cancellation, voucher issuance and proof of funds are not implemented.
