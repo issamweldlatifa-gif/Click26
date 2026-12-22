@@ -5,9 +5,9 @@ import {
   Cli06Operation,
   FinLedgerOperation,
   PayOperation,
-  VoucherOperation,
 } from "../src/operations.mjs";
 import { createSyntheticFinLedgerAdapter } from "../src/synthetic-adapter.mjs";
+import { createTestPriceAuthority } from "../../../tests/signed-snapshot-price.mjs";
 
 export const TEST_TIME = "2026-12-17T12:00:00.000Z";
 export const DEFAULT_ORDER_SNAPSHOT = Object.freeze({
@@ -46,6 +46,9 @@ export function createHarness({
   unknownAfterCommitKeys = [],
   supplementReadThrows = false,
   idFactory = (kind, index) => `${kind}-${String(index).padStart(4, "0")}`,
+  // Opt in explicitly; the default harness keeps the payment HOLD.
+  signedPrice = false,
+  tamperApproval,
 } = {}) {
   let currentOrderSnapshot = structuredClone(orderSnapshot);
   let orderReads = 0;
@@ -55,6 +58,7 @@ export function createHarness({
     now,
     unknownAfterCommitKeys,
     idFactory,
+    priceAuthority: signedPrice ? createTestPriceAuthority({ readSnapshot: () => currentOrderSnapshot, now, tamper: tamperApproval }) : undefined,
   });
   const orderPort = {
     async readPaymentSnapshot({ orderId }) {
@@ -127,22 +131,9 @@ export function createHarness({
   };
 }
 
-export async function createActiveVoucher(harness, {
-  voucherId = "voucher-1",
-  faceValueMinor = 100000,
-  createKey = `idem-create-${voucherId}`,
-  activateKey = `idem-activate-${voucherId}`,
-} = {}) {
-  const created = await harness.port.createVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CREATE, {
-    voucherId,
-    faceValueMinor,
-  }, { idempotencyKey: createKey }));
-  if (created.status !== OutcomeStatus.Success) return { created, activated: null };
-  const activated = await harness.port.activateVoucher(makeCommand(VoucherOperation.F424_VOUCHER_ACTIVATE, {
-    voucherId,
-    activationEvidenceRef: `synthetic-activation-${voucherId}`,
-  }, { idempotencyKey: activateKey }));
-  return { created, activated };
+// Fixture only: no F424 creation or activation happens here.
+export async function createActiveVoucher(harness, { voucherId = "voucher-1", faceValueMinor = 100000 } = {}) {
+  return harness.adapter.seedVoucher({ voucherId, balanceMinor: faceValueMinor });
 }
 
 export function makeBalanceRead(voucherId, options = {}) {

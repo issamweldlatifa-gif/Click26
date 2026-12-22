@@ -1,6 +1,7 @@
 import { makeOutcome, OutcomeStatus } from "../../../packages/api-contracts/index.mjs";
 import { CommerceOperation as Op } from "../src/operations.mjs";
 import { createCommerceOrdersService } from "../src/service.mjs";
+import { createTestPriceAuthority } from "../../../tests/signed-snapshot-price.mjs";
 
 export const TEST_TIME = "2026-12-17T12:00:00.000Z";
 export const DEFAULT_OFFER = Object.freeze({
@@ -48,6 +49,9 @@ export function createHarness({
   reserveResponse,
   lookupOverride,
   inventoryPortOverride,
+  // Opt in explicitly; the default harness keeps the payment HOLD.
+  signedPrice = false,
+  tamperApproval,
 } = {}) {
   const offerStore = new Map(offers.map((offer) => [offer.id, structuredClone(offer)]));
   const videoStore = new Map(videos.map((video) => [video.id, structuredClone(video)]));
@@ -187,7 +191,13 @@ export function createHarness({
   };
 
   const inventoryPort = inventoryPortOverride ?? defaultInventoryPort;
+  const priceAuthority = signedPrice ? createTestPriceAuthority({
+    readSnapshot: (input) => service.readPaymentSnapshot(input),
+    now: () => new Date(TEST_TIME),
+    tamper: tamperApproval,
+  }) : undefined;
   const service = createCommerceOrdersService({
+    priceAuthority,
     catalogPort,
     availabilityPort,
     parcelPlanner,
@@ -204,6 +214,7 @@ export function createHarness({
   return {
     service,
     counters,
+    priceAuthority,
     offers: offerStore,
     videos: videoStore,
     stock: stockStore,

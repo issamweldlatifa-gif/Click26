@@ -12,44 +12,40 @@ export function createCommerceDecisionClient({ url, key, cert, ca, timeoutMs = 3
   createSecureContext({key,cert,ca,minVersion:'TLSv1.2'});
   const target = new URL(url);
   if (target.protocol !== 'https:' || target.username || target.password || target.pathname !== '/' || target.search || target.hash) throw new TypeError('Commerce URL must be an HTTPS origin');
-  async function readCommerceDecision({ referenceId, attemptKey }) {
-    requireId(referenceId,'referenceId'); requireId(attemptKey,'attemptKey');
-    const body=JSON.stringify({paymentReferenceId:referenceId,idempotencyKey:attemptKey});
+  function post(path, message) {
+    const body=JSON.stringify(message);
     return new Promise((resolve,reject) => {
-      const request=https.request({protocol:'https:',hostname:target.hostname,port:target.port || 443,path:'/internal/payment-decision',method:'POST',key,cert,ca,
+      const request=https.request({protocol:'https:',hostname:target.hostname,port:target.port || 443,path,method:'POST',key,cert,ca,
         rejectUnauthorized:true,minVersion:'TLSv1.2',headers:{'content-type':'application/json','content-length':Buffer.byteLength(body)},timeout:timeoutMs}, response => {
         const chunks=[]; let size=0;
-        response.on('data',chunk=>{size+=chunk.length;if(size>16384) response.destroy(new Error('Decision response too large')); else chunks.push(chunk);});
+        response.on('data',chunk=>{size+=chunk.length;if(size>16384) response.destroy(new Error('Commerce response too large')); else chunks.push(chunk);});
         response.on('error',reject);
-        response.on('end',()=>{try {if(response.statusCode!==200) throw new Error('Decision service rejected request'); resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));} catch(error) {reject(error);}});
+        response.on('end',()=>{try {if(response.statusCode!==200) throw new Error(`Commerce service answered ${response.statusCode}`); resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));} catch(error) {reject(error);}});
       });
-      request.on('timeout',()=>request.destroy(new Error('Decision service timeout')));
+      request.on('timeout',()=>request.destroy(new Error('Commerce service timeout')));
       request.on('error',reject); request.end(body);
     });
   }
-  async function verifyCommerceMatch({referenceId,attemptKey,commerceMatch}) {
-    const decision=await readCommerceDecision({referenceId,attemptKey});
-    return decision?.status === 'MATCHED' && decision.paymentReferenceId === referenceId && decision.idempotencyKey === attemptKey &&
-      decision.syntheticOnly === true && fingerprint(decision.result) === fingerprint(commerceMatch);
+  async function readCommerceDecision({ referenceId, attemptKey }) {
+    requireId(referenceId,'referenceId'); requireId(attemptKey,'attemptKey');
+    return post('/internal/payment-decision', {paymentReferenceId:referenceId,idempotencyKey:attemptKey});
   }
-  const client=Object.freeze({readCommerceDecision,verifyCommerceMatch}); trustedClients.add(client); return client;
+  async function verifyCommerceReceipt({referenceId,attemptKey,commerceReceipt}) {
+    const decision=await readCommerceDecision({referenceId,attemptKey});
+    return decision?.status === 'RECEIPT' && decision.paymentReferenceId === referenceId && decision.idempotencyKey === attemptKey &&
+      decision.syntheticOnly === true && fingerprint(decision.result) === fingerprint(commerceReceipt);
+  }
+  const deliverFinResult = (envelope) => post('/internal/fin-result', envelope);
+  const client=Object.freeze({readCommerceDecision,verifyCommerceReceipt,deliverFinResult}); trustedClients.add(client); return client;
 }
 
-// Opt-in sandbox composition only. Refuse missing/arbitrary fake verifier at startup.
-export function createSyntheticFinRuntime({ pool, commerceClient }) {
+// Opt-in sandbox composition only. Refuse missing/arbitrary fake verifier at
+// startup. Without a signer it cannot finalize, and without a price verifier it
+// cannot create references. It has no FIN no-effect authority, so it can never
+// release a hold; a separate FIN-owned composition must take that decision.
+export function createSyntheticFinRuntime({ pool, commerceClient, resultSigner, priceVerifier }) {
   if (!pool || !trustedClients.has(commerceClient)) throw new TypeError('A configured authenticated Commerce client is required');
-  const runtime = new PostgresFinLedgerStore(pool, {commerceClient});
-  syntheticRuntimes.add(runtime);
-  return runtime;
-}
-
-// Explicit sandbox-only composition: enables transactional fence allocation but
-// cannot authorize a no-effect release. It is not a production FIN authority.
-// Deliberately do not accept a callback from callers of this factory.
-export function createFencedFinTestRuntime({ pool, commerceClient }) {
-  if (!pool || !trustedClients.has(commerceClient)) throw new TypeError('A configured authenticated Commerce client is required');
-  const finAuthority = Object.freeze({ decideNoEffect: async () => ({ status:'UNKNOWN' }) });
-  const runtime = new PostgresFinLedgerStore(pool, {commerceClient,finAuthority});
+  const runtime = new PostgresFinLedgerStore(pool, {commerceClient,resultSigner,priceVerifier});
   syntheticRuntimes.add(runtime);
   return runtime;
 }

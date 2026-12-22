@@ -10,7 +10,7 @@ import {
 } from "./fakes.mjs";
 
 test("F419 reads Commerce's payment snapshot and does not select an unresolved expiry duration", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   const outcome = await harness.c26Pay.createPaymentReference(makePaymentReference({
     orderId: DEFAULT_ORDER_SNAPSHOT.orderId,
     amountMinor: 18000,
@@ -30,7 +30,7 @@ test("F419 reads Commerce's payment snapshot and does not select an unresolved e
 });
 
 test("C26 Pay unwraps a successful order-port outcome and preserves the caller envelope on read failure", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   const orderPort = {
     async readPaymentSnapshot({ orderId }) {
       const readCommand = makeCommand("COMMERCE.order-payment-snapshot.read", { orderId }, {

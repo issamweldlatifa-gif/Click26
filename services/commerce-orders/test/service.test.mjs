@@ -207,7 +207,7 @@ test("F018 review and F019 presentation freeze offer versions and estimate each 
 });
 
 test("Commerce owns a revisioned payment due snapshot and records exact matches idempotently", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   const reviewed = await review(harness);
   const reviewId = reviewIdOf(reviewed);
   const confirmed = await harness.service.confirmOrder(confirmCommand(reviewId, reviewed.result.quoteRevision));
@@ -279,7 +279,7 @@ test("Commerce owns a revisioned payment due snapshot and records exact matches 
 });
 
 test("Commerce serializes competing allocations against one paymentRevision", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   const reviewed = await review(harness);
   const confirmed = await harness.service.confirmOrder(confirmCommand(
     reviewIdOf(reviewed),

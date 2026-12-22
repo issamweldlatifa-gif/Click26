@@ -5,7 +5,6 @@ import {
   PaymentReferenceStatus,
   PayOperation,
   RefundStatus,
-  VoucherOperation,
   VoucherStatus,
 } from "./operations.mjs";
 import { loadCli06SandboxPolicy, validateCli06SandboxPolicy } from "./policy.mjs";
@@ -24,6 +23,7 @@ import {
   succeeded,
   unknown,
 } from "./contract-utils.mjs";
+import { isSnapshotPriceAuthority } from "../../../packages/shared-utils/snapshot-price-authority.mjs";
 
 const REFUND_TRANSITION_OPERATION = FinLedgerOperation.F109_REFUND_STATUS_ADVANCE;
 const CURRENCY = "TND";
@@ -133,18 +133,18 @@ export function createSyntheticFinLedgerAdapter({
   now = () => new Date(),
   idFactory,
   unknownAfterCommitKeys = [],
+  priceAuthority,
 } = {}) {
   const effectivePolicy = deepFreeze(structuredClone(validateCli06SandboxPolicy(policy)));
   if (typeof now !== "function") throw new TypeError("now must be a function");
   if (idFactory !== undefined && typeof idFactory !== "function") throw new TypeError("idFactory must be a function");
+  if (priceAuthority !== undefined && !isSnapshotPriceAuthority(priceAuthority)) throw new TypeError("priceAuthority must verify signed approvals");
 
   const counters = {
     balanceReads: 0,
     topUpRequests: 0,
     refundReads: 0,
     refundAdvances: 0,
-    voucherCreations: 0,
-    voucherActivations: 0,
     paymentReferences: 0,
     paymentExecutions: 0,
     paymentReconciliations: 0,
@@ -283,96 +283,11 @@ export function createSyntheticFinLedgerAdapter({
     });
   }
 
-  function createVoucher(command) {
-    const inputError = validateReadCommand(command, VoucherOperation.F424_VOUCHER_CREATE, ["voucherId", "faceValueMinor"]);
-    if (inputError) return rejected(command, inputError);
-    const { voucherId, faceValueMinor } = command.payload;
-    if (!isOpaqueId(voucherId) || !isMinor(faceValueMinor, { allowZero: false })) {
-      return rejected(command, "INVALID_REQUEST");
-    }
-    return runIdempotent(command, () => {
-      if (state.vouchers.has(voucherId)) return rejected(command, "VOUCHER_ID_ALREADY_EXISTS");
-      counters.voucherCreations += 1;
-      const voucher = {
-        voucherId,
-        status: VoucherStatus.Inactive,
-        scope: effectivePolicy.voucher.scope,
-        currencyCode: CURRENCY,
-        faceValueMinor,
-        balanceMinor: 0,
-        createdAt: asIso(now),
-        activatedAt: null,
-        activationEvidenceRef: null,
-        version: 1,
-      };
-      state.vouchers.set(voucherId, voucher);
-      return succeeded(command, {
-        voucherId,
-        status: voucher.status,
-        scope: voucher.scope,
-        currencyCode: voucher.currencyCode,
-        faceValueMinor,
-        availableMinor: 0,
-        realMoneyMoved: false,
-        accountingEntryCreated: false,
-      });
-    });
-  }
-
-  function activateVoucher(command) {
-    const inputError = validateReadCommand(command, VoucherOperation.F424_VOUCHER_ACTIVATE, ["voucherId", "activationEvidenceRef"]);
-    if (inputError) return rejected(command, inputError);
-    const { voucherId, activationEvidenceRef } = command.payload;
-    if (!isOpaqueId(voucherId) || !isOpaqueId(activationEvidenceRef)) return rejected(command, "INVALID_REQUEST");
-    return runIdempotent(command, () => {
-      const voucher = state.vouchers.get(voucherId);
-      if (!voucher) return rejected(command, "VOUCHER_NOT_FOUND");
-      if (voucher.status !== VoucherStatus.Inactive) return rejected(command, "VOUCHER_NOT_INACTIVE");
-
-      const activatedAt = asIso(now);
-      // One activation per voucher: derive an injective, retry-stable synthetic reference.
-      const activationReferenceId = `voucher-activation-${Buffer.from(voucherId, "utf16le").toString("hex")}`;
-      const movementRecord = buildMovementRecord(command, {
-        movementKind: "SYNTHETIC_VOUCHER_ACTIVATION",
-        paymentReferenceId: activationReferenceId,
-        voucherId,
-        amountMinor: voucher.faceValueMinor,
-      });
-      const outcome = succeeded(command, {
-        voucherId,
-        status: VoucherStatus.Active,
-        scope: voucher.scope,
-        currencyCode: voucher.currencyCode,
-        availableMinor: voucher.faceValueMinor,
-        activationEvidenceRef,
-        syntheticOnly: true,
-        realMoneyMoved: false,
-        accountingEntryCreated: false,
-      });
-
-      // Stage the full state replacement before committing the balance and F106 event together.
-      const nextVoucher = {
-        ...voucher,
-        status: VoucherStatus.Active,
-        balanceMinor: voucher.faceValueMinor,
-        activatedAt,
-        activationEvidenceRef,
-        activationReferenceId,
-        version: voucher.version + 1,
-      };
-      const nextVouchers = new Map(state.vouchers);
-      nextVouchers.set(voucherId, nextVoucher);
-      const nextMovements = [...state.movements, movementRecord];
-      Object.assign(state, { vouchers: nextVouchers, movements: nextMovements });
-      counters.syntheticMovements += 1;
-      counters.voucherActivations += 1;
-      return outcome;
-    });
-  }
-
-  // Temporary fail-closed hold: the current adapter has no authenticated source
-  // of final-price approval. Structural fields and caller flags are not authority.
-  function trustedFinalPriceAuthorityAvailable() { return false; }
+  // Fail-closed hold: unless a signature-verifying authority was installed at
+  // composition, nothing proceeds. Installing one opens nothing by itself, as
+  // F419 and F420 also require a valid signature for the exact snapshot.
+  // Structural fields and caller flags are not authority.
+  function trustedFinalPriceAuthorityAvailable() { return priceAuthority !== undefined; }
 
   function createPaymentReference(command, orderSnapshot) {
     const inputError = validateReadCommand(command, PayOperation.F419_PAYMENT_REFERENCE_CREATE, [
@@ -387,6 +302,7 @@ export function createSyntheticFinLedgerAdapter({
     return runIdempotent(command, () => {
       const normalizedSnapshot = normalizePaymentSnapshot(orderSnapshot, orderId);
       if (!normalizedSnapshot) return unknown(command, "ORDER_SNAPSHOT_UNVERIFIED", { orderConfirmationAllowed: false });
+      if (!priceAuthority.approves(normalizedSnapshot)) return rejected(command, "FINAL_PRICE_UNVERIFIED", { orderConfirmationAllowed: false });
       const unresolvedReference = [...state.paymentReferences.values()].find((existing) =>
         existing.orderId === orderId && existing.status === PaymentReferenceStatus.ReconciliationRequired,
       );
@@ -550,6 +466,7 @@ export function createSyntheticFinLedgerAdapter({
           confirmationAllowed: false,
         });
       }
+      if (!priceAuthority.approves(normalizedSnapshot)) return rejected(command, "FINAL_PRICE_UNVERIFIED", { confirmationAllowed: false });
       const expiresAtMs = parseDateTime(reference.expiresAt);
       if (expiresAtMs === null || expiresAtMs <= new Date(asIso(now)).getTime()) {
         reference.status = PaymentReferenceStatus.Expired;
@@ -954,32 +871,6 @@ export function createSyntheticFinLedgerAdapter({
     });
   }
 
-  function cashOutVoucher(command) {
-    const inputError = validateReadCommand(command, VoucherOperation.F424_VOUCHER_CASH_OUT, ["voucherId", "amountMinor"]);
-    if (inputError) return rejected(command, inputError);
-    if (!isOpaqueId(command.payload.voucherId) || !isMinor(command.payload.amountMinor, { allowZero: false })) {
-      return rejected(command, "INVALID_REQUEST");
-    }
-    return runIdempotent(command, () => rejected(command, "VOUCHER_CASH_OUT_PROHIBITED", {
-      realMoneyMoved: false,
-      balanceChanged: false,
-    }));
-  }
-
-  function transferVoucher(command) {
-    const inputError = validateReadCommand(command, VoucherOperation.F424_VOUCHER_TRANSFER, ["voucherId", "targetVoucherId", "amountMinor"]);
-    if (inputError) return rejected(command, inputError);
-    if (
-      !isOpaqueId(command.payload.voucherId) ||
-      !isOpaqueId(command.payload.targetVoucherId) ||
-      !isMinor(command.payload.amountMinor, { allowZero: false })
-    ) return rejected(command, "INVALID_REQUEST");
-    return runIdempotent(command, () => rejected(command, "VOUCHER_BALANCE_TRANSFER_PROHIBITED", {
-      realMoneyMoved: false,
-      balanceChanged: false,
-    }));
-  }
-
   function readIdempotency(command) {
     validateCommandEnvelope(command);
     // Do not replay a prior successful F419/F420 or reconcile result around the
@@ -1017,6 +908,17 @@ export function createSyntheticFinLedgerAdapter({
       createdAt: asIso(now),
     });
     return clone(state.supplementEvidence.get(evidence.evidenceRef));
+  }
+
+  // Fixture bootstrap outside the port, like seedRefund. It is not voucher
+  // issuance or activation (F424, a separate unauthorised task), records no
+  // F106 movement and proves no funds.
+  function seedVoucher({ voucherId, balanceMinor, status = VoucherStatus.Active }) {
+    if (!isOpaqueId(voucherId) || !isMinor(balanceMinor) || !Object.values(VoucherStatus).includes(status)) throw new TypeError("seed voucher requires an ID, a balance and a known status");
+    if (state.vouchers.has(voucherId)) throw new TypeError("voucherId must be unique");
+    const voucher = { voucherId, status, scope: effectivePolicy.voucher.scope, currencyCode: CURRENCY, balanceMinor, createdAt: asIso(now), version: 1, syntheticOnly: true };
+    state.vouchers.set(voucherId, voucher);
+    return clone(voucher);
   }
 
   function seedRefund({
@@ -1074,8 +976,6 @@ export function createSyntheticFinLedgerAdapter({
     requestTopUp,
     readRefundStatus,
     advanceRefundStatus,
-    createVoucher,
-    activateVoucher,
     createPaymentReference,
     executeSplitPayment,
     reconcileSplitPayment,
@@ -1083,8 +983,6 @@ export function createSyntheticFinLedgerAdapter({
     acknowledgeCommercePaymentMatch,
     readPaymentReference,
     readSettlementEligibility,
-    cashOutVoucher,
-    transferVoucher,
     lookupIdempotency: readIdempotency,
   });
 
@@ -1092,6 +990,7 @@ export function createSyntheticFinLedgerAdapter({
     port,
     counters,
     recordSyntheticSupplementEvidence,
+    seedVoucher,
     seedRefund,
     getSnapshot,
   });

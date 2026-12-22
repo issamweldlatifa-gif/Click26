@@ -27,3 +27,14 @@ test('competing and repeated allocations remain unchanged while authority is una
   for (const request of requests) assert.deepEqual(h.service.recordMatchedPayment(request),results[0]);
   assert.deepEqual(h.service.readPaymentSnapshot({orderId}),before);
 });
+
+test('an installed authority still refuses an allocation without a valid signature for the current snapshot', async () => {
+  for (const tamperApproval of [() => null, a => ({...a,signature:Buffer.alloc(64).toString('base64')}), a => ({...a,claims:{...a.claims,finalTotalMinor:1}})]) {
+    const h=createHarness({signedPrice:true,tamperApproval}); const reviewed=await review(h);
+    const confirmed=await h.service.confirmOrder(confirmCommand(reviewed.result.reviewId,reviewed.result.quoteRevision));
+    const orderId=confirmed.result.order.orderId; const before=h.service.readPaymentSnapshot({orderId});
+    const match={orderId,paymentReferenceId:'unsigned-reference',paymentIdempotencyKey:'unsigned-key',paymentRevision:before.paymentRevision,currencyCode:'TND',syntheticOnly:true,paidToDateMinor:0,amountDueMinor:before.amountDueMinor,amountMinor:100};
+    assert.deepEqual(h.service.recordMatchedPayment(match),{status:'REJECTED',reasonCode:'FINAL_PRICE_UNVERIFIED'});
+    assert.deepEqual(h.service.readPaymentSnapshot({orderId}),before);
+  }
+});

@@ -1,7 +1,8 @@
 import { createPool } from '../../packages/pg-store/index.mjs';
 import { PostgresCommerceStore } from '../../services/commerce-orders/src/postgres-store.mjs';
+import { priceVerifierFromEnv } from './signed-fixture.mjs';
 const pool = createPool(process.env.COMMERCE_DATABASE_URL);
-const store = new PostgresCommerceStore(pool);
+const store = new PostgresCommerceStore(pool,{priceVerifier:priceVerifierFromEnv()});
 process.send({ready:true, pid:process.pid});
 process.on('message', async (message) => {
   try {

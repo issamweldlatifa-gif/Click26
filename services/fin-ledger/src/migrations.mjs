@@ -8,4 +8,5 @@ export const finMigrations = [
   { version: '007', url: new URL('../migrations/007_synthetic_effect_binding.sql', import.meta.url) },
   { version: '008', url: new URL('../migrations/008_f420_fence_counters.sql', import.meta.url) },
   { version: '009', url: new URL('../migrations/009_remove_f424_postgres.sql', import.meta.url) },
+  { version: '010', url: new URL('../migrations/010_signed_terminal_outbox.sql', import.meta.url) },
 ];

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:c26:cli06-pay-fin-ledger:sandbox-v1",
   "title": "Click26 CLI06 · C26 Pay · FIN Ledger synthetic sandbox contracts",
-  "description": "Reference-only contracts for F022-F024, PAY F419-F420/F424, and HQ03 F106-F109. TND amounts are integer millimes. No real-money provider, formal accounting posting, or automated settlement is enabled.",
+  "description": "Reference-only contracts for F022-F024, PAY F419-F420, and HQ03 F106-F109. TND amounts are integer millimes. No real-money provider, formal accounting posting, or automated settlement is enabled.",
   "$defs": {
     "OpaqueId": {
       "type": "string",
@@ -159,49 +159,12 @@
         "targetIdempotencyKey": { "$ref": "#/$defs/OpaqueId" }
       }
     },
-    "VoucherCreatePayload": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["voucherId", "faceValueMinor"],
-      "properties": {
-        "voucherId": { "$ref": "#/$defs/OpaqueId" },
-        "faceValueMinor": { "$ref": "#/$defs/PositiveMinor" }
-      }
-    },
-    "VoucherActivatePayload": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["voucherId", "activationEvidenceRef"],
-      "properties": {
-        "voucherId": { "$ref": "#/$defs/OpaqueId" },
-        "activationEvidenceRef": { "$ref": "#/$defs/OpaqueId" }
-      }
-    },
-    "VoucherCashOutPayload": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["voucherId", "amountMinor"],
-      "properties": {
-        "voucherId": { "$ref": "#/$defs/OpaqueId" },
-        "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
-      }
-    },
-    "VoucherTransferPayload": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["voucherId", "targetVoucherId", "amountMinor"],
-      "properties": {
-        "voucherId": { "$ref": "#/$defs/OpaqueId" },
-        "targetVoucherId": { "$ref": "#/$defs/OpaqueId" },
-        "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
-      }
-    },
     "SyntheticMovementPayload": {
       "type": "object",
       "additionalProperties": false,
       "required": ["movementKind", "paymentReferenceId", "voucherId", "amountMinor"],
       "properties": {
-        "movementKind": { "enum": ["SYNTHETIC_VOUCHER_ACTIVATION", "SYNTHETIC_VOUCHER_REDEMPTION"] },
+        "movementKind": { "const": "SYNTHETIC_VOUCHER_REDEMPTION" },
         "paymentReferenceId": { "$ref": "#/$defs/OpaqueId" },
         "voucherId": { "$ref": "#/$defs/OpaqueId" },
         "amountMinor": { "$ref": "#/$defs/PositiveMinor" }
@@ -409,34 +372,13 @@
         }
       ]
     },
-    "VoucherResult": {
-      "type": "object",
-      "required": ["voucherId", "status", "scope", "currencyCode", "availableMinor", "realMoneyMoved", "accountingEntryCreated"],
-      "properties": {
-        "voucherId": { "$ref": "#/$defs/OpaqueId" },
-        "status": { "enum": ["INACTIVE", "ACTIVE"] },
-        "scope": { "const": "CLICK26_ONLY" },
-        "currencyCode": { "$ref": "#/$defs/CurrencyCode" },
-        "availableMinor": { "$ref": "#/$defs/Minor" },
-        "realMoneyMoved": { "const": false },
-        "accountingEntryCreated": { "const": false }
-      }
-    },
-    "ProhibitedOperationResult": {
-      "type": "object",
-      "required": ["realMoneyMoved", "balanceChanged"],
-      "properties": {
-        "realMoneyMoved": { "const": false },
-        "balanceChanged": { "const": false }
-      }
-    },
     "SyntheticMovementResult": {
       "type": "object",
       "required": ["movementId", "functionId", "movementKind", "amountMinor", "syntheticOnly", "accountingEntryCreated", "realMoneyMoved"],
       "properties": {
         "movementId": { "$ref": "#/$defs/OpaqueId" },
         "functionId": { "const": "F106" },
-        "movementKind": { "enum": ["SYNTHETIC_VOUCHER_ACTIVATION", "SYNTHETIC_VOUCHER_REDEMPTION"] },
+        "movementKind": { "const": "SYNTHETIC_VOUCHER_REDEMPTION" },
         "amountMinor": { "$ref": "#/$defs/PositiveMinor" },
         "syntheticOnly": { "const": true },
         "accountingEntryCreated": { "const": false },
@@ -525,34 +467,6 @@
       ],
       "x-c26-function-id": "F420"
     },
-    "CommandF424VoucherCreate": {
-      "allOf": [
-        { "$ref": "#/$defs/CommandEnvelope" },
-        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.create" }, "payload": { "$ref": "#/$defs/VoucherCreatePayload" } }, "required": ["operation", "payload"] }
-      ],
-      "x-c26-function-id": "F424"
-    },
-    "CommandF424VoucherActivate": {
-      "allOf": [
-        { "$ref": "#/$defs/CommandEnvelope" },
-        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.activate" }, "payload": { "$ref": "#/$defs/VoucherActivatePayload" } }, "required": ["operation", "payload"] }
-      ],
-      "x-c26-function-id": "F424"
-    },
-    "CommandF424VoucherCashOut": {
-      "allOf": [
-        { "$ref": "#/$defs/CommandEnvelope" },
-        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.cash-out" }, "payload": { "$ref": "#/$defs/VoucherCashOutPayload" } }, "required": ["operation", "payload"] }
-      ],
-      "x-c26-function-id": "F424"
-    },
-    "CommandF424VoucherTransfer": {
-      "allOf": [
-        { "$ref": "#/$defs/CommandEnvelope" },
-        { "type": "object", "properties": { "operation": { "const": "PAY.F424.voucher.transfer" }, "payload": { "$ref": "#/$defs/VoucherTransferPayload" } }, "required": ["operation", "payload"] }
-      ],
-      "x-c26-function-id": "F424"
-    },
     "CommandF106SyntheticMovement": {
       "allOf": [
         { "$ref": "#/$defs/CommandEnvelope" },
@@ -596,10 +510,6 @@
     { "$ref": "#/$defs/CommandF419PaymentReferenceCreate" },
     { "$ref": "#/$defs/CommandF420PaymentExecute" },
     { "$ref": "#/$defs/CommandF420PaymentReconcile" },
-    { "$ref": "#/$defs/CommandF424VoucherCreate" },
-    { "$ref": "#/$defs/CommandF424VoucherActivate" },
-    { "$ref": "#/$defs/CommandF424VoucherCashOut" },
-    { "$ref": "#/$defs/CommandF424VoucherTransfer" },
     { "$ref": "#/$defs/CommandF106SyntheticMovement" },
     { "$ref": "#/$defs/CommandF107CollectionMatch" },
     { "$ref": "#/$defs/CommandF108SettlementEligibilityRead" },
@@ -614,8 +524,7 @@
     },
     "PAY-IDEA-01": {
       "F419": ["PAY.F419.payment-reference.create"],
-      "F420": ["PAY.F420.split-payment.execute", "PAY.F420.split-payment.reconcile"],
-      "F424": ["PAY.F424.voucher.create", "PAY.F424.voucher.activate", "PAY.F424.voucher.cash-out", "PAY.F424.voucher.transfer"]
+      "F420": ["PAY.F420.split-payment.execute", "PAY.F420.split-payment.reconcile"]
     },
     "HQ03": {
       "F106": ["HQ03.F106.synthetic-movement.record"],
@@ -631,10 +540,6 @@
     "PAY.F419.payment-reference.create": "#/$defs/PaymentReferenceResult",
     "PAY.F420.split-payment.execute": "#/$defs/SplitPaymentResult",
     "PAY.F420.split-payment.reconcile": "#/$defs/PaymentReconcileResult",
-    "PAY.F424.voucher.create": "#/$defs/VoucherResult",
-    "PAY.F424.voucher.activate": "#/$defs/VoucherResult",
-    "PAY.F424.voucher.cash-out": "#/$defs/ProhibitedOperationResult",
-    "PAY.F424.voucher.transfer": "#/$defs/ProhibitedOperationResult",
     "HQ03.F106.synthetic-movement.record": "#/$defs/SyntheticMovementResult",
     "HQ03.F107.collection.match": "#/$defs/CollectionMatchResult",
     "HQ03.F108.settlement-eligibility.read": "#/$defs/SettlementEligibilityResult",

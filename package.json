@@ -5,14 +5,14 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
-    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js services/fin-ledger/test/*.test.mjs",
+    "test": "node --test packages/checkout/*.test.mjs packages/shared-utils/*.test.mjs apps/api/src/core/*.test.js services/fin-ledger/test/*.test.mjs",
     "test:e2e-rejeu": "node --test tests/e2e-rejeu/*.test.mjs",
     "test:commerce-orders": "node --test services/commerce-orders/test/*.test.mjs",
     "test:fin-ledger": "node --test services/fin-ledger/test/*.test.mjs",
     "check:platform": "node scripts/check-platform-scaffold.mjs",
     "migrate:commerce": "node services/commerce-orders/src/migrate.mjs",
     "migrate:fin-ledger": "node services/fin-ledger/src/migrate.mjs",
-    "test:postgres-stores": "node --test tests/postgres/*.test.mjs"
+    "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0"

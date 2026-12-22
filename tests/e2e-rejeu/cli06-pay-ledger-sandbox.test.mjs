@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { FinLedgerTraceability, RefundStatus, VoucherOperation, PayOperation } from "../../services/fin-ledger/src/operations.mjs";
+import { FinLedgerTraceability, RefundStatus, PayOperation } from "../../services/fin-ledger/src/operations.mjs";
 import { createC26PayService } from "../../services/fin-ledger/src/c26-pay-service.mjs";
 import { createSyntheticFinLedgerAdapter } from "../../services/fin-ledger/src/synthetic-adapter.mjs";
 import {
@@ -35,7 +35,7 @@ function commandOperations(schema) {
   }).sort(([left], [right]) => left.localeCompare(right));
 }
 
-test("CLI06, PAY-IDEA-01, F419–F424, and F106–F109 contracts match the traced operations", () => {
+test("CLI06, PAY-IDEA-01, F419–F420, and F106–F109 contracts match the traced operations", () => {
   assert.equal(contract.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.deepEqual(
     commandOperations(contract),
@@ -50,22 +50,14 @@ test("CLI06, PAY-IDEA-01, F419–F424, and F106–F109 contracts match the trace
   }
 });
 
-test("F022/F023/F024 keep CLI06 read/intent-only while F424 stores value on the same closed-loop voucher", async () => {
+test("F022/F023/F024 keep CLI06 read/intent-only and never credit the closed-loop voucher", async () => {
   const harness = createHarness();
-  const created = await harness.port.createVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CREATE, {
-    voucherId: "voucher-c26-e2e",
-    faceValueMinor: 100000,
-  }, { idempotencyKey: "idem-create-e2e-voucher" }));
-  assert.equal(created.result.status, "INACTIVE");
-
-  const inactiveBalance = await harness.cli06.readBalance(makeBalanceRead("voucher-c26-e2e"));
+  harness.adapter.seedVoucher({ voucherId: "voucher-inactive-e2e", balanceMinor: 100000, status: "INACTIVE" });
+  const inactiveBalance = await harness.cli06.readBalance(makeBalanceRead("voucher-inactive-e2e"));
   assert.equal(inactiveBalance.result.availableMinor, 0);
-  const activated = await harness.port.activateVoucher(makeCommand(VoucherOperation.F424_VOUCHER_ACTIVATE, {
-    voucherId: "voucher-c26-e2e",
-    activationEvidenceRef: "sandbox-activation-e2e",
-  }, { idempotencyKey: "idem-activate-e2e-voucher" }));
-  assert.equal(activated.result.status, "ACTIVE");
-  assert.equal(activated.result.availableMinor, 100000);
+  await createActiveVoucher(harness, { voucherId: "voucher-c26-e2e", faceValueMinor: 100000 });
+  const activeBalance = await harness.cli06.readBalance(makeBalanceRead("voucher-c26-e2e"));
+  assert.equal(activeBalance.result.availableMinor, 100000);
 
   const beforeTopUp = harness.adapter.getSnapshot();
   const topUp = await harness.cli06.requestTopUp(makeCommand("CLI06.F023.top-up.request", {
@@ -75,7 +67,7 @@ test("F022/F023/F024 keep CLI06 read/intent-only while F424 stores value on the 
   assert.equal(topUp.result.status, "REQUESTED");
   assert.equal(topUp.result.creditedMinor, 0);
   assert.equal(topUp.result.balanceMinorAfter, 100000);
-  assert.equal(harness.adapter.getSnapshot().vouchers[0].balanceMinor, beforeTopUp.vouchers[0].balanceMinor);
+  assert.deepEqual(harness.adapter.getSnapshot().vouchers, beforeTopUp.vouchers);
 
   const refund = harness.adapter.seedRefund({ refundId: "refund-e2e", amountMinor: 20000 });
   assert.equal(refund.status, RefundStatus.Requested);
@@ -93,7 +85,7 @@ test("F419/F420 redeem partially, retain surplus on the same voucher, and exactl
     amountDueMinor: 100000,
     parcels: [{ parcelId: "parcel-first", packageRevision: "package-first-v1", amountMinor: 100000 }],
   };
-  const harness = createHarness({ orderSnapshot: firstOrder });
+  const harness = createHarness({ signedPrice: true, orderSnapshot: firstOrder });
   await createActiveVoucher(harness, { voucherId: "voucher-split", faceValueMinor: 100000 });
 
   const firstReference = await harness.c26Pay.createPaymentReference(makePaymentReference({
@@ -177,7 +169,7 @@ test("F419/F420 redeem partially, retain surplus on the same voucher, and exactl
 });
 
 test("F419 permits sequential partials against current due, but prevents concurrent or cumulative overpayment", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   await createActiveVoucher(harness, { voucherId: "voucher-sequential", faceValueMinor: 50000 });
 
   const candidates = await Promise.all([
@@ -239,7 +231,7 @@ test("F419 permits sequential partials against current due, but prevents concurr
 });
 
 test("Commerce owns and advances the payment snapshot across sequential F419/F420 partials", async () => {
-  const commerce = createCommerceOrdersHarness();
+  const commerce = createCommerceOrdersHarness({ signedPrice: true });
   const reviewed = await reviewCommerceOrder(commerce);
   assert.equal(reviewed.status, "Success");
   const confirmed = await commerce.service.confirmOrder(confirmCommerceOrder(
@@ -251,9 +243,9 @@ test("Commerce owns and advances the payment snapshot across sequential F419/F42
   const firstSnapshot = commerce.service.readPaymentSnapshot({ orderId });
   assert.equal(firstSnapshot.totalMinor, 11200);
 
-  const adapter = createSyntheticFinLedgerAdapter({ now: () => new Date("2026-12-17T12:00:00.000Z") });
+  const adapter = createSyntheticFinLedgerAdapter({ now: () => new Date("2026-12-17T12:00:00.000Z"), priceAuthority: commerce.priceAuthority });
   const pay = createC26PayService({ finLedgerPort: adapter.port, orderPort: commerce.service });
-  await createActiveVoucher({ port: adapter.port }, { voucherId: "voucher-commerce-partials", faceValueMinor: 11200 });
+  await createActiveVoucher({ adapter }, { voucherId: "voucher-commerce-partials", faceValueMinor: 11200 });
 
   const firstReference = await pay.createPaymentReference(makePaymentReference({
     orderId,
@@ -300,7 +292,7 @@ test("Commerce owns and advances the payment snapshot across sequential F419/F42
 });
 
 test("F420 refuses an implicit or mismatched complement and accepts the exact chosen amount once", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   await createActiveVoucher(harness, { voucherId: "voucher-exact-match", faceValueMinor: 20000 });
   const reference = await harness.c26Pay.createPaymentReference(makePaymentReference({
     amountMinor: 50000,
@@ -362,7 +354,7 @@ test("F420 refuses an implicit or mismatched complement and accepts the exact ch
 });
 
 test("Unknown after the synthetic deduction blocks confirmation/retry until same-reference, same-key reconciliation", async () => {
-  const harness = createHarness({ unknownAfterCommitKeys: ["idem-f420-unknown"] });
+  const harness = createHarness({ signedPrice: true, unknownAfterCommitKeys: ["idem-f420-unknown"] });
   await createActiveVoucher(harness, { voucherId: "voucher-unknown", faceValueMinor: 80000 });
   const reference = await harness.c26Pay.createPaymentReference(makePaymentReference({
     amountMinor: 50000,
@@ -428,7 +420,7 @@ test("Unknown after the synthetic deduction blocks confirmation/retry until same
 });
 
 test("Commerce write uncertainty holds the order until same-reference, same-key reconciliation", async () => {
-  const harness = createHarness();
+  const harness = createHarness({ signedPrice: true });
   await createActiveVoucher(harness, { voucherId: "voucher-commerce-unknown", faceValueMinor: 50000 });
   let lostResponsesRemaining = 2;
   const orderPort = {
@@ -489,7 +481,7 @@ test("Commerce write uncertainty holds the order until same-reference, same-key 
 
 test("F419 reference is invalidated by changed price, plan, or parcel package revision", async (t) => {
   await t.test("price and order revision change", async () => {
-    const harness = createHarness();
+    const harness = createHarness({ signedPrice: true });
     await createActiveVoucher(harness, { voucherId: "voucher-revision-price", faceValueMinor: 40000 });
     const reference = await harness.c26Pay.createPaymentReference(makePaymentReference({
       amountMinor: 20000,
@@ -515,7 +507,7 @@ test("F419 reference is invalidated by changed price, plan, or parcel package re
   });
 
   await t.test("plan/package revision change with the same total", async () => {
-    const harness = createHarness();
+    const harness = createHarness({ signedPrice: true });
     const reference = await harness.c26Pay.createPaymentReference(makePaymentReference({
       amountMinor: 20000,
       expiresAt: "2026-12-17T12:10:00.000Z",
@@ -561,9 +553,6 @@ test("F024/F109 displays each refund phase and never implies a cash payout", asy
     assert.equal(displayed.result.cashDisbursementEnabled, false);
     assert.equal(displayed.result.realMoneyMoved, false);
   }
-  const cashOut = await harness.port.cashOutVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CASH_OUT, {
-    voucherId: "unknown-voucher",
-    amountMinor: 1,
-  }, { idempotencyKey: "idem-f424-cash-out-e2e" }));
-  assert.equal(cashOut.reasonCode, "VOUCHER_CASH_OUT_PROHIBITED");
+  assert.equal("cashOutVoucher" in harness.port, false);
+  assert.equal("transferVoucher" in harness.port, false);
 });

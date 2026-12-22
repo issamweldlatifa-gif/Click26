@@ -7,6 +7,7 @@ import {
   validateOutcome,
 } from "../../../packages/api-contracts/index.mjs";
 import { CommerceOperation as Op } from "./operations.mjs";
+import { isSnapshotPriceAuthority } from "../../../packages/shared-utils/snapshot-price-authority.mjs";
 
 const TERMINAL_STATUSES = new Set([OutcomeStatus.Success, OutcomeStatus.Rejected]);
 const UNRESOLVED_STATUSES = new Set([OutcomeStatus.Pending, OutcomeStatus.Unknown]);
@@ -325,6 +326,7 @@ export function createCommerceOrdersService({
   inventoryPort,
   idFactory,
   now = () => new Date(),
+  priceAuthority,
 }) {
   if (!catalogPort || typeof catalogPort.getVideo !== "function" || typeof catalogPort.getOffer !== "function") {
     throw new TypeError("catalogPort.getVideo and catalogPort.getOffer are required");
@@ -338,6 +340,7 @@ export function createCommerceOrdersService({
     throw new TypeError("inventoryPort.reserveAtomic and inventoryPort.lookupReservation are required");
   }
   if (typeof idFactory !== "function") throw new TypeError("idFactory is required; identifier format is intentionally unspecified");
+  if (priceAuthority !== undefined && !isSnapshotPriceAuthority(priceAuthority)) throw new TypeError("priceAuthority must verify signed approvals");
 
   const reviews = new Map();
   const reviewRequests = new Map();
@@ -1092,13 +1095,13 @@ export function createCommerceOrdersService({
     return snapshot ? clone(snapshot) : null;
   }
 
-  // This is intentionally not configurable from client input or a test flag.
-  // Enabling payment requires a future reviewed, authenticated integration.
-  function trustedFinalPriceAuthorityAvailable() { return false; }
+  // Not configurable from client input or a flag. The default composition has no
+  // authority and stays on HOLD. An installed one opens nothing by itself: each
+  // allocation also needs a valid signature for the exact current snapshot.
+  function trustedFinalPriceAuthorityAvailable() { return priceAuthority !== undefined; }
 
   function recordMatchedPayment(input) {
     if (!isPaymentMatchInput(input)) return { status: "REJECTED", reasonCode: "INVALID_PAYMENT_MATCH" };
-    // No authenticated pricing-authority channel is integrated in this service.
     // No caller-supplied flag or structural fingerprint can override this hold.
     if (!trustedFinalPriceAuthorityAvailable()) return { status: "REJECTED", reasonCode: "FINAL_PRICE_AUTHORITY_UNAVAILABLE" };
     const fingerprint = canonical(input);
@@ -1116,6 +1119,7 @@ export function createCommerceOrdersService({
 
     const current = paymentSnapshots.get(input.orderId);
     if (!current) return { status: "REJECTED", reasonCode: "ORDER_NOT_FOUND" };
+    if (!priceAuthority.approves(current)) return { status: "REJECTED", reasonCode: "FINAL_PRICE_UNVERIFIED" };
     if (
       current.paymentRevision !== input.paymentRevision ||
       current.currencyCode !== input.currencyCode ||

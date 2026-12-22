@@ -1,85 +1,93 @@
 import { randomUUID } from 'node:crypto';
-import { fingerprint, requireId, requireMinor, transaction } from '../../../packages/pg-store/index.mjs';
+import { transaction } from '../../../packages/pg-store/index.mjs';
+import { FinTerminalStatus, finResultFingerprint, isFinResultVerifier } from '../../../packages/shared-utils/fin-result-event.mjs';
+import { isSignedPriceApprovalVerifier } from '../../../packages/shared-utils/signed-price-approval.mjs';
+import { readVerifiedPrice } from './postgres-store.mjs';
 
 const rejected = (reasonCode) => ({ status: 'REJECTED', reasonCode });
-const positive = (value, name) => requireMinor(value, name, false);
-const safeVerify = async (verifier, value) => {
-  try { return await verifier(structuredClone(value)) === true; } catch { return false; }
-};
+// Aborts the transaction, so a refusal never leaves a partial tombstone.
+class Refusal extends Error { constructor(reasonCode) { super(reasonCode); this.reasonCode = reasonCode; } }
 
-// Synthetic-only, isolated building block. Neither callbacks nor this module
-// establish a production identity, transport, pricing authority, or F419 flow.
-// The caller must supply service-owned verifiers; raw claims are never enough.
+// Applies FIN's signed terminal result exactly once. The binding and the price
+// evidence come from the RECEIPT that Commerce itself recorded, and the source is
+// proved by the FIN signature, not by a callback. Synthetic sandbox only.
 export class SyntheticFinInbox {
-  #verifyBinding;
-  #verifyPrice;
-  #verifyFinResult;
-  constructor(pool, { verifyBinding, verifyPrice, verifyFinResult } = {}) {
-    if (![verifyBinding, verifyPrice, verifyFinResult].every((v) => typeof v === 'function')) {
-      throw new TypeError('Trusted binding, price and FIN result verifiers are required');
+  #finResultVerifier;
+  #priceVerifier;
+  constructor(pool, { finResultVerifier, priceVerifier } = {}) {
+    if (!isFinResultVerifier(finResultVerifier) || !isSignedPriceApprovalVerifier(priceVerifier)) {
+      throw new TypeError('Signed FIN result and price approval verifiers are required');
     }
     this.pool = pool;
-    this.#verifyBinding = verifyBinding;
-    this.#verifyPrice = verifyPrice;
-    this.#verifyFinResult = verifyFinResult;
+    this.#finResultVerifier = finResultVerifier;
+    this.#priceVerifier = priceVerifier;
   }
 
-  async bindAttempt(input) {
-    const binding = structuredClone(input);
-    for (const name of ['referenceId', 'attemptKey', 'orderId', 'paymentRevision']) requireId(binding?.[name], name);
-    for (const name of ['fence', 'intentSeq', 'amountMinor']) positive(binding?.[name], name);
-    if (binding.syntheticOnly !== true || binding.currencyCode !== 'TND') return rejected('SYNTHETIC_ONLY');
-    if (!await safeVerify(this.#verifyBinding, binding) || !await safeVerify(this.#verifyPrice, binding)) return rejected('BINDING_OR_PRICE_UNVERIFIED');
-    const hash = fingerprint(binding);
-    return transaction(this.pool, async (client) => {
-      // The advisory lock covers the absent-row race, including competing orders.
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`synthetic-fin:${binding.referenceId}`]);
-      const old = (await client.query('SELECT * FROM commerce.synthetic_fin_attempts WHERE reference_id=$1 FOR UPDATE', [binding.referenceId])).rows[0];
-      if (old) return old.binding_fingerprint === hash ? { status: 'BOUND', referenceId: binding.referenceId } : rejected('REFERENCE_CONFLICT');
-      const state = (await client.query('SELECT * FROM commerce.payment_state WHERE order_id=$1 FOR UPDATE', [binding.orderId])).rows[0];
-      if (!state || state.payment_revision !== binding.paymentRevision || state.currency_code !== binding.currencyCode ||
-          state.price_status !== 'FINAL_APPROVED' || Number(state.due_minor) < binding.amountMinor) return rejected('PAYMENT_STATE_MISMATCH');
-      try {
-        const inserted = await client.query(`INSERT INTO commerce.synthetic_fin_attempts
-          (reference_id,attempt_key,order_id,revision_before,fence,intent_seq,amount_minor,binding_fingerprint)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING reference_id`,
-        [binding.referenceId,binding.attemptKey,binding.orderId,binding.paymentRevision,binding.fence,binding.intentSeq,binding.amountMinor,hash]);
-        if (!inserted.rowCount) return rejected('REVISION_ALREADY_BOUND');
-      } catch (error) { throw error; }
-      return { status: 'BOUND', referenceId: binding.referenceId };
-    });
+  async applyResult(envelope) {
+    const event = this.#finResultVerifier.open(envelope);
+    if (!event) return rejected('FIN_RESULT_UNVERIFIED');
+    const { keyId, signature } = envelope;
+    try { return await transaction(this.pool, (client) => this.#apply(client, event, { keyId, event, signature })); }
+    catch (error) { if (error instanceof Refusal) return rejected(error.reasonCode); throw error; }
   }
 
-  async applyResult(input) {
-    const event = structuredClone(input);
-    for (const name of ['referenceId', 'attemptKey', 'orderId']) requireId(event?.[name], name);
-    for (const name of ['fence', 'intentSeq', 'resultVersion', 'amountMinor']) positive(event?.[name], name);
-    if (event.syntheticOnly !== true || event.currencyCode !== 'TND' || !['SUCCEEDED', 'NO_EFFECT', 'CANCELLED_NO_EFFECT'].includes(event.status)) return rejected('FIN_RESULT_INVALID');
-    if (!await safeVerify(this.#verifyFinResult, event)) return rejected('FIN_RESULT_UNVERIFIED');
-    const hash = fingerprint(event);
-    return transaction(this.pool, async (client) => {
-      const binding = (await client.query('SELECT * FROM commerce.synthetic_fin_attempts WHERE reference_id=$1 FOR UPDATE', [event.referenceId])).rows[0];
-      if (!binding || binding.attempt_key !== event.attemptKey || binding.order_id !== event.orderId ||
-          Number(binding.fence) !== event.fence || Number(binding.intent_seq) !== event.intentSeq ||
-          Number(binding.amount_minor) !== event.amountMinor) return rejected('FIN_RESULT_BINDING_MISMATCH');
-      const previous = (await client.query('SELECT * FROM commerce.synthetic_fin_inbox WHERE reference_id=$1 AND result_version=$2', [event.referenceId,event.resultVersion])).rows[0];
-      if (previous) return previous.payload_fingerprint === hash ? previous.applied_result : rejected('FIN_RESULT_VERSION_CONFLICT');
-      if (event.resultVersion !== Number(binding.result_version) + 1) return rejected('FIN_RESULT_VERSION_GAP');
-      if (binding.terminal) return rejected('FIN_RESULT_ALREADY_TERMINAL');
-      const state = (await client.query('SELECT * FROM commerce.payment_state WHERE order_id=$1 FOR UPDATE', [event.orderId])).rows[0];
-      if (!state || state.payment_revision !== binding.revision_before || state.currency_code !== event.currencyCode ||
-          state.price_status !== 'FINAL_APPROVED' || (event.status === 'SUCCEEDED' && Number(state.due_minor) < event.amountMinor)) return rejected('PAYMENT_STATE_MISMATCH');
-      const revision = `payment-revision-${randomUUID()}`;
-      const amount = event.status === 'SUCCEEDED' ? event.amountMinor : 0;
-      const updated = await client.query(`UPDATE commerce.payment_state SET paid_minor=paid_minor+$1,due_minor=due_minor-$1,payment_revision=$2
-        WHERE order_id=$3 RETURNING paid_minor,due_minor`, [amount,revision,event.orderId]);
-      const result = { status:'APPLIED', referenceId:event.referenceId, resultVersion:event.resultVersion,
-        finStatus:event.status, paymentRevision:revision, paidToDateMinor:Number(updated.rows[0].paid_minor),
-        amountDueMinor:Number(updated.rows[0].due_minor), syntheticOnly:true };
-      await client.query(`INSERT INTO commerce.synthetic_fin_inbox(reference_id,result_version,payload_fingerprint,payload,applied_result)
-        VALUES($1,$2,$3,$4::jsonb,$5::jsonb)`, [event.referenceId,event.resultVersion,hash,JSON.stringify(event),JSON.stringify(result)]);
-      await client.query('UPDATE commerce.synthetic_fin_attempts SET result_version=$2,terminal=true WHERE reference_id=$1', [event.referenceId,event.resultVersion]);
-      return result;
-    });
+  async #apply(client, event, sealed) {
+    const hash = finResultFingerprint(event);
+    const succeeded = event.status === FinTerminalStatus.Succeeded;
+    // Same lock order as recordMatchedPayment: idempotency key, then reference.
+    // Claiming the key closes the race with a receipt request still in flight.
+    const claimed = !succeeded && (await client.query(`INSERT INTO commerce.idempotency (key,fingerprint) VALUES ($1,$2)
+      ON CONFLICT DO NOTHING RETURNING key`, [event.attemptKey,`fin-terminal:${hash}`])).rowCount > 0;
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`commerce:reference:${event.referenceId}`]);
+    const attempt = (await client.query('SELECT * FROM commerce.synthetic_fin_attempts WHERE reference_id=$1 FOR UPDATE', [event.referenceId])).rows[0];
+    if (!attempt) return this.#acknowledgeWithoutReceipt(client, event, hash, claimed, succeeded);
+    if (attempt.attempt_key !== event.attemptKey || attempt.order_id !== event.orderId || attempt.revision_before !== event.paymentRevision ||
+        Number(attempt.fence) !== event.fence || Number(attempt.intent_seq) !== event.intentSeq || Number(attempt.amount_minor) !== event.amountMinor ||
+        attempt.price_approval_id !== event.priceApprovalId || attempt.price_approval_fingerprint !== event.priceApprovalFingerprint) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
+    const previous = (await client.query('SELECT * FROM commerce.synthetic_fin_inbox WHERE reference_id=$1 AND result_version=$2', [event.referenceId,event.resultVersion])).rows[0];
+    if (previous) { if (previous.payload_fingerprint === hash) return previous.applied_result; throw new Refusal('FIN_RESULT_VERSION_CONFLICT'); }
+    if (attempt.terminal) throw new Refusal('FIN_RESULT_ALREADY_TERMINAL');
+    if (event.resultVersion !== Number(attempt.result_version) + 1) throw new Refusal('FIN_RESULT_VERSION_GAP');
+    const state = (await client.query('SELECT * FROM commerce.payment_state WHERE order_id=$1 FOR UPDATE', [event.orderId])).rows[0];
+    if (!state || state.payment_revision !== attempt.revision_before || state.currency_code !== event.currencyCode ||
+        state.price_approval_id !== attempt.price_approval_id || (succeeded && Number(state.due_minor) < event.amountMinor)) throw new Refusal('PAYMENT_STATE_MISMATCH');
+    if (succeeded) {
+      // Checked as of the receipt: a later expiry must not strand a final result.
+      const evidence = await readVerifiedPrice(client, this.#priceVerifier, { orderId: event.orderId, approvalId: attempt.price_approval_id, at: attempt.price_verified_at });
+      if (!evidence || evidence.fingerprint !== event.priceApprovalFingerprint || evidence.finalTotalMinor !== Number(state.total_minor)) throw new Refusal('FINAL_PRICE_UNVERIFIED');
+    }
+    const revision = `payment-revision-${randomUUID()}`;
+    const updated = (await client.query(`UPDATE commerce.payment_state SET paid_minor=paid_minor+$1,due_minor=due_minor-$1,payment_revision=$2
+      WHERE order_id=$3 RETURNING paid_minor,due_minor`, [succeeded ? event.amountMinor : 0,revision,event.orderId])).rows[0];
+    const result = { status:'APPLIED', referenceId:event.referenceId, resultVersion:event.resultVersion, finStatus:event.status, eventFingerprint:hash,
+      effect:succeeded ? 'PAID' : 'NONE', paymentRevision:revision, paidToDateMinor:Number(updated.paid_minor), amountDueMinor:Number(updated.due_minor), syntheticOnly:true };
+    await client.query(`INSERT INTO commerce.synthetic_fin_inbox(reference_id,result_version,payload_fingerprint,payload,applied_result)
+      VALUES($1,$2,$3,$4::jsonb,$5::jsonb)`, [event.referenceId,event.resultVersion,hash,JSON.stringify(sealed),JSON.stringify(result)]);
+    await client.query('UPDATE commerce.synthetic_fin_attempts SET result_version=$2,terminal=true WHERE reference_id=$1', [event.referenceId,event.resultVersion]);
+    return result;
+  }
+
+  // A no-effect result can arrive when Commerce rejected the request, or never
+  // received it. Nothing changes, but the reference is closed durably so that a
+  // delayed request cannot open a receipt for a reference FIN already released.
+  async #acknowledgeWithoutReceipt(client, event, hash, claimed, succeeded) {
+    if (succeeded) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
+    const decision = (await client.query('SELECT * FROM commerce.payment_decisions WHERE payment_reference_id=$1', [event.referenceId])).rows[0];
+    if (decision) {
+      if (claimed || decision.result.status !== 'REJECTED' || decision.idempotency_key !== event.attemptKey || decision.order_id !== event.orderId ||
+          decision.revision_before !== event.paymentRevision || Number(decision.amount_minor) !== event.amountMinor ||
+          Number(decision.fence) !== event.fence || Number(decision.intent_seq) !== event.intentSeq ||
+          (decision.result.eventFingerprint !== undefined && decision.result.eventFingerprint !== hash)) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
+    } else {
+      if (!claimed) throw new Refusal('FIN_RESULT_BINDING_MISMATCH');
+      const closed = { status:'REJECTED', reasonCode:'FIN_ALREADY_TERMINAL', eventFingerprint:hash };
+      await client.query('UPDATE commerce.idempotency SET result=$2::jsonb WHERE key=$1', [event.attemptKey,JSON.stringify(closed)]);
+      await client.query(`INSERT INTO commerce.payment_decisions
+        (payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
+      [event.referenceId,event.attemptKey,event.orderId,event.paymentRevision,event.amountMinor,event.currencyCode,`fin-terminal:${hash}`,JSON.stringify(closed),event.fence,event.intentSeq]);
+    }
+    return { status:'APPLIED', referenceId:event.referenceId, resultVersion:event.resultVersion, finStatus:event.status,
+      eventFingerprint:hash, effect:'NONE', receiptRecorded:false, syntheticOnly:true };
   }
 }

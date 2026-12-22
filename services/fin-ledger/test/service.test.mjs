@@ -4,7 +4,6 @@ import {
   FinLedgerTraceability,
   FinLedgerOperation,
   PayOperation,
-  VoucherOperation,
   RefundStatus,
   VoucherStatus,
 } from "../src/operations.mjs";
@@ -24,7 +23,7 @@ const schema = JSON.parse(await (await import("node:fs/promises")).readFile(
   "utf8",
 ));
 
-test("F022–F024, F419–F424, and F106–F109 map every public/internal operation to a stable function ID", () => {
+test("F022–F024, F419–F420, and F106–F109 map every public/internal operation to a stable function ID", () => {
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.equal(schema.$defs.Minor.maximum, Number.MAX_SAFE_INTEGER);
   assert.ok(schema.$defs.OrderPaymentSnapshot);
@@ -41,7 +40,6 @@ test("F022–F024, F419–F424, and F106–F109 map every public/internal operat
   assert.equal(FinLedgerTraceability[FinLedgerOperation.F109_REFUND_STATUS_ADVANCE], "F109");
   assert.equal(FinLedgerTraceability[PayOperation.F419_PAYMENT_REFERENCE_CREATE], "F419");
   assert.equal(FinLedgerTraceability[PayOperation.F420_PAYMENT_EXECUTE], "F420");
-  assert.equal(FinLedgerTraceability[VoucherOperation.F424_VOUCHER_CREATE], "F424");
   assert.deepEqual(
     Object.keys(schema["x-c26-operation-result-contracts"]).sort(),
     Object.values(schema["x-c26-functional-traceability"]).flatMap((group) => Object.values(group).flat()).sort(),
@@ -80,97 +78,22 @@ test("sandbox policy is versioned, closed-loop, synthetic-only, and fails closed
   assert.equal(adapter.getSnapshot().refunds[0].status, RefundStatus.Requested);
 });
 
-test("F424 creates INACTIVE, activates ACTIVE, and permanently rejects cash-out and balance transfer", async () => {
-  const harness = createHarness();
-  const { created, activated } = await createActiveVoucher(harness, {
-    voucherId: "voucher-closed-loop",
-    faceValueMinor: 84000,
-  });
-  assert.equal(created.status, "Success");
-  assert.equal(created.result.status, "INACTIVE");
-  assert.equal(created.result.availableMinor, 0);
-  assert.equal(activated.status, "Success");
-  assert.equal(activated.result.status, "ACTIVE");
-  assert.equal(activated.result.availableMinor, 84000);
-  assert.equal(activated.result.realMoneyMoved, false);
-  assert.equal(activated.result.accountingEntryCreated, false);
-
-  const before = harness.adapter.getSnapshot();
-  const cashOut = await harness.port.cashOutVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CASH_OUT, {
-    voucherId: "voucher-closed-loop",
-    amountMinor: 1000,
-  }, { idempotencyKey: "idem-voucher-cash-out" }));
-  const transfer = await harness.port.transferVoucher(makeCommand(VoucherOperation.F424_VOUCHER_TRANSFER, {
-    voucherId: "voucher-closed-loop",
-    targetVoucherId: "voucher-other",
-    amountMinor: 1000,
-  }, { idempotencyKey: "idem-voucher-transfer" }));
-  assert.equal(cashOut.reasonCode, "VOUCHER_CASH_OUT_PROHIBITED");
-  assert.equal(transfer.reasonCode, "VOUCHER_BALANCE_TRANSFER_PROHIBITED");
-  assert.equal(cashOut.result.balanceChanged, false);
-  assert.equal(transfer.result.realMoneyMoved, false);
-  const after = harness.adapter.getSnapshot();
-  assert.equal(after.vouchers[0].balanceMinor, before.vouchers[0].balanceMinor);
-});
-
-test("F424 activation stages F106 before committing the voucher balance", () => {
-  let failMovementId = true;
-  const adapter = createSyntheticFinLedgerAdapter({
-    idFactory: (kind, index) => {
-      if (failMovementId && kind === "synthetic-movement") throw new Error("synthetic F106 ID failure");
-      return `${kind}-${index}`;
-    },
-  });
-  const created = adapter.port.createVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CREATE, {
-    voucherId: "voucher-atomic-activation",
-    faceValueMinor: 9000,
-  }, { idempotencyKey: "idem-atomic-voucher-create" }));
-  assert.equal(created.status, "Success");
-
-  const activationCommand = makeCommand(VoucherOperation.F424_VOUCHER_ACTIVATE, {
-    voucherId: "voucher-atomic-activation",
-    activationEvidenceRef: "synthetic-atomic-proof",
-  }, { idempotencyKey: "idem-atomic-voucher-activate" });
-  assert.throws(() => adapter.port.activateVoucher(activationCommand), /synthetic F106 ID failure/);
-  const afterFailure = adapter.getSnapshot();
-  assert.equal(afterFailure.vouchers[0].status, VoucherStatus.Inactive);
-  assert.equal(afterFailure.vouchers[0].balanceMinor, 0);
-  assert.equal(afterFailure.movements.length, 0);
-  assert.equal(afterFailure.counters.voucherActivations, 0);
-  assert.equal(afterFailure.idempotency.some(({ key }) => key === activationCommand.idempotencyKey), false);
-
-  failMovementId = false;
-  const retry = adapter.port.activateVoucher(activationCommand);
-  assert.equal(retry.status, "Success");
-  assert.equal(adapter.getSnapshot().vouchers[0].balanceMinor, 9000);
-  assert.equal(adapter.getSnapshot().movements.length, 1);
-});
-
-test("activation F106 references are distinct and stable across idempotent retries", () => {
-  const adapter = createSyntheticFinLedgerAdapter();
-  const references = [];
-  for (const voucherId of ["v-one", "v-two"]) {
-    assert.equal(adapter.port.createVoucher(makeCommand(VoucherOperation.F424_VOUCHER_CREATE, {
-      voucherId, faceValueMinor: 1000,
-    }, { idempotencyKey: `create-${voucherId}` })).status, "Success");
-    const command = makeCommand(VoucherOperation.F424_VOUCHER_ACTIVATE, {
-      voucherId, activationEvidenceRef: `evidence-${voucherId}`,
-    }, { idempotencyKey: `activate-${voucherId}` });
-    const first = adapter.port.activateVoucher(command);
-    assert.deepEqual(adapter.port.activateVoucher(command), first);
-    const snapshot = adapter.getSnapshot();
-    const voucher = snapshot.vouchers.find((entry) => entry.voucherId === voucherId);
-    const movements = snapshot.movements.filter((entry) => entry.voucherId === voucherId);
-    assert.equal(movements.length, 1);
-    assert.equal(movements[0].paymentReferenceId, voucher.activationReferenceId);
-    references.push(voucher.activationReferenceId);
-  }
-  assert.notEqual(references[0], references[1]);
+test("F424 issuance and activation are outside this scope: no port, operation or contract exposes them", () => {
+  const { adapter, port } = createHarness();
+  for (const name of ["createVoucher", "activateVoucher", "cashOutVoucher", "transferVoucher", "seedVoucher"]) assert.equal(name in port, false, name);
+  assert.equal(Object.values(FinLedgerTraceability).includes("F424"), false);
+  assert.equal(JSON.stringify(schema).includes("PAY.F424"), false);
+  const voucher = adapter.seedVoucher({ voucherId: "voucher-fixture", balanceMinor: 9000 });
+  assert.equal(voucher.status, VoucherStatus.Active);
+  assert.equal(voucher.scope, "CLICK26_ONLY");
+  assert.equal(adapter.getSnapshot().movements.length, 0);
+  assert.throws(() => adapter.seedVoucher({ voucherId: "voucher-fixture", balanceMinor: 1 }), /must be unique/);
+  assert.throws(() => adapter.seedVoucher({ voucherId: "voucher-negative", balanceMinor: -1 }), TypeError);
 });
 
 test("F420 stages F106 and F107 before committing voucher or evidence state", async () => {
   let failMovementId = false;
-  const harness = createHarness({
+  const harness = createHarness({ signedPrice: true,
     idFactory: (kind, index) => {
       if (failMovementId && kind === "synthetic-movement") throw new Error("synthetic F106 ID failure");
       return `${kind}-${String(index).padStart(4, "0")}`;

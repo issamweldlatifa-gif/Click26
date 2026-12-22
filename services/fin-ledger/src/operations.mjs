@@ -10,13 +10,6 @@ export const PayOperation = Object.freeze({
   F420_PAYMENT_RECONCILE: "PAY.F420.split-payment.reconcile",
 });
 
-export const VoucherOperation = Object.freeze({
-  F424_VOUCHER_CREATE: "PAY.F424.voucher.create",
-  F424_VOUCHER_ACTIVATE: "PAY.F424.voucher.activate",
-  F424_VOUCHER_CASH_OUT: "PAY.F424.voucher.cash-out",
-  F424_VOUCHER_TRANSFER: "PAY.F424.voucher.transfer",
-});
-
 export const FinLedgerOperation = Object.freeze({
   F106_SYNTHETIC_MOVEMENT: "HQ03.F106.synthetic-movement.record",
   F107_COLLECTION_MATCH: "HQ03.F107.collection.match",
@@ -32,10 +25,6 @@ export const FinLedgerTraceability = Object.freeze({
   [PayOperation.F419_PAYMENT_REFERENCE_CREATE]: "F419",
   [PayOperation.F420_PAYMENT_EXECUTE]: "F420",
   [PayOperation.F420_PAYMENT_RECONCILE]: "F420",
-  [VoucherOperation.F424_VOUCHER_CREATE]: "F424",
-  [VoucherOperation.F424_VOUCHER_ACTIVATE]: "F424",
-  [VoucherOperation.F424_VOUCHER_CASH_OUT]: "F424",
-  [VoucherOperation.F424_VOUCHER_TRANSFER]: "F424",
   [FinLedgerOperation.F106_SYNTHETIC_MOVEMENT]: "F106",
   [FinLedgerOperation.F107_COLLECTION_MATCH]: "F107",
   [FinLedgerOperation.F108_SETTLEMENT_ELIGIBILITY_READ]: "F108",
