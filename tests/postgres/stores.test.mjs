@@ -206,7 +206,12 @@ test('restricted service roles cannot perform schema DDL or change migration rec
     await assert.rejects(() => pool.query(`DELETE FROM ${schema}.${auditTable}`),{code:'42501'});
     const auditId = schema === 'commerce' ? 'payment_reference_id' : 'reference_id';
     await assert.rejects(() => pool.query(`UPDATE ${schema}.${auditTable} SET ${auditId} = ${auditId}`), {code:'42501'});
-    if (schema === 'fin_ledger') await assert.rejects(() => pool.query('UPDATE fin_ledger.supplement_evidence SET amount_minor=amount_minor'), {code:'42501'});
+    if (schema === 'fin_ledger') {
+      await assert.rejects(() => pool.query('UPDATE fin_ledger.supplement_evidence SET amount_minor=amount_minor'), {code:'42501'});
+      for (const column of ['reference_id','order_id','payment_revision','amount_minor','currency_code','synthetic_only']) {
+        await assert.rejects(() => pool.query(`UPDATE fin_ledger.payment_references SET ${column}=${column}`), {code:'42501'});
+      }
+    }
   }
 });
 

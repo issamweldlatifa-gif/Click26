@@ -5,7 +5,7 @@ const configurations = [
     idempotency:'SELECT,INSERT,UPDATE', payment_state:'SELECT,INSERT,UPDATE', payment_matches:'SELECT,INSERT', payment_decisions:'SELECT,INSERT', synthetic_fin_attempts:'SELECT,INSERT,UPDATE', synthetic_fin_inbox:'SELECT,INSERT', schema_migrations:'SELECT',
   }],
   [process.env.FIN_LEDGER_MIGRATION_DATABASE_URL,'fin_ledger','c26_fin_app', {
-    idempotency:'SELECT,INSERT,UPDATE', vouchers:'SELECT,INSERT,UPDATE', payment_references:'SELECT,INSERT,UPDATE',
+    idempotency:'SELECT,INSERT,UPDATE', vouchers:'SELECT,INSERT,UPDATE', payment_references:'SELECT,INSERT',
     supplement_evidence:'SELECT,INSERT', payment_reservations:'SELECT,INSERT,UPDATE', synthetic_movements:'SELECT,INSERT',
     collection_matches:'SELECT,INSERT', synthetic_terminal_outbox:'SELECT,INSERT', schema_migrations:'SELECT',
   }],
@@ -20,6 +20,9 @@ for (const [url,schema,role,tables] of configurations) {
     await client.query(`GRANT USAGE ON SCHEMA ${schema} TO ${role}`);
     for (const [table,privileges] of Object.entries(tables)) await client.query(`GRANT ${privileges} ON ${schema}.${table} TO ${role}`);
     // SELECT FOR UPDATE requires UPDATE on at least one column. This flag is CHECKed true.
-    if (schema === 'fin_ledger') await client.query(`GRANT UPDATE (synthetic_only) ON fin_ledger.supplement_evidence TO ${role}`);
+    if (schema === 'fin_ledger') {
+      await client.query(`GRANT UPDATE (synthetic_only) ON fin_ledger.supplement_evidence TO ${role}`);
+      await client.query(`GRANT UPDATE (status, fence_counter, intent_counter) ON fin_ledger.payment_references TO ${role}`);
+    }
   } finally { await client.end(); }
 }
