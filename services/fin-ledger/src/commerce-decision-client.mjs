@@ -43,5 +43,16 @@ export function createSyntheticFinRuntime({ pool, commerceClient }) {
   return runtime;
 }
 
+// Explicit sandbox-only composition: enables transactional fence allocation but
+// cannot authorize a no-effect release. It is not a production FIN authority.
+// Deliberately do not accept a callback from callers of this factory.
+export function createFencedFinTestRuntime({ pool, commerceClient }) {
+  if (!pool || !trustedClients.has(commerceClient)) throw new TypeError('A configured authenticated Commerce client is required');
+  const finAuthority = Object.freeze({ decideNoEffect: async () => ({ status:'UNKNOWN' }) });
+  const runtime = new PostgresFinLedgerStore(pool, {commerceClient,finAuthority});
+  syntheticRuntimes.add(runtime);
+  return runtime;
+}
+
 export function isSyntheticFinRuntime(runtime) { return syntheticRuntimes.has(runtime); }
 export function isCommerceDecisionClient(client) { return trustedClients.has(client); }

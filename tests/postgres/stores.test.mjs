@@ -11,7 +11,7 @@ import { PostgresFinLedgerStore } from '../../services/fin-ledger/src/postgres-s
 import { finMigrations } from '../../services/fin-ledger/src/migrations.mjs';
 import { commerceMigrations } from '../../services/commerce-orders/src/migrations.mjs';
 import { createCommerceDecisionServer } from '../../services/commerce-orders/src/decision-https.mjs';
-import { createCommerceDecisionClient, createSyntheticFinRuntime } from '../../services/fin-ledger/src/commerce-decision-client.mjs';
+import { createCommerceDecisionClient, createSyntheticFinRuntime, createFencedFinTestRuntime } from '../../services/fin-ledger/src/commerce-decision-client.mjs';
 import { createTestCertificates } from './tls-fixture.mjs';
 import { createSyntheticPaymentFlow } from '../../services/fin-ledger/src/synthetic-payment-flow.mjs';
 
@@ -488,6 +488,35 @@ test('sandbox coordinator retains hold after Commerce rejection without FIN deci
   assert.equal(result.status,'UNKNOWN'); assert.deepEqual(await flow.reconcile({reservation,commerceCommand}),result);
   const row=(await pools[2].query('SELECT balance_minor,reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0];
   assert.equal(Number(row.balance_minor),100); assert.equal(Number(row.reserved_minor),100);
+});
+
+test('fenced test composition holds after receipt, rejection and timeout, including replay', async () => {
+  assert.throws(() => createFencedFinTestRuntime({pool:pools[2],commerceClient:{}}), /authenticated Commerce client/);
+  const fin=createFencedFinTestRuntime({pool:pools[2],commerceClient});
+  for (const scenario of ['receipt','rejected','timeout']) {
+    const voucherId=id(`fenced-flow-${scenario}-voucher`),referenceId=id(`fenced-flow-${scenario}-ref`);
+    const attemptKey=id(`fenced-flow-${scenario}-key`),orderId=id(`fenced-flow-${scenario}-order`),revision=id(`fenced-flow-${scenario}-rev`);
+    await fin.createVoucher({voucherId,balanceMinor:100});
+    await fin.createReference({referenceId,orderId,paymentRevision:revision,amountMinor:100});
+    const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
+    const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:revision,idempotencyKey:attemptKey,currencyCode:'TND',paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
+    const commerce={recordMatchedPayment:async () => {
+      if (scenario === 'timeout') throw new Error('simulated timeout');
+      return {status:scenario === 'receipt' ? 'RECEIPT' : 'REJECTED'};
+    }};
+    const flow=createSyntheticPaymentFlow({fin,commerce});
+    assert.equal((await flow.execute({reservation,commerceCommand})).status,'UNKNOWN');
+    assert.equal((await flow.reconcile({reservation,commerceCommand})).status,'UNKNOWN');
+    const replay=await fin.reservePayment(reservation);
+    assert.equal(replay.fence,1); assert.equal(replay.intentSeq,1);
+    const row=(await pools[2].query(`SELECT r.status,r.fence_counter,r.intent_counter,p.state,p.fence,p.intent_seq,p.reconciliation_required,v.reserved_minor
+      FROM fin_ledger.payment_references r JOIN fin_ledger.payment_reservations p USING(reference_id)
+      JOIN fin_ledger.vouchers v ON v.voucher_id=p.voucher_id WHERE r.reference_id=$1`,[referenceId])).rows[0];
+    assert.equal(row.status,'RESERVED'); assert.equal(row.state,'RESERVED'); assert.equal(row.reconciliation_required,true);
+    for (const key of ['fence_counter','intent_counter','fence','intent_seq']) assert.equal(Number(row[key]),1);
+    assert.equal(Number(row.reserved_minor),100);
+    assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.synthetic_terminal_outbox WHERE reference_id=$1',[referenceId])).rows[0].n,0);
+  }
 });
 
 test('Commerce serializes a shared reference even when different orders race', async () => {
