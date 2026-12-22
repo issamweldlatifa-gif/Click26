@@ -16,7 +16,9 @@ async function withDatabase(run) {
     await admin.query(`CREATE DATABASE ${name}`);
     const pool=createPool(url.toString());
     try { await run(pool); } finally { await pool.end(); }
-  } finally { await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.end(); }
+  // Not FORCE: pool.end() returns before the server closes the session, and
+  // killing it then raises a late error. A plain DROP waits for it to finish.
+  } finally { await admin.query(`DROP DATABASE IF EXISTS ${name}`); await admin.end(); }
 }
 const versions=async (pool,schema) => (await pool.query(`SELECT max(version) v FROM ${schema}.schema_migrations`)).rows[0].v;
 const reserve=async (pool,state='RESERVED') => {
