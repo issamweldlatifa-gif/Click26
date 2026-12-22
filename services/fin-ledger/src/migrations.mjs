@@ -6,4 +6,5 @@ export const finMigrations = [
   { version: '005', url: new URL('../migrations/005_synthetic_terminal_outbox.sql', import.meta.url) },
   { version: '006', url: new URL('../migrations/006_synthetic_movement_origin.sql', import.meta.url) },
   { version: '007', url: new URL('../migrations/007_synthetic_effect_binding.sql', import.meta.url) },
+  { version: '008', url: new URL('../migrations/008_f420_fence_counters.sql', import.meta.url) },
 ];

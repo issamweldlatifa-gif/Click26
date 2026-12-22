@@ -617,7 +617,7 @@ test('synthetic FIN no-effect updates revision once; a failed inbox insert rolls
 test('synthetic FIN terminal release is atomic, fenced, durable and replayable to Commerce inbox', async () => {
   let decisionStatus='UNKNOWN';
   // Local test fixture, not an identity or an authorized production policy.
-  const authority={issueFence:async () => ({fence:7,intentSeq:2}), decideNoEffect:async input => ({...input,status:decisionStatus})};
+  const authority={decideNoEffect:async input => ({...input,status:decisionStatus})};
   const fin=new PostgresFinLedgerStore(pools[2],{finAuthority:authority});
   const inbox=new SyntheticFinInbox(pools[0],{verifyBinding:async () => true,verifyPrice:async () => true,verifyFinResult:async () => true});
   const orderId=id('terminal-order'), ref=id('terminal-ref'), attempt=id('terminal-attempt'), voucherId=id('terminal-voucher'), evidenceRef=id('terminal-evidence'), revision=id('terminal-revision');
@@ -625,8 +625,9 @@ test('synthetic FIN terminal release is atomic, fenced, durable and replayable t
   await fin.createVoucher({voucherId,balanceMinor:500}); await fin.createEvidence({evidenceRef,amountMinor:300});
   await fin.createReference({referenceId:ref,orderId,paymentRevision:revision,amountMinor:700});
   const reservation={referenceId:ref,idempotencyKey:attempt,voucherId,voucherMinor:400,supplementMinor:300,evidenceRef,syntheticOnly:true};
-  assert.equal((await fin.reservePayment(reservation)).status,'RESERVED');
-  const binding={referenceId:ref,attemptKey:attempt,orderId,paymentRevision:revision,fence:7,intentSeq:2,amountMinor:700,currencyCode:'TND',syntheticOnly:true};
+  const held = await fin.reservePayment(reservation);
+  assert.equal(held.status,'RESERVED');
+  const binding={referenceId:ref,attemptKey:attempt,orderId,paymentRevision:revision,fence:held.fence,intentSeq:held.intentSeq,amountMinor:700,currencyCode:'TND',syntheticOnly:true};
   assert.equal((await inbox.bindAttempt(binding)).status,'BOUND');
   assert.equal((await fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt})).status,'UNKNOWN');
   assert.equal(Number((await pools[2].query('SELECT reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0].reserved_minor),400);
@@ -684,4 +685,39 @@ test('F107 cannot be committed without the matching finalized reservation', asyn
   await f1.reservePayment({referenceId,voucherId,evidenceRef,idempotencyKey:id('unfinal-f107-attempt'),voucherMinor:50,supplementMinor:50,syntheticOnly:true});
   await assert.rejects(pools[2].query('INSERT INTO fin_ledger.collection_matches(reference_id,evidence_ref,amount_minor) VALUES($1,$2,50)',[referenceId,evidenceRef]), {code:'23514'});
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.collection_matches WHERE reference_id=$1',[referenceId])).rows[0].n,0);
+});
+
+test('FIN allocates fence once inside reservation idempotency; rollback and process death are safe', async () => {
+  // Fixture is deliberately unable to approve any terminal decision.
+  const authority={decideNoEffect:async () => ({status:'UNKNOWN'})};
+  const one=new PostgresFinLedgerStore(pools[2],{finAuthority:authority});
+  const two=new PostgresFinLedgerStore(pools[3],{finAuthority:authority});
+  const voucherId=id('fence-voucher'),referenceId=id('fence-ref'),attemptKey=id('fence-attempt');
+  await one.createVoucher({voucherId,balanceMinor:500});
+  await one.createReference({referenceId,orderId:id('fence-order'),paymentRevision:id('fence-revision'),amountMinor:100});
+  const input={referenceId,idempotencyKey:attemptKey,voucherId,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
+  await migrationPools[1].query("CREATE FUNCTION fin_ledger.test_fence_insert_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected reservation failure'; END $$");
+  await migrationPools[1].query('CREATE TRIGGER test_fence_insert_failure BEFORE INSERT ON fin_ledger.payment_reservations FOR EACH ROW EXECUTE FUNCTION fin_ledger.test_fence_insert_failure()');
+  try { await assert.rejects(one.reservePayment(input),/injected reservation failure/); }
+  finally { await migrationPools[1].query('DROP TRIGGER test_fence_insert_failure ON fin_ledger.payment_reservations'); await migrationPools[1].query('DROP FUNCTION fin_ledger.test_fence_insert_failure()'); }
+  let ref=(await pools[2].query('SELECT status,fence_counter,intent_counter FROM fin_ledger.payment_references WHERE reference_id=$1',[referenceId])).rows[0];
+  assert.equal(ref.status,'OPEN'); assert.equal(Number(ref.fence_counter),0); assert.equal(Number(ref.intent_counter),0);
+  assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.idempotency WHERE key=$1',[attemptKey])).rows[0].n,0);
+  const [a,b]=await Promise.all([one.reservePayment(input),two.reservePayment(input)]);
+  assert.equal(a.status,'RESERVED'); assert.deepEqual(a,b); assert.equal(a.fence,1); assert.equal(a.intentSeq,1);
+  assert.deepEqual(await two.reservePayment(input),a);
+  assert.equal((await one.reservePayment({...input,voucherMinor:99})).reasonCode,'IDEMPOTENCY_PAYLOAD_CONFLICT');
+  ref=(await pools[2].query('SELECT fence_counter,intent_counter FROM fin_ledger.payment_references WHERE reference_id=$1',[referenceId])).rows[0];
+  assert.equal(Number(ref.fence_counter),1); assert.equal(Number(ref.intent_counter),1);
+  const stored=(await pools[2].query('SELECT fence,intent_seq FROM fin_ledger.payment_reservations WHERE reference_id=$1',[referenceId])).rows[0];
+  assert.equal(Number(stored.fence),a.fence); assert.equal(Number(stored.intent_seq),a.intentSeq);
+  const crashRef=id('fence-crash-ref'), crashKey=id('fence-crash-key');
+  await one.createReference({referenceId:crashRef,orderId:id('fence-crash-order'),paymentRevision:id('fence-crash-rev'),amountMinor:100});
+  const crashInput={...input,referenceId:crashRef,idempotencyKey:crashKey};
+  await crashAfterCommit('./worker-fenced-fin.mjs',{input:crashInput,crashAfterCommit:true});
+  const replay=await runIsolatedWorker('./worker-fenced-fin.mjs',{input:crashInput});
+  assert.equal(replay.status,'RESERVED'); assert.equal(replay.fence,1); assert.equal(replay.intentSeq,1);
+  assert.deepEqual(await one.reservePayment(crashInput),replay);
+  const crashCounters=(await pools[2].query('SELECT fence_counter,intent_counter FROM fin_ledger.payment_references WHERE reference_id=$1',[crashRef])).rows[0];
+  assert.equal(Number(crashCounters.fence_counter),1); assert.equal(Number(crashCounters.intent_counter),1);
 });

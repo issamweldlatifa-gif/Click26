@@ -11,7 +11,7 @@ export class PostgresFinLedgerStore {
   constructor(pool, options = {}) {
     if (!options || Object.keys(options).some((key) => key !== 'commerceClient' && key !== 'finAuthority')) throw new TypeError('Only an authenticated Commerce client or FIN authority may be configured');
     const { commerceClient, finAuthority } = options;
-    if (finAuthority !== undefined && (!finAuthority || typeof finAuthority.issueFence !== 'function' || typeof finAuthority.decideNoEffect !== 'function')) throw new TypeError('FIN-owned fence and terminal decision functions required');
+    if (finAuthority !== undefined && (!finAuthority || typeof finAuthority.decideNoEffect !== 'function')) throw new TypeError('FIN-owned terminal decision function required');
     this.#finAuthority = finAuthority;
     if (commerceClient !== undefined && !isCommerceDecisionClient(commerceClient)) throw new TypeError('Authenticated Commerce client required');
     this.pool = pool;
@@ -188,11 +188,6 @@ export class PostgresFinLedgerStore {
     else if (input.evidenceRef != null) throw new TypeError('Evidence is only valid with a supplement');
     if (input.syntheticOnly !== true) return reject('SYNTHETIC_ONLY');
     if (!Number.isSafeInteger(input.voucherMinor + input.supplementMinor)) throw new TypeError('Amount overflow');
-    let issued = null;
-    if (this.#finAuthority) {
-      try { issued = await this.#finAuthority.issueFence(structuredClone(input)); } catch { return reject('FIN_FENCE_UNAVAILABLE'); }
-      if (!issued || !Number.isSafeInteger(issued.fence) || issued.fence < 1 || !Number.isSafeInteger(issued.intentSeq) || issued.intentSeq < 1) return reject('FIN_FENCE_UNAVAILABLE');
-    }
     try {
       return await transaction(this.pool, (client) => idempotent(client, 'fin_ledger', input.idempotencyKey, { ...input, operation: 'fin.reserve' }, async () => {
         const ref = (await client.query('SELECT * FROM fin_ledger.payment_references WHERE reference_id = $1 FOR UPDATE', [input.referenceId])).rows[0];
@@ -206,12 +201,25 @@ export class PostgresFinLedgerStore {
           const used = await client.query("SELECT 1 FROM fin_ledger.payment_reservations WHERE evidence_ref = $1 AND state IN ('RESERVED','FINALIZED')", [input.evidenceRef]);
           if (used.rowCount) return reject('EVIDENCE_ALREADY_USED');
         }
+        let issued = null;
+        if (this.#finAuthority) {
+          // The idempotency row and reference are locked. The counter and the
+          // reservation commit together; retries return the stored result and
+          // never consult an external fence issuer or advance the counter.
+          const updated = await client.query(`UPDATE fin_ledger.payment_references
+            SET fence_counter=fence_counter+1,intent_counter=intent_counter+1
+            WHERE reference_id=$1 AND fence_counter < 9007199254740991 AND intent_counter < 9007199254740991
+            RETURNING fence_counter,intent_counter`, [input.referenceId]);
+          if (!updated.rowCount) return reject('FIN_FENCE_EXHAUSTED');
+          issued = {fence:Number(updated.rows[0].fence_counter),intentSeq:Number(updated.rows[0].intent_counter)};
+        }
         await client.query('UPDATE fin_ledger.vouchers SET reserved_minor = reserved_minor + $1 WHERE voucher_id = $2', [input.voucherMinor,input.voucherId]);
         await client.query("UPDATE fin_ledger.payment_references SET status = 'RESERVED' WHERE reference_id = $1", [input.referenceId]);
         await client.query(`INSERT INTO fin_ledger.payment_reservations (reference_id,attempt_key,voucher_id,voucher_minor,evidence_ref,supplement_minor,state,fence,intent_seq)
           VALUES ($1,$2,$3,$4,$5,$6,'RESERVED',$7,$8)`, [input.referenceId,input.idempotencyKey,input.voucherId,input.voucherMinor,input.evidenceRef ?? null,input.supplementMinor,issued?.fence ?? null,issued?.intentSeq ?? null]);
         return { status: 'RESERVED', referenceId: input.referenceId, attemptKey: input.idempotencyKey,
-          voucherMinor: input.voucherMinor, supplementMinor: input.supplementMinor, syntheticOnly: true, realMoneyMoved: false };
+          voucherMinor: input.voucherMinor, supplementMinor: input.supplementMinor,
+          ...(issued ?? {}), syntheticOnly: true, realMoneyMoved: false };
       }));
     } catch (error) {
       if (error.code === '23505') return reject('RESERVATION_CONFLICT');
