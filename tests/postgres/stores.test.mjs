@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
-import { createPool, migrate } from '../../packages/pg-store/index.mjs';
+import { createPool, migrate, transaction, idempotent } from '../../packages/pg-store/index.mjs';
+import { readFile } from 'node:fs/promises';
 import { PostgresCommerceStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { SyntheticFinInbox } from '../../services/commerce-orders/src/synthetic-fin-inbox.mjs';
 import { PostgresFinLedgerStore } from '../../services/fin-ledger/src/postgres-store.mjs';
@@ -145,20 +146,29 @@ test('separate Node processes compete for the same commerce revision', async () 
   } finally { workers.forEach(w=>{if (w.connected) w.kill();}); }
 });
 
-test('durable activation has a unique retry-stable F106 reference', async () => {
-  const refs=[];
-  for (const n of [1,2]) {
-    const voucherId=id(`activation-${n}`);
-    await f1.createInactiveVoucher({voucherId,faceValueMinor:200});
-    const command={voucherId,idempotencyKey:id(`activation-key-${n}`),activationEvidenceRef:id(`activation-evidence-${n}`),syntheticOnly:true};
-    const result=await f1.activateVoucher(command);
-    assert.equal(result.status,'ACTIVATED');
-    assert.deepEqual(await f2.activateVoucher(command),result);
-    const row=(await pools[2].query("SELECT reference_id FROM fin_ledger.synthetic_movements WHERE voucher_id=$1 AND movement_kind='ACTIVATION'",[voucherId])).rows;
-    assert.equal(row.length,1); assert.equal(row[0].reference_id,result.activationReferenceId);
-    refs.push(result.activationReferenceId);
+test('F424 PostgreSQL activation is outside scope and its storage is absent', async () => {
+  assert.equal(typeof f1.createInactiveVoucher,'undefined');
+  assert.equal(typeof f1.activateVoucher,'undefined');
+  const columns=(await pools[2].query(`SELECT column_name FROM information_schema.columns
+    WHERE table_schema='fin_ledger' AND table_name='vouchers' AND column_name=ANY($1::text[])`,
+    [['face_value_minor','activation_reference_id','activation_evidence_ref']])).rows;
+  assert.deepEqual(columns,[]);
+});
+
+test('removing F424 storage refuses existing activation metadata or movements', async () => {
+  const sql=await readFile(new URL('../../services/fin-ledger/migrations/009_remove_f424_postgres.sql',import.meta.url),'utf8');
+  for (const scenario of ['metadata','movement']) {
+    const client=await migrationPools[1].connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('ALTER TABLE fin_ledger.synthetic_movements DROP CONSTRAINT synthetic_postgres_f420_only');
+      await client.query('ALTER TABLE fin_ledger.vouchers ADD COLUMN face_value_minor bigint, ADD COLUMN activation_reference_id text, ADD COLUMN activation_evidence_ref text');
+      const voucherId=id(`legacy-${scenario}`);
+      await client.query("INSERT INTO fin_ledger.vouchers(voucher_id,status,balance_minor,currency_code,face_value_minor) VALUES ($1,'ACTIVE',1,'TND',$2)",[voucherId,scenario==='metadata'?1:null]);
+      if (scenario==='movement') await client.query("INSERT INTO fin_ledger.synthetic_movements(movement_id,reference_id,voucher_id,movement_kind,amount_minor,operation) VALUES ($1,$2,$3,'ACTIVATION',1,'F424')",[id('legacy-movement'),id('legacy-ref'),voucherId]);
+      await assert.rejects(client.query(sql),/F424 data requires separate reconciliation/);
+    } finally { await client.query('ROLLBACK'); client.release(); }
   }
-  assert.notEqual(refs[0],refs[1]);
 });
 
 test('Unknown retains reservation; failed FIN finalize rolls back and retry finalizes once', async () => {
@@ -310,11 +320,12 @@ test('a new process resumes each persisted phase and replays the same FIN and Co
 });
 
 test('caller-supplied operation cannot collide idempotency across FIN operations', async () => {
-  const voucherId=id('operation-voucher'),referenceId=id('operation-ref');
-  await f1.createInactiveVoucher({voucherId,faceValueMinor:100});
+  const voucherId=id('operation-voucher'),referenceId=id('operation-ref'),key=id('operation-key');
+  await f1.createVoucher({voucherId,balanceMinor:100});
   await f1.createReference({referenceId,orderId:id('operation-order'),paymentRevision:id('operation-rev'),amountMinor:100});
-  const input={voucherId,referenceId,idempotencyKey:id('operation-key'),activationEvidenceRef:id('operation-proof'),voucherMinor:100,supplementMinor:0,syntheticOnly:true,operation:'spoof'};
-  assert.equal((await f1.activateVoucher(input)).status,'ACTIVATED');
+  const input={voucherId,referenceId,idempotencyKey:key,voucherMinor:100,supplementMinor:0,syntheticOnly:true,operation:'spoof'};
+  // Simulate a different FIN operation, not a removed activation endpoint.
+  await transaction(pools[2], client => idempotent(client,'fin_ledger',key,{...input,operation:'fin.other'},async()=>({status:'DONE'})));
   assert.equal((await f2.reservePayment(input)).reasonCode,'IDEMPOTENCY_PAYLOAD_CONFLICT');
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.payment_reservations WHERE reference_id=$1',[referenceId])).rows[0].n,0);
 });
@@ -597,9 +608,16 @@ test('F420 redemption uniqueness is scoped to the synthetic operation', async ()
   await assert.rejects(insert(id('scope-not-finalized'), 'REDEMPTION', 'F420'), {code:'23514'});
   await assert.rejects(insert(id('scope-null'), 'REDEMPTION', null), { code: '23502' });
   await assert.rejects(insert(id('scope-mislabel'), 'REDEMPTION', 'F424'), { code: '23514' });
-  // F424 activation remains outside the F420 redemption uniqueness constraint.
-  await insert(id('scope-other-1'), 'ACTIVATION', 'F424');
-  await insert(id('scope-other-2'), 'ACTIVATION', 'F424');
+  // New sandbox scope forbids F424, without changing the earlier uniqueness index.
+  await assert.rejects(insert(id('scope-other'), 'ACTIVATION', 'F424'), {code:'23514'});
+  const admin=await migrationPools[1].connect();
+  try {
+    await admin.query('BEGIN');
+    await admin.query('ALTER TABLE fin_ledger.synthetic_movements DROP CONSTRAINT synthetic_postgres_f420_only');
+    const sql=`INSERT INTO fin_ledger.synthetic_movements(movement_id,reference_id,voucher_id,movement_kind,amount_minor,operation) VALUES ($1,$2,$3,'ACTIVATION',1,'F424')`;
+    await admin.query(sql,[id('scope-other-1'),referenceId,voucherId]);
+    await admin.query(sql,[id('scope-other-2'),referenceId,voucherId]);
+  } finally { await admin.query('ROLLBACK'); admin.release(); }
 });
 
 test('synthetic FIN inbox fences, orders, deduplicates and atomically applies one terminal result', async () => {

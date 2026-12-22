@@ -34,26 +34,6 @@ export class PostgresFinLedgerStore {
     await this.pool.query(`INSERT INTO fin_ledger.supplement_evidence (evidence_ref,amount_minor,currency_code) VALUES ($1,$2,'TND')`, [evidenceRef,amountMinor]);
   }
 
-  async createInactiveVoucher({ voucherId, faceValueMinor }) {
-    requireId(voucherId, 'voucherId'); requireMinor(faceValueMinor, 'faceValueMinor', false);
-    await this.pool.query(`INSERT INTO fin_ledger.vouchers (voucher_id,status,balance_minor,face_value_minor,currency_code) VALUES ($1,'INACTIVE',0,$2,'TND')`, [voucherId,faceValueMinor]);
-  }
-
-  async activateVoucher(input) {
-    for (const field of ['voucherId', 'idempotencyKey', 'activationEvidenceRef']) requireId(input[field], field);
-    if (input.syntheticOnly !== true) return reject('SYNTHETIC_ONLY');
-    return transaction(this.pool, (client) => idempotent(client, 'fin_ledger', input.idempotencyKey, { ...input, operation: 'fin.activate' }, async () => {
-      const voucher = (await client.query('SELECT * FROM fin_ledger.vouchers WHERE voucher_id=$1 FOR UPDATE', [input.voucherId])).rows[0];
-      if (!voucher || voucher.status !== 'INACTIVE' || voucher.face_value_minor === null) return reject('VOUCHER_NOT_INACTIVE');
-      const referenceId = `voucher-activation-${Buffer.from(input.voucherId, 'utf16le').toString('hex')}`;
-      await client.query(`INSERT INTO fin_ledger.synthetic_movements (movement_id,reference_id,voucher_id,movement_kind,amount_minor,operation) VALUES ($1,$2,$3,'ACTIVATION',$4,'F424')`,
-        [`movement-${randomUUID()}`,referenceId,input.voucherId,voucher.face_value_minor]);
-      await client.query(`UPDATE fin_ledger.vouchers SET status='ACTIVE',balance_minor=face_value_minor,activation_reference_id=$2,activation_evidence_ref=$3 WHERE voucher_id=$1`,
-        [input.voucherId,referenceId,input.activationEvidenceRef]);
-      return { status: 'ACTIVATED', voucherId: input.voucherId, activationReferenceId: referenceId, syntheticOnly: true, realMoneyMoved: false };
-    }));
-  }
-
   // This only records uncertainty. No timeout or Unknown releases a reservation.
   async markReconciliationRequired({ referenceId, attemptKey }) {
     requireId(referenceId, 'referenceId'); requireId(attemptKey, 'attemptKey');
