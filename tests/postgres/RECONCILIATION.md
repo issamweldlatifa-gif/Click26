@@ -24,6 +24,7 @@ Every database so far is synthetic and disposable, so the correct action today i
 | FIN `011` | Q6 | Why do the status, the hold and the reservation disagree? Find the cause first. |
 | FIN `012` | Q7 | Does Commerce hold the same result? An old `DELIVERED` has no provable acknowledgement, and an old event has no seal. |
 | Commerce `007` | Q8 | Does FIN hold the same signed event? If not, treat the payment as unexplained. |
+| Commerce `008` | Q9 | Did FIN really make this request, with this fence? A decision without FIN's sealed statement may hold a false fence. |
 
 ```sql
 -- Q1 (Commerce at 003)
@@ -49,6 +50,9 @@ SELECT o.reference_id, o.result_version, o.payload, o.key_id, o.signature, d.sta
  LEFT JOIN fin_ledger.synthetic_outbox_deliveries d USING (reference_id, result_version) ORDER BY o.outbox_seq;
 -- Q8 (Commerce at 006)
 SELECT reference_id, result_version, payload_fingerprint, payload, applied_result FROM commerce.synthetic_fin_inbox;
+-- Q9 (Commerce at 007)
+SELECT d.payment_reference_id, d.idempotency_key, d.order_id, d.fence, d.result->>'status' AS status, a.terminal FROM commerce.payment_decisions d
+ LEFT JOIN commerce.synthetic_fin_attempts a ON a.reference_id = d.payment_reference_id ORDER BY d.order_id, d.fence;
 ```
 
 ## Rows that upgrade but still need attention

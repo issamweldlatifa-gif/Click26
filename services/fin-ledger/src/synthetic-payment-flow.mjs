@@ -5,9 +5,10 @@ const unknown = (referenceId,attemptKey,reasonCode) => ({status:'UNKNOWN',refere
 // Isolated sandbox coordinator, NOT wired to Sprint 2 or a production endpoint.
 // FIN and Commerce retain separate local transactions; a retry uses the same input.
 // The flow ends at FIN's durable decision. The outbox worker, not this caller,
-// carries that decision to Commerce.
+// carries that decision to Commerce. `commerce` is the mTLS client; its answer is
+// not trusted as such, because FIN reads the receipt back before it decides.
 export function createSyntheticPaymentFlow({fin,commerce}) {
-  if (!isSyntheticFinRuntime(fin) || !commerce || typeof commerce.recordMatchedPayment !== 'function')
+  if (!isSyntheticFinRuntime(fin) || !commerce || typeof commerce.recordReceipt !== 'function')
     throw new TypeError('Synthetic flow requires an authenticated FIN runtime and a Commerce port');
 
   async function hold(referenceId,attemptKey,reasonCode) {
@@ -41,9 +42,11 @@ export function createSyntheticPaymentFlow({fin,commerce}) {
       attempt.amountMinor !== commerceCommand.amountMinor || attempt.currencyCode !== commerceCommand.currencyCode) {
       return hold(referenceId,attemptKey,'FIN_COMMERCE_INPUT_MISMATCH');
     }
-    if (!Number.isSafeInteger(reserved.fence) || !Number.isSafeInteger(reserved.intentSeq)) return hold(referenceId,attemptKey,'FIN_FENCE_MISSING');
-    let decision;
-    try { decision=await commerce.recordMatchedPayment({...commerceCommand,fence:reserved.fence,intentSeq:reserved.intentSeq}); }
+    let statement, decision;
+    try { statement=await fin.stateHold({referenceId,attemptKey}); }
+    catch { return hold(referenceId,attemptKey,'FIN_READ_UNKNOWN'); }
+    if (!statement) return hold(referenceId,attemptKey,'FIN_HOLD_NOT_STATED');
+    try { decision=await commerce.recordReceipt(statement); }
     catch { return hold(referenceId,attemptKey,'COMMERCE_RECEIPT_UNKNOWN'); }
     if (decision?.status === 'RECEIPT') {
       try {

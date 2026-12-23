@@ -5,8 +5,6 @@ import { randomUUID } from 'node:crypto';
 import { createPool, migrate } from '../../packages/pg-store/index.mjs';
 import { finMigrations } from '../../services/fin-ledger/src/migrations.mjs';
 import { commerceMigrations } from '../../services/commerce-orders/src/migrations.mjs';
-import { SyntheticFinInbox } from '../../services/commerce-orders/src/synthetic-fin-inbox.mjs';
-import { createSignedFixture } from './signed-fixture.mjs';
 
 const adminUrl=process.env.PG_TEST_ADMIN_URL;
 if (!adminUrl || process.env.C26_ALLOW_DISPOSABLE_POSTGRES_SETUP !== '1') throw new Error('Explicit disposable PostgreSQL setup opt-in required');
@@ -82,22 +80,17 @@ test('FIN upgrade refuses releases without a signed decision and holds that do n
     });
 });
 
-test('an older no-effect acknowledgement without an inbox row is completed by delivering the event again', () => withDatabase(async (pool) => {
-  const {resultSigner,finResultVerifier,priceVerifier,installSealKeys}=createSignedFixture();
-  const event={eventVersion:1,referenceId:'r',attemptKey:'k',orderId:'o',paymentRevision:'p',fence:1,intentSeq:1,resultVersion:1,amountMinor:10,currencyCode:'TND',status:'NO_EFFECT',priceApprovalId:'a',priceApprovalFingerprint:'a'.repeat(64),syntheticOnly:true};
-  const {finResultFingerprint}=await import('../../packages/shared-utils/fin-result-event.mjs'), hash=finResultFingerprint(event);
-  await migrate(pool,'commerce',upTo(commerceMigrations,'005'));
-  // Exactly what the previous version stored for a reference it had never seen.
-  const closed=JSON.stringify({status:'REJECTED',reasonCode:'FIN_ALREADY_TERMINAL',eventFingerprint:hash});
-  await pool.query('INSERT INTO commerce.idempotency(key,fingerprint,result) VALUES($1,$2,$3)',['k',`fin-terminal:${hash}`,closed]);
-  await pool.query("INSERT INTO commerce.payment_decisions(payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq) VALUES('r','k','o','p',10,'TND',$1,$2,1,1)",[`fin-terminal:${hash}`,closed]);
-  await migrate(pool,'commerce',commerceMigrations); await installSealKeys({commerce:pool});
-  const inbox=new SyntheticFinInbox(pool,{finResultVerifier,priceVerifier});
-  assert.equal((await inbox.applyResult(resultSigner.seal({...event,status:'CANCELLED_NO_EFFECT'}))).reasonCode,'FIN_RESULT_BINDING_MISMATCH');
-  const applied=await inbox.applyResult(resultSigner.seal(event));
-  assert.equal(applied.status,'APPLIED'); assert.deepEqual(await inbox.applyResult(resultSigner.seal(event)),applied);
-  assert.equal((await pool.query('SELECT count(*)::int n FROM commerce.synthetic_fin_inbox')).rows[0].n,1);
-}));
+test('Commerce upgrade refuses earlier decisions and attempts that carry no FIN evidence', async () => {
+  const decision=`INSERT INTO commerce.idempotency(key,fingerprint,result) VALUES('k','f','{}');
+    INSERT INTO commerce.payment_decisions(payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq) VALUES('r','k','o','p',10,'TND','f','{"status":"REJECTED","reasonCode":"X"}',9,9)`;
+  const attempt=`SET session_replication_role=replica; INSERT INTO commerce.synthetic_fin_attempts(reference_id,attempt_key,order_id,revision_before,fence,intent_seq,amount_minor,binding_fingerprint,price_approval_id,price_approval_fingerprint,price_verified_at)
+    VALUES('r','k','o','p',9,9,10,'f','a',repeat('a',64),now()); RESET session_replication_role`;
+  for (const row of [decision,attempt]) await withDatabase(async (pool) => {
+    await migrate(pool,'commerce',upTo(commerceMigrations,'007')); await pool.query(row);
+    await assert.rejects(migrate(pool,'commerce',commerceMigrations),/no sealed FIN evidence/); assert.equal(await versions(pool,'commerce'),'007');
+  });
+  await withDatabase(async (pool) => { await migrate(pool,'commerce',upTo(commerceMigrations,'007')); await migrate(pool,'commerce',commerceMigrations); assert.equal(await versions(pool,'commerce'),'008'); });
+});
 
 test('upgrades refuse earlier FIN events and results that carry no database seal', async () => {
   await withDatabase(async (pool) => {

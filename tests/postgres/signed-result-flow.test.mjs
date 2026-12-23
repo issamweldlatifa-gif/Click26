@@ -16,6 +16,7 @@ import { createCommerceDecisionClient, createSyntheticFinRuntime } from '../../s
 import { createSyntheticPaymentFlow } from '../../services/fin-ledger/src/synthetic-payment-flow.mjs';
 import { createTestCertificates } from './tls-fixture.mjs';
 import { createSignedFixture, priceVerifierFromEnv } from './signed-fixture.mjs';
+import { finHoldFingerprint } from '../../packages/shared-utils/fin-hold-statement.mjs';
 import { finResultFingerprint } from '../../packages/shared-utils/fin-result-event.mjs';
 
 for (const name of ['COMMERCE_DATABASE_URL','FIN_LEDGER_DATABASE_URL','COMMERCE_MIGRATION_DATABASE_URL','FIN_LEDGER_MIGRATION_DATABASE_URL',
@@ -25,8 +26,8 @@ const commercePools=[0,1].map(() => createPool(process.env.COMMERCE_DATABASE_URL
 // Each responsibility connects with its own restricted role.
 const inboxPools=[0,1].map(() => createPool(process.env.COMMERCE_INBOX_DATABASE_URL)), decisionPools=[0,1].map(() => createPool(process.env.FIN_DECIDER_DATABASE_URL)), deliveryPools=[0,1].map(() => createPool(process.env.FIN_DELIVERY_DATABASE_URL));
 const commerceAdmin=createPool(process.env.COMMERCE_MIGRATION_DATABASE_URL), finAdmin=createPool(process.env.FIN_LEDGER_MIGRATION_DATABASE_URL);
-const {approvedPrice,withPrice,signPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,foreignPriceKey,decideNoEffect,noEffectVerifier,foreignDecisionSigner,installSealKeys,acknowledgementSealer,foreignAcknowledgementSealer}=createSignedFixture();
-const commerce=new PostgresCommerceStore(commercePools[0],{priceVerifier});
+const {holdFor,holdSigner,finHoldVerifier,foreignHoldSigner,stolenHoldSealSigner,approvedPrice,withPrice,signPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,foreignPriceKey,decideNoEffect,noEffectVerifier,foreignDecisionSigner,installSealKeys,acknowledgementSealer,foreignAcknowledgementSealer}=createSignedFixture();
+const commerce=new PostgresCommerceStore(commercePools[0],{priceVerifier,finHoldVerifier});
 const inboxes=inboxPools.map(pool => new SyntheticFinInbox(pool,{finResultVerifier,priceVerifier}));
 const outbox=new TerminalOutbox(deliveryPools[0]);
 const prefix=`flow-${randomUUID()}`, id=suffix => `${prefix}-${suffix}`;
@@ -51,19 +52,19 @@ before(async () => {
   const port=await listen(server);
   Object.assign(process.env,{C26_TEST_COMMERCE_URL:`https://127.0.0.1:${port}/`,C26_TEST_CA:tls.file('ca.crt'),C26_TEST_FIN_KEY:tls.file('fin.key'),C26_TEST_FIN_CERT:tls.file('fin.crt')});
   client=clientFor(port);
-  fin=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,resultSigner,priceVerifier});
-  flow=createSyntheticPaymentFlow({fin,commerce});
+  fin=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,holdSigner,resultSigner,priceVerifier});
+  flow=createSyntheticPaymentFlow({fin,commerce:client});
 });
 after(async () => { if (server) await close(server); await Promise.all([...commercePools,...inboxPools,...finPools,...decisionPools,...deliveryPools,commerceAdmin,finAdmin].map(pool => pool.end())); tls?.cleanup(); });
 
-async function payment(name,{total=1000,voucherMinor=300,supplementMinor=100,order=true,orderId=id(`${name}-order`),revision=id(`${name}-rev`)}={}) {
+async function payment(name,{total=1000,voucherMinor=300,supplementMinor=100,order=true,orderId=id(`${name}-order`),revision=id(`${name}-rev`),orderRevision=revision}={}) {
   const referenceId=id(`${name}-ref`),attemptKey=id(`${name}-key`),voucherId=id(`${name}-voucher`),evidenceRef=supplementMinor ? id(`${name}-evidence`) : undefined;
   const amountMinor=voucherMinor+supplementMinor;
-  if (order) await commerce.createPaymentState({orderId,paymentRevision:revision,currencyCode:'TND',...approvedPrice(orderId,total),syntheticOnly:true});
+  if (order) await commerce.createPaymentState({orderId,paymentRevision:orderRevision,currencyCode:'TND',...approvedPrice(orderId,total),syntheticOnly:true});
   await seed.createVoucher({voucherId,balanceMinor:500});
   if (evidenceRef) await seed.createEvidence({evidenceRef,amountMinor:supplementMinor});
   await fin.createReference(withPrice({referenceId,orderId,paymentRevision:revision,amountMinor,orderTotal:total}));
-  return {orderId,revision,referenceId,attemptKey,voucherId,total,amountMinor,voucherMinor,ids:{referenceId,attemptKey},
+  return {orderId,revision,orderRevision,referenceId,attemptKey,voucherId,total,amountMinor,voucherMinor,ids:{referenceId,attemptKey},
     reservation:{referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor,supplementMinor,...(evidenceRef ? {evidenceRef} : {}),syntheticOnly:true},
     commerceCommand:{orderId,paymentReferenceId:referenceId,paymentRevision:revision,idempotencyKey:attemptKey,currencyCode:'TND',paidToDateMinor:0,amountDueMinor:total,amountMinor,syntheticOnly:true}};
 }
@@ -73,7 +74,7 @@ async function snapshot(p) {
     (SELECT count(*)::int FROM fin_ledger.synthetic_terminal_outbox WHERE reference_id=$1) events,(SELECT state FROM fin_ledger.synthetic_outbox_deliveries WHERE reference_id=$1) delivery
     FROM fin_ledger.payment_references r LEFT JOIN fin_ledger.payment_reservations p USING(reference_id) JOIN fin_ledger.vouchers v ON v.voucher_id=$2 WHERE r.reference_id=$1`,[p.referenceId,p.voucherId])).rows[0];
   const c=await commerce.readPaymentState(p.orderId);
-  return {...f,paid:c?.paidToDateMinor,due:c?.amountDueMinor,revisionChanged:c && c.paymentRevision !== p.revision,
+  return {...f,paid:c?.paidToDateMinor,due:c?.amountDueMinor,revisionChanged:c && c.paymentRevision !== p.orderRevision,
     applied:(await commercePools[1].query('SELECT count(*)::int n FROM commerce.synthetic_fin_inbox WHERE reference_id=$1',[p.referenceId])).rows[0].n};
 }
 const HELD={status:'RESERVED',state:'RESERVED',fence:1,balance:500,reserved:300,movements:0,collections:0,events:0,delivery:null};
@@ -110,7 +111,7 @@ test('success: Commerce is paid only by FIN signed result delivered over mTLS, o
 for (const status of ['NO_EFFECT','CANCELLED_NO_EFFECT']) test(`${status}: the hold is released only by FIN's decision, then Commerce is closed`, async () => {
   const p=await payment(`free-${status}`);
   assert.equal((await fin.reservePayment(p.reservation)).status,'RESERVED');
-  assert.equal((await commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1})).status,'RECEIPT');
+  assert.equal((await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}))).status,'RECEIPT');
   const good=await decideNoEffect(finPools[0],p.ids,status);
   // The payment runtime cannot release even with a valid decision in hand.
   assert.equal((await fin.releaseAfterConfirmedFailure({...p.ids,decision:good})).status,'UNKNOWN');
@@ -147,12 +148,12 @@ for (const terminal of ['SUCCEEDED','NO_EFFECT']) for (const {step,at} of crashP
     const command={...p.commerceCommand,fence:1,intentSeq:1};
     const run={
       reserve:async () => assert.equal((await fin.reservePayment(p.reservation)).status,'RESERVED'),
-      receipt:async () => assert.equal((await commerce.recordMatchedPayment(command)).status,'RECEIPT'),
-      finalize:async () => assert.match((terminal === 'SUCCEEDED' ? await fin.finalizePayment({...p.ids,commerceReceipt:await commerce.recordMatchedPayment(command)})
+      receipt:async () => assert.equal((await commerce.recordReceipt(holdFor(command))).status,'RECEIPT'),
+      finalize:async () => assert.match((terminal === 'SUCCEEDED' ? await fin.finalizePayment({...p.ids,commerceReceipt:await commerce.recordReceipt(holdFor(command))})
         : await release(p.ids,terminal)).status,/^(FINALIZED|RELEASED)$/),
     };
     for (const name of order.slice(0,Math.min(reach,3))) await run[name]();
-    const input={reserve:p.reservation,receipt:command,finalize:terminal === 'SUCCEEDED' ? {...p.ids,commerceReceipt:reach === 2 ? await commerce.recordMatchedPayment(command) : null} : reach === 2 ? {...p.ids,decision:await decideNoEffect(finPools[0],p.ids,terminal)} : p.ids,
+    const input={reserve:p.reservation,receipt:holdFor(command),finalize:terminal === 'SUCCEEDED' ? {...p.ids,commerceReceipt:reach === 2 ? await commerce.recordReceipt(holdFor(command)) : null} : reach === 2 ? {...p.ids,decision:await decideNoEffect(finPools[0],p.ids,terminal)} : p.ids,
       apply:reach === 4 ? await envelopeOf(p.referenceId) : null}[step];
     await crash({step:action,at,input});
     // The interrupted commit is all or nothing.
@@ -188,7 +189,7 @@ test('the database refuses a terminal reservation without its event', async () =
 test('racing finalize and release yield one decision and one event', async () => {
   for (let n=0;n<8;n++) {
     const p=await payment(`race-${n}`); await fin.reservePayment(p.reservation);
-    const receipt=await commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1});
+    const receipt=await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}));
     const calls=[() => fin.finalizePayment({...p.ids,commerceReceipt:receipt}),() => release(p.ids,'NO_EFFECT',{pool:decisionPools[1]}),() => fin.reservePayment(p.reservation)];
     const results=await Promise.all((n % 2 ? calls : calls.reverse()).map(call => call()));
     const won=new Set(results.map(r => r.status).filter(s => s === 'FINALIZED' || s === 'RELEASED'));
@@ -250,7 +251,7 @@ test('a no-effect result closes the reference before a delayed Commerce request'
   const p=await payment('late'); await fin.reservePayment(p.reservation);
   await release(p.ids,'CANCELLED_NO_EFFECT');
   assert.equal(await deliverUntil(p),'DELIVERED');
-  assert.equal((await commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1})).status,'REJECTED');
+  assert.equal((await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}))).status,'REJECTED');
   const decision=await client.readCommerceDecision(p.ids);
   assert.equal(decision.status,'REJECTED'); assert.equal(decision.result.reasonCode,'FIN_ALREADY_TERMINAL');
   assert.deepEqual(await snapshot(p),{...FREED,revisionChanged:false});
@@ -258,7 +259,7 @@ test('a no-effect result closes the reference before a delayed Commerce request'
   for (let n=0;n<10;n++) {
     const q=await payment(`late-race-${n}`); await fin.reservePayment(q.reservation); await release(q.ids);
     const envelope=await envelopeOf(q.referenceId), command={...q.commerceCommand,fence:1,intentSeq:1};
-    const [,applied]=await Promise.all([commerce.recordMatchedPayment(command),inboxes[1].applyResult(envelope)]);
+    const [,applied]=await Promise.all([commerce.recordReceipt(holdFor(command)),inboxes[1].applyResult(envelope)]);
     assert.equal(applied.status,'APPLIED');
     assert.equal((await commercePools[0].query('SELECT count(*)::int n FROM commerce.synthetic_fin_attempts WHERE reference_id=$1 AND NOT terminal',[q.referenceId])).rows[0].n,0);
     assert.equal((await commerce.readPaymentState(q.orderId)).paidToDateMinor,0);
@@ -323,9 +324,10 @@ test('a different approval, or an expired one, keeps the hold; expiry after the 
   const p=await payment('approval-mismatch');
   const other=await payment('approval-other',{order:false}); // FIN side only
   await commerce.createPaymentState({orderId:other.orderId,paymentRevision:other.revision,currencyCode:'TND',priceStatus:'FINAL_APPROVED',estimatedTotalMinor:1000,priceApproval:signPrice({orderId:other.orderId,total:1000,approvalId:id('second-approval')}),syntheticOnly:true});
-  assert.equal((await flow.execute(other)).reasonCode,'FIN_FINALIZE_UNKNOWN');
+  assert.equal((await flow.execute(other)).reasonCode,'COMMERCE_REJECTION_UNVERIFIED');
+  assert.equal((await client.readCommerceDecision(other.ids)).result.reasonCode,'PRICE_APPROVAL_MISMATCH');
   assert.deepEqual(await snapshot(other),{...HELD,...UNPAID});
-  const later=new PostgresCommerceStore(commercePools[0],{priceVerifier:priceVerifierFromEnv(() => new Date(Date.now()+7200000))});
+  const later=new PostgresCommerceStore(commercePools[0],{priceVerifier:priceVerifierFromEnv(() => new Date(Date.now()+7200000)),finHoldVerifier});
   assert.equal((await createSyntheticPaymentFlow({fin,commerce:later}).execute(p)).status,'UNKNOWN');
   assert.equal((await client.readCommerceDecision(p.ids)).result.reasonCode,'FINAL_PRICE_UNVERIFIED');
   assert.deepEqual(await snapshot(p),{...HELD,...UNPAID});
@@ -337,7 +339,7 @@ test('a different approval, or an expired one, keeps the hold; expiry after the 
 
 test('missing configuration never decides, and never burns the attempt', async () => {
   const p=await payment('unconfigured');
-  const unsigned=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,priceVerifier});
+  const unsigned=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,holdSigner,priceVerifier});
   assert.equal((await createSyntheticPaymentFlow({fin:unsigned,commerce:new PostgresCommerceStore(commercePools[0])}).execute(p)).status,'UNKNOWN');
   assert.equal((await client.readCommerceDecision(p.ids)).status,'UNKNOWN');
   assert.equal((await createSyntheticPaymentFlow({fin:unsigned,commerce}).execute(p)).reasonCode,'FIN_FINALIZE_UNKNOWN');
@@ -349,8 +351,8 @@ test('missing configuration never decides, and never burns the attempt', async (
 
 const inboxRows=async (referenceId) => (await commercePools[0].query('SELECT * FROM commerce.synthetic_fin_inbox WHERE reference_id=$1',[referenceId])).rows;
 test('a no-effect result after a Commerce rejection keeps its signed event, and only one', async () => {
-  const p=await payment('rejected-then-free'); await fin.reservePayment(p.reservation);
-  assert.equal((await commerce.recordMatchedPayment({...p.commerceCommand,amountDueMinor:999,fence:1,intentSeq:1})).reasonCode,'PAYMENT_STATE_MISMATCH');
+  const p=await payment('rejected-then-free',{orderRevision:id('moved-on')}); await fin.reservePayment(p.reservation);
+  assert.equal((await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}))).reasonCode,'PAYMENT_STATE_MISMATCH');
   assert.equal((await release(p.ids)).status,'RELEASED');
   const envelope=await envelopeOf(p.referenceId);
   // A failed record leaves no partial trace, so the delivery can be repeated.
@@ -376,7 +378,7 @@ for (const at of ['before','after']) test(`process death ${at} recording a no-ef
   await crash({step:'apply',at,input:await envelopeOf(p.referenceId)});
   assert.equal((await inboxRows(p.referenceId)).length,at === 'before' ? 0 : 1);
   assert.equal(await deliverUntil(p),'DELIVERED'); assert.deepEqual(await snapshot(p),{...FREED,revisionChanged:false});
-  assert.equal((await commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1})).status,'REJECTED');
+  assert.equal((await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}))).status,'REJECTED');
 });
 
 test('the fence is order-wide: a newer reference shuts out a delayed request for an older one', async () => {
@@ -387,7 +389,7 @@ test('the fence is order-wide: a newer reference shuts out a delayed request for
   await release(second.ids);
   // The newer result reaches Commerce first; the old worker wakes up afterwards.
   assert.equal((await inboxes[0].applyResult(await envelopeOf(second.referenceId))).status,'APPLIED');
-  assert.equal((await commerce.recordMatchedPayment({...first.commerceCommand,fence:1,intentSeq:1})).reasonCode,'FENCE_STALE');
+  assert.equal((await commerce.recordReceipt(holdFor({...first.commerceCommand,fence:1,intentSeq:1}))).reasonCode,'FENCE_STALE');
   assert.equal(await deliverUntil(first),'DELIVERED'); assert.equal(await deliverUntil(second),'DELIVERED');
   const third=await payment('fence-next',{order:false,orderId:first.orderId,revision:first.revision});
   assert.equal((await flow.execute(third)).fence,3); assert.equal(await deliverUntil(third),'DELIVERED');
@@ -456,6 +458,15 @@ test('no FIN role can set a fence, force a state or balance, or undo a terminal 
   assert.deepEqual(await snapshot(p),{...FREED,revisionChanged:false});
 });
 
+// What c26_commerce_app would write by itself to record this statement.
+function directReceipt(envelope,{hold=envelope.hold,fingerprint=finHoldFingerprint(envelope.hold),status='RECEIPT',attempt={}}={}) {
+  const row={reference_id:hold.referenceId,attempt_key:hold.attemptKey,order_id:hold.orderId,revision_before:hold.paymentRevision,fence:hold.fence,intent_seq:hold.intentSeq,amount_minor:hold.amountMinor,
+    binding_fingerprint:fingerprint,price_approval_id:hold.priceApprovalId,price_approval_fingerprint:hold.priceApprovalFingerprint,price_verified_at:new Date(),...attempt};
+  return [["INSERT INTO commerce.payment_decisions(payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq,evidence) VALUES($1,$2,$3,$4,$5,'TND',$6,$7,$8,$9,$10)",
+    [hold.referenceId,hold.attemptKey,hold.orderId,hold.paymentRevision,hold.amountMinor,fingerprint,{status,reasonCode:'X'},hold.fence,hold.intentSeq,envelope]],
+  [`INSERT INTO commerce.synthetic_fin_attempts(${Object.keys(row)}) VALUES(${Object.keys(row).map((_,n) => `$${n+1}`)})`,Object.values(row)]];
+}
+
 test('no Commerce role can move a balance or close a receipt outside the inbox', async () => {
   const p=await payment('commerce-attack'); await flow.execute(p); const order=[p.orderId], ref=[p.referenceId], envelope=await envelopeOf(p.referenceId);
   for (const [sql,values] of [['UPDATE commerce.payment_state SET paid_minor=400,due_minor=600 WHERE order_id=$1',order],["UPDATE commerce.payment_state SET payment_revision='x' WHERE order_id=$1",order],
@@ -478,9 +489,9 @@ test('no Commerce role can move a balance or close a receipt outside the inbox',
 
 test('a hijacked database role cannot publish or apply a result that FIN did not sign', async () => {
   const p=await payment('hijack'); await fin.reservePayment(p.reservation);
-  const receipt=await commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1});
+  const receipt=await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}));
   // The attacker has the deciding role's connection but not FIN's result keys.
-  const forger=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,resultSigner:foreignResultSigner,priceVerifier});
+  const forger=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,holdSigner,resultSigner:foreignResultSigner,priceVerifier});
   await assert.rejects(forger.finalizePayment({...p.ids,commerceReceipt:receipt}),{constraint:'outbox_requires_fin_seal'});
   assert.deepEqual(await snapshot(p),{...HELD,...UNPAID});
   assert.equal((await fin.finalizePayment({...p.ids,commerceReceipt:receipt})).status,'FINALIZED');
@@ -502,11 +513,11 @@ test('a hijacked database role cannot publish or apply a result that FIN did not
 
 test('limit: whoever holds the deciding connection and the seal key is still stopped by the signature in Commerce', async () => {
   const p=await payment('stolen-seal'); await fin.reservePayment(p.reservation);
-  const receipt=await commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1});
+  const receipt=await commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1}));
   const {generateKeyPairSync}=await import('node:crypto'), {createFinResultSigner}=await import('../../packages/shared-utils/fin-result-event.mjs'), {SealPurpose,createDatabaseSealer}=await import('../../packages/shared-utils/database-seal.mjs');
   const thief=createFinResultSigner({privateKeyPem:generateKeyPairSync('ed25519').privateKey.export({format:'pem',type:'pkcs8'}).toString(),keyId:'test-fin-result-key',
     databaseSealer:createDatabaseSealer({purpose:SealPurpose.FinResult,keyId:'test-fin-result-seal',secret:Buffer.from(process.env.C26_TEST_FIN_RESULT_SEAL_SECRET,'hex')})});
-  const forger=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,resultSigner:thief,priceVerifier});
+  const forger=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,holdSigner,resultSigner:thief,priceVerifier});
   assert.equal((await forger.finalizePayment({...p.ids,commerceReceipt:receipt})).status,'FINALIZED');
   assert.equal(await deliverUntil(p),'BLOCKED');
   assert.deepEqual(await snapshot(p),{...PAID,...UNPAID,delivery:'BLOCKED'});
@@ -544,14 +555,12 @@ test('both databases compute the event fingerprint that the services compute', a
 });
 
 test('a newer request that Commerce rejected still shuts out a delayed older one', async () => {
-  const first=await payment('watermark-old'); await fin.reservePayment(first.reservation); await release(first.ids);
-  const second=await payment('watermark-new',{order:false,orderId:first.orderId,revision:first.revision}); assert.equal((await fin.reservePayment(second.reservation)).fence,2);
-  assert.equal((await commerce.recordMatchedPayment({...second.commerceCommand,amountDueMinor:999,fence:2,intentSeq:2})).reasonCode,'PAYMENT_STATE_MISMATCH');
-  assert.equal((await commerce.recordMatchedPayment({...first.commerceCommand,fence:1,intentSeq:1})).reasonCode,'FENCE_STALE');
+  const first=await payment('watermark-old'); await fin.reservePayment(first.reservation); const older=await fin.stateHold(first.ids); await release(first.ids);
+  const second=await payment('watermark-new',{order:false,orderId:first.orderId,revision:id('watermark-other-rev')}); assert.equal((await fin.reservePayment(second.reservation)).fence,2);
+  assert.equal((await commerce.recordReceipt(holdFor({...second.commerceCommand,fence:2,intentSeq:2}))).reasonCode,'PAYMENT_STATE_MISMATCH');
   // The database keeps the same rule when the application check is bypassed.
-  const receipt=(fence) => [`INSERT INTO commerce.synthetic_fin_attempts(reference_id,attempt_key,order_id,revision_before,fence,intent_seq,amount_minor,binding_fingerprint,price_approval_id,price_approval_fingerprint,price_verified_at)
-    SELECT $1,$1,$2,$3,$4,$4,400,'f',approval_id,claims_fingerprint,now() FROM commerce.synthetic_price_approvals WHERE order_id=$2`,[id(`watermark-bypass-${fence}`),first.orderId,first.revision,fence]];
-  for (const fence of [1,2]) await assert.rejects(attack(commercePools[0],receipt(fence)),{constraint:'receipt_requires_newest_fence'});
+  await assert.rejects(attack(commercePools[0],...directReceipt(older)),{constraint:'receipt_requires_newest_fence'});
+  assert.equal((await commerce.recordReceipt(older)).reasonCode,'FENCE_STALE');
   await release(second.ids); assert.equal(await deliverUntil(first),'DELIVERED'); assert.equal(await deliverUntil(second),'DELIVERED');
   const third=await payment('watermark-next',{order:false,orderId:first.orderId,revision:first.revision});
   assert.equal((await flow.execute(third)).fence,3); assert.equal(await deliverUntil(third),'DELIVERED');
@@ -559,19 +568,182 @@ test('a newer request that Commerce rejected still shuts out a delayed older one
 
 test('the watermark also holds when the newer request came before the order existed, and under a race', async () => {
   const early=await payment('watermark-early',{order:false});
-  assert.equal((await commerce.recordMatchedPayment({...early.commerceCommand,fence:2,intentSeq:2})).reasonCode,'ORDER_NOT_FOUND');
+  assert.equal((await commerce.recordReceipt(holdFor({...early.commerceCommand,fence:2,intentSeq:2}))).reasonCode,'ORDER_NOT_FOUND');
   await commerce.createPaymentState({orderId:early.orderId,paymentRevision:early.revision,currencyCode:'TND',...approvedPrice(early.orderId,1000),syntheticOnly:true});
   const late={...early.commerceCommand,paymentReferenceId:id('watermark-late-ref'),idempotencyKey:id('watermark-late-key')};
-  assert.equal((await commerce.recordMatchedPayment({...late,fence:1,intentSeq:1})).reasonCode,'FENCE_STALE');
-  const second=new PostgresCommerceStore(commercePools[1],{priceVerifier});
+  assert.equal((await commerce.recordReceipt(holdFor({...late,fence:1,intentSeq:1}))).reasonCode,'FENCE_STALE');
+  const second=new PostgresCommerceStore(commercePools[1],{priceVerifier,finHoldVerifier});
   for (let n=0;n<10;n++) {
-    const p=await payment(`watermark-race-${n}`), newer={...p.commerceCommand,paymentReferenceId:id(`watermark-race-${n}-new`),idempotencyKey:id(`watermark-race-${n}-new-key`),amountDueMinor:999,fence:2,intentSeq:2};
-    const calls=[() => commerce.recordMatchedPayment({...p.commerceCommand,fence:1,intentSeq:1}),() => second.recordMatchedPayment(newer)];
+    const p=await payment(`watermark-race-${n}`), newer={...p.commerceCommand,paymentReferenceId:id(`watermark-race-${n}-new`),idempotencyKey:id(`watermark-race-${n}-new-key`),paymentRevision:id('watermark-race-other'),fence:2,intentSeq:2};
+    const calls=[() => commerce.recordReceipt(holdFor({...p.commerceCommand,fence:1,intentSeq:1})),() => second.recordReceipt(holdFor(newer))];
     const [older,rejected]=n % 2 ? await Promise.all(calls.map(call => call())) : (await Promise.all([...calls].reverse().map(call => call()))).reverse();
     assert.equal(rejected.reasonCode,'PAYMENT_STATE_MISMATCH');
     // Decided first: a receipt. Decided second: stale. Never anything else.
     assert.ok(older.status === 'RECEIPT' || older.reasonCode === 'FENCE_STALE',JSON.stringify(older));
   }
+});
+
+const decisionsOf=async (orderId) => (await commercePools[1].query('SELECT payment_reference_id reference,fence::int,result FROM commerce.payment_decisions WHERE order_id=$1 ORDER BY fence',[orderId])).rows;
+const attemptsOf=async (orderId) => (await commercePools[1].query('SELECT count(*)::int n FROM commerce.synthetic_fin_attempts WHERE order_id=$1',[orderId])).rows[0].n;
+
+test('FIN states only what it holds, in its own words', async () => {
+  const p=await payment('statement'); assert.equal(await fin.stateHold(p.ids),null);
+  await fin.reservePayment(p.reservation);
+  const statement=await fin.stateHold(p.ids);
+  assert.deepEqual(statement,holdFor({...p.commerceCommand,fence:1,intentSeq:1}));
+  // A caller chooses the attempt and nothing else.
+  assert.deepEqual(await fin.stateHold({...p.ids,fence:Number.MAX_SAFE_INTEGER,intentSeq:9,orderId:'other',amountMinor:1}),statement);
+  assert.equal(await fin.stateHold({...p.ids,attemptKey:id('other-key')}),null); assert.equal(await fin.stateHold({...p.ids,referenceId:id('other-ref')}),null);
+  const silent=createSyntheticFinRuntime({pool:finPools[0],decisionPool:decisionPools[0],commerceClient:client,resultSigner,priceVerifier});
+  assert.equal(await silent.stateHold(p.ids),null);
+  assert.equal((await createSyntheticPaymentFlow({fin:silent,commerce:client}).execute(p)).reasonCode,'FIN_HOLD_NOT_STATED');
+  assert.throws(() => new PostgresFinLedgerStore(finPools[0],{holdSigner:{seal:() => statement}}),TypeError);
+  assert.throws(() => new PostgresCommerceStore(commercePools[0],{finHoldVerifier:{open:() => statement.hold}}),TypeError);
+  // One key may not serve as both the hold key and the result key.
+  const {createFinResultSigner}=await import('../../packages/shared-utils/fin-result-event.mjs'), {SealPurpose,createDatabaseSealer}=await import('../../packages/shared-utils/database-seal.mjs');
+  const sameKey=createFinResultSigner({privateKeyPem:process.env.C26_TEST_FIN_HOLD_PRIVATE_KEY,keyId:'x',databaseSealer:createDatabaseSealer({purpose:SealPurpose.FinResult,keyId:'x',secret:Buffer.alloc(32,1)})});
+  assert.throws(() => new PostgresFinLedgerStore(finPools[0],{holdSigner,resultSigner:sameKey}),/must have its own key/);
+  assert.deepEqual(await decisionsOf(p.orderId),[]);
+  await release(p.ids); assert.equal(await fin.stateHold(p.ids),null); assert.equal(await deliverUntil(p),'DELIVERED');
+});
+
+test('only the pinned FIN certificate reaches the receipt route', async () => {
+  const p=await payment('receipt-identity'); await fin.reservePayment(p.reservation); const statement=await fin.stateHold(p.ids), port=server.address().port;
+  // Same CA, wrong identity: even FIN's genuine statement is refused.
+  await assert.rejects(clientFor(port,'other').recordReceipt(statement),/403/);
+  await assert.rejects(clientFor(port,'commerce').recordReceipt(statement));
+  const https=await import('node:https'), body=JSON.stringify(statement);
+  const raw=(options,path='/internal/payment-receipt',method='POST') => new Promise((resolve,reject) => { const r=https.request({hostname:'127.0.0.1',port,path,method,agent:false,headers:{'content-length':Buffer.byteLength(body)},ca:tls.read('ca.crt'),...options},x => {x.resume();x.on('end',() => resolve(x.statusCode));}); r.on('error',reject); r.end(body); });
+  await assert.rejects(raw({}),/certificate|ECONNRESET|EPIPE|hang up|alert/i);
+  const stranger=createTestCertificates(), mine={key:tls.read('fin.key'),cert:tls.read('fin.crt')};
+  try { await assert.rejects(raw({key:stranger.read('fin.key'),cert:stranger.read('fin.crt')}),/certificate|unknown ca|ECONNRESET|EPIPE|hang up|alert/i); } finally { stranger.cleanup(); }
+  assert.equal(await raw(mine,'/internal/payment-receipt','GET'),404); assert.equal(await raw(mine,'/internal/payment-receipts'),404);
+  assert.deepEqual(await decisionsOf(p.orderId),[]);
+  assert.equal(await raw(mine),200); assert.equal((await decisionsOf(p.orderId))[0].result.status,'RECEIPT');
+});
+
+test('a caller with the FIN certificate but not its key cannot forge a fence, an order or an attempt', async () => {
+  const p=await payment('forged-fence'); await fin.reservePayment(p.reservation); const statement=await fin.stateHold(p.ids), max=Number.MAX_SAFE_INTEGER;
+  for (const change of [{fence:max},{intentSeq:max},{fence:max,intentSeq:max},{orderId:id('forged-order')},{referenceId:id('forged-ref')},{attemptKey:id('forged-key')},{amountMinor:1},{paymentRevision:'x'},{priceApprovalId:'x'},{syntheticOnly:false}]) {
+    assert.equal((await client.recordReceipt({...statement,hold:{...statement.hold,...change}})).reasonCode,'FIN_HOLD_UNVERIFIED',JSON.stringify(change));
+    if (change.syntheticOnly === undefined) assert.equal((await client.recordReceipt(foreignHoldSigner.seal({...statement.hold,...change}))).reasonCode,'FIN_HOLD_UNVERIFIED');
+  }
+  // The signature is right but the seal is not: the database refuses, and nothing is kept.
+  assert.equal((await client.recordReceipt({...statement,seal:foreignHoldSigner.seal(statement.hold).seal})).reasonCode,'FIN_HOLD_SEAL_INVALID');
+  // Another FIN message, or the old open request with a chosen fence, is not a statement.
+  for (const other of [{...p.commerceCommand,fence:max,intentSeq:max},statement.hold,null,[],resultSigner.seal({eventVersion:1,...p.ids,orderId:p.orderId,paymentRevision:p.revision,fence:max,intentSeq:max,resultVersion:1,amountMinor:p.amountMinor,currencyCode:'TND',status:'NO_EFFECT',priceApprovalId:'x',priceApprovalFingerprint:'0'.repeat(64),syntheticOnly:true})])
+    assert.equal((await client.recordReceipt(other)).reasonCode,'FIN_HOLD_UNVERIFIED');
+  assert.equal((await new PostgresCommerceStore(commercePools[0],{priceVerifier}).recordReceipt(statement)).reasonCode,'FIN_HOLD_VERIFIER_UNAVAILABLE');
+  assert.deepEqual(await decisionsOf(p.orderId),[]); assert.deepEqual(await decisionsOf(id('forged-order')),[]);
+  assert.equal((await flow.execute(p)).status,'FINALIZED'); assert.equal(await deliverUntil(p),'DELIVERED'); assert.deepEqual(await snapshot(p),PAID);
+});
+
+test('c26_commerce_app and c26_commerce_inbox cannot write a watermark or an attempt that FIN did not state', async () => {
+  const p=await payment('direct-write'), bystander=await payment('direct-write-other'); await fin.reservePayment(p.reservation); await fin.reservePayment(bystander.reservation);
+  const statement=await fin.stateHold(p.ids), foreignOrder=await fin.stateHold(bystander.ids), max=Number.MAX_SAFE_INTEGER, noEvidence={constraint:'decision_requires_fin_evidence'};
+  const high={...statement.hold,referenceId:id('direct-ref'),attemptKey:id('direct-key'),fence:max,intentSeq:max};
+  const forgeries=[directReceipt({},{hold:high,fingerprint:'f'}),directReceipt(null,{hold:high,fingerprint:'f'}),directReceipt({hold:high,seal:statement.seal},{hold:high}),directReceipt(foreignHoldSigner.seal(high)),
+    directReceipt({...statement,seal:null}),directReceipt({...statement,hold:{...statement.hold,fence:max}}),directReceipt(statement,{hold:high}),directReceipt(foreignOrder,{hold:{...foreignOrder.hold,orderId:p.orderId}}),directReceipt(statement,{fingerprint:'f'}),
+    // A genuine statement beside a row that differs from it in one column only.
+    ...Object.entries({fence:max,intentSeq:max,orderId:bystander.orderId,referenceId:high.referenceId,attemptKey:high.attemptKey,paymentRevision:'x',amountMinor:1}).map(([field,value]) => directReceipt(statement,{hold:{...statement.hold,[field]:value}}))];
+  for (const pool of [commercePools[0],inboxPools[0]]) for (const [decision] of forgeries) for (const status of ['RECEIPT','REJECTED']) {
+    const [sql,values]=decision, row=values.with(6,{status,reasonCode:'X'});
+    await assert.rejects(attack(pool,[sql,row]),noEvidence,JSON.stringify(row));
+  }
+  // A no-effect result closes its own reference only, and only with FIN's result seal.
+  const event={eventVersion:1,...p.ids,orderId:p.orderId,paymentRevision:p.revision,fence:max,intentSeq:max,resultVersion:1,amountMinor:p.amountMinor,currencyCode:'TND',status:'NO_EFFECT',priceApprovalId:'x',priceApprovalFingerprint:'0'.repeat(64),syntheticOnly:true};
+  const close=(envelope,result={status:'REJECTED',reasonCode:'FIN_ALREADY_TERMINAL'}) => [directReceipt(statement)[0][0],[p.referenceId,p.attemptKey,p.orderId,p.revision,p.amountMinor,`fin-terminal:${finResultFingerprint(envelope.event)}`,result,max,max,envelope]];
+  for (const pool of [commercePools[0],inboxPools[0]]) {
+    await assert.rejects(attack(pool,close(foreignResultSigner.seal(event))),noEvidence);
+    await assert.rejects(attack(pool,close(resultSigner.seal(event),{status:'RECEIPT'})),noEvidence);
+    await assert.rejects(attack(pool,close(resultSigner.seal({...event,status:'SUCCEEDED'}))),noEvidence);
+  }
+  // An attempt needs its own RECEIPT decision, and a RECEIPT needs its attempt.
+  const needsReceipt={constraint:'attempt_requires_receipt'}, [decision,attempt]=directReceipt(statement);
+  await assert.rejects(attack(commercePools[0],attempt),needsReceipt); await assert.rejects(attack(commercePools[0],decision),{constraint:'receipt_requires_attempt'});
+  await assert.rejects(attack(commercePools[0],...directReceipt(statement,{status:'REJECTED'})),needsReceipt);
+  for (const change of [{reference_id:id('direct-ref')},{attempt_key:'x'},{order_id:bystander.orderId},{revision_before:'x'},{fence:2},{intent_seq:2},{amount_minor:1},{binding_fingerprint:'f'},{price_approval_id:foreignOrder.hold.priceApprovalId},{price_approval_fingerprint:'0'.repeat(64)}])
+    await assert.rejects(attack(commercePools[0],...directReceipt(statement,{attempt:change})),needsReceipt,JSON.stringify(change));
+  // The old way to occupy an attempt key is closed too.
+  for (const pool of [commercePools[0],inboxPools[0]]) await assert.rejects(attack(pool,["INSERT INTO commerce.idempotency(key,fingerprint) VALUES($1,'f')",[p.attemptKey]]),DENIED);
+  assert.deepEqual(await decisionsOf(p.orderId),[]); assert.equal(await attemptsOf(p.orderId),0);
+  assert.equal((await flow.execute(p)).status,'FINALIZED'); assert.equal(await deliverUntil(p),'DELIVERED'); assert.deepEqual(await snapshot(p),PAID);
+});
+
+test('limit: the receipt role can still reject a request that FIN really made, and a stolen hold seal can raise a fence', async () => {
+  // Deciding is this role's own work. The fence it records is FIN's, and FIN keeps the hold.
+  const p=await payment('role-limit'); await fin.reservePayment(p.reservation);
+  await attack(commercePools[0],directReceipt(await fin.stateHold(p.ids),{status:'REJECTED'})[0]);
+  assert.equal((await flow.execute(p)).status,'UNKNOWN'); assert.deepEqual(await snapshot(p),{...HELD,...UNPAID});
+  // The seal without the signing key passes the database, but never the service.
+  const q=await payment('seal-limit'); await fin.reservePayment(q.reservation);
+  const forged=stolenHoldSealSigner.seal({...(await fin.stateHold(q.ids)).hold,referenceId:id('seal-limit-forged'),attemptKey:id('seal-limit-forged-key'),fence:9,intentSeq:9});
+  assert.equal((await client.recordReceipt(forged)).reasonCode,'FIN_HOLD_UNVERIFIED');
+  await attack(commercePools[0],directReceipt(forged,{status:'REJECTED'})[0]);
+  assert.equal((await flow.execute(q)).status,'UNKNOWN'); assert.equal((await decisionsOf(q.orderId))[0].result.reasonCode,'FENCE_STALE');
+  assert.deepEqual(await snapshot(q),{...HELD,...UNPAID});
+});
+
+test('every request at or below a decided fence is FENCE_STALE, whatever else is wrong with it', async () => {
+  const p=await payment('reason-order'), command=(name,fence,changes={}) => holdFor({...p.commerceCommand,paymentReferenceId:id(`reason-${name}`),idempotencyKey:id(`reason-${name}-key`),fence,intentSeq:fence,...changes});
+  const current=command('current',5), receipt=await client.recordReceipt(current); assert.equal(receipt.status,'RECEIPT');
+  // The current receipt is open on this revision, which used to hide the older fence.
+  assert.equal((await client.recordReceipt(command('older',4))).reasonCode,'FENCE_STALE');
+  assert.equal((await client.recordReceipt(command('equal',5))).reasonCode,'FENCE_STALE');
+  assert.equal((await client.recordReceipt(command('older-other-revision',3,{paymentRevision:'x'}))).reasonCode,'FENCE_STALE');
+  assert.equal((await client.recordReceipt(command('older-too-much',2,{amountMinor:5000}))).reasonCode,'FENCE_STALE');
+  // Only a newer request is told what it waits for.
+  assert.equal((await client.recordReceipt(command('newer',6))).reasonCode,'PAYMENT_REVISION_PENDING');
+  // A replay repeats its recorded answer, also after a newer decision.
+  assert.deepEqual(await client.recordReceipt(current),receipt);
+  // An order that does not exist follows the same rule.
+  const missing=(name,fence) => command(name,fence,{orderId:id('reason-missing-order')});
+  assert.equal((await client.recordReceipt(missing('missing-new',2))).reasonCode,'ORDER_NOT_FOUND'); assert.equal((await client.recordReceipt(missing('missing-old',1))).reasonCode,'FENCE_STALE');
+});
+
+test('a missing order is refused over mTLS and the hold stays until FIN decides', async () => {
+  const p=await payment('missing-order',{order:false});
+  assert.equal((await flow.execute(p)).reasonCode,'COMMERCE_REJECTION_UNVERIFIED');
+  assert.deepEqual((await decisionsOf(p.orderId)).map(d => [d.fence,d.result.reasonCode]),[[1,'ORDER_NOT_FOUND']]);
+  // The order appears later: the recorded answer does not change.
+  await commerce.createPaymentState({orderId:p.orderId,paymentRevision:p.revision,currencyCode:'TND',...approvedPrice(p.orderId,1000),syntheticOnly:true});
+  assert.equal((await flow.reconcile(p)).status,'UNKNOWN'); assert.deepEqual(await snapshot(p),{...HELD,...UNPAID});
+  await release(p.ids); assert.equal(await deliverUntil(p),'DELIVERED'); assert.deepEqual(await snapshot(p),{...FREED,revisionChanged:false});
+});
+
+test('concurrent and repeated receipt requests over mTLS leave one receipt; a race leaves no older one behind', async () => {
+  const p=await payment('receipt-race'); await fin.reservePayment(p.reservation); const statement=await fin.stateHold(p.ids);
+  const answers=await Promise.all(Array.from({length:8},() => client.recordReceipt(statement)));
+  assert.equal(answers[0].status,'RECEIPT'); for (const answer of answers) assert.deepEqual(answer,answers[0]);
+  assert.deepEqual([(await decisionsOf(p.orderId)).length,await attemptsOf(p.orderId)],[1,1]);
+  const altered=holdFor({...p.commerceCommand,fence:1,intentSeq:1,amountMinor:399});
+  assert.equal((await client.recordReceipt(altered)).reasonCode,'IDEMPOTENCY_PAYLOAD_CONFLICT');
+  assert.equal((await client.recordReceipt(holdFor({...p.commerceCommand,idempotencyKey:id('receipt-race-key-2'),fence:1,intentSeq:1}))).reasonCode,'PAYMENT_REFERENCE_CONFLICT');
+  for (let n=0;n<8;n++) {
+    const q=await payment(`receipt-race-${n}`), call=(fence) => client.recordReceipt(holdFor({...q.commerceCommand,paymentReferenceId:id(`receipt-race-${n}-${fence}`),idempotencyKey:id(`receipt-race-${n}-${fence}-key`),fence,intentSeq:fence}));
+    const [a,b]=n % 2 ? [1,2] : [2,1], results=await Promise.all([call(a),call(b)]), [older,newer]=a === 1 ? results : results.reverse();
+    if (older.status === 'RECEIPT') assert.equal(newer.reasonCode,'PAYMENT_REVISION_PENDING');
+    else { assert.equal(older.reasonCode,'FENCE_STALE'); assert.equal(newer.status,'RECEIPT'); }
+    assert.equal(await attemptsOf(q.orderId),1);
+  }
+});
+
+for (const committed of [false,true]) test(`a receipt timeout ${committed ? 'after' : 'before'} the commit keeps the hold, and the retry finishes once`, async () => {
+  const p=await payment(`receipt-timeout-${committed}`);
+  const stalled=serverFor({store:{readPaymentDecision:input => commerce.readPaymentDecision(input),recordReceipt:async (input) => { if (committed) await commerce.recordReceipt(input); return new Promise(() => {}); }}}), port=await listen(stalled);
+  const impatient=createCommerceDecisionClient({url:`https://127.0.0.1:${port}/`,key:tls.read('fin.key'),cert:tls.read('fin.crt'),ca:tls.read('ca.crt'),timeoutMs:400});
+  try { assert.equal((await createSyntheticPaymentFlow({fin,commerce:impatient}).execute(p)).reasonCode,'COMMERCE_RECEIPT_UNKNOWN'); } finally { await close(stalled); }
+  assert.deepEqual(await snapshot(p),{...HELD,...UNPAID}); assert.equal(await attemptsOf(p.orderId),committed ? 1 : 0);
+  // A database failure is an unknown answer, not a rejection.
+  const failing=serverFor({store:{readPaymentDecision:input => commerce.readPaymentDecision(input),recordReceipt:async () => { throw new Error('private detail'); }}}), failingPort=await listen(failing);
+  try { await assert.rejects(clientFor(failingPort).recordReceipt(await fin.stateHold(p.ids)),error => /503/.test(error.message) && !/private/.test(error.message)); } finally { await close(failing); }
+  assert.equal((await flow.reconcile(p)).status,'FINALIZED'); assert.equal(await deliverUntil(p),'DELIVERED');
+  assert.deepEqual(await snapshot(p),PAID); assert.equal(await attemptsOf(p.orderId),1);
+});
+
+test('the Commerce database computes the hold fingerprint that the services compute', async () => {
+  const hold={holdVersion:1,referenceId:'r"\\/\u0001é😀',attemptKey:'a,b]',orderId:'o\u007f',paymentRevision:'<&>',fence:Number.MAX_SAFE_INTEGER,intentSeq:1,amountMinor:1,currencyCode:'TND',priceApprovalId:'[1]',priceApprovalFingerprint:'a'.repeat(64),syntheticOnly:true};
+  assert.equal((await commerceAdmin.query('SELECT commerce.fin_hold_fingerprint($1) f',[hold])).rows[0].f,finHoldFingerprint(hold));
 });
 
 test('an exhausted fence refuses the reservation and leaves no hold', async () => {

@@ -5,7 +5,7 @@ import { createHmac } from 'node:crypto';
 // sends it. It complements the signature and never replaces it. The key is
 // symmetric: its holders are the sealing process and the database owner. No
 // service role can read it. Key custody and rotation are not designed.
-export const SealPurpose = Object.freeze({ FinResult: 'fin-result', CommerceAcknowledgement: 'commerce-ack' });
+export const SealPurpose = Object.freeze({ FinHold: 'fin-hold', FinResult: 'fin-result', CommerceAcknowledgement: 'commerce-ack' });
 const PURPOSES = new Set(Object.values(SealPurpose)), BLOCK = 64;
 const sealers = new WeakMap();
 

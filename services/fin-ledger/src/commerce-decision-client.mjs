@@ -35,17 +35,18 @@ export function createCommerceDecisionClient({ url, key, cert, ca, timeoutMs = 3
     return decision?.status === 'RECEIPT' && decision.paymentReferenceId === referenceId && decision.idempotencyKey === attemptKey &&
       decision.syntheticOnly === true && fingerprint(decision.result) === fingerprint(commerceReceipt);
   }
+  const recordReceipt = (envelope) => post('/internal/payment-receipt', envelope);
   const deliverFinResult = (envelope) => post('/internal/fin-result', envelope);
-  const client=Object.freeze({readCommerceDecision,verifyCommerceReceipt,deliverFinResult}); trustedClients.add(client); return client;
+  const client=Object.freeze({recordReceipt,readCommerceDecision,verifyCommerceReceipt,deliverFinResult}); trustedClients.add(client); return client;
 }
 
 // Opt-in sandbox composition only. Refuse missing/arbitrary fake verifier at
-// startup. Without a signer and the decision role's pool it cannot finalize, and
-// without a price verifier it cannot create references. It has no no-effect
-// verifier, so it can never release a hold, even when handed a signed decision.
-export function createSyntheticFinRuntime({ pool, decisionPool, commerceClient, resultSigner, priceVerifier }) {
+// startup. Without a result signer and the decision role's pool it cannot finalize,
+// without a hold signer it cannot ask for a receipt, and without a price verifier it
+// cannot create references. It has no no-effect verifier, so it can never release a hold, even when handed a signed decision.
+export function createSyntheticFinRuntime({ pool, decisionPool, commerceClient, holdSigner, resultSigner, priceVerifier }) {
   if (!pool || !trustedClients.has(commerceClient)) throw new TypeError('A configured authenticated Commerce client is required');
-  const runtime = new PostgresFinLedgerStore(pool, {decisionPool,commerceClient,resultSigner,priceVerifier});
+  const runtime = new PostgresFinLedgerStore(pool, {decisionPool,commerceClient,holdSigner,resultSigner,priceVerifier});
   syntheticRuntimes.add(runtime);
   return runtime;
 }

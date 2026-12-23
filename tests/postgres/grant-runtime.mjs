@@ -6,12 +6,13 @@ import { RUNTIME_ROLES } from './provision.mjs';
 const DELIVERY='state, attempts, lease_owner, lease_token, lease_expires_at, next_attempt_at, last_error, acknowledgement, settled_at';
 // SELECT FOR UPDATE needs UPDATE on at least one column; `synthetic_only` is CHECKed true.
 const grants = {
-  // Records receipts. It cannot change a balance, a revision or a receipt.
+  // Records receipts, each with the FIN message it answers. It cannot change a balance,
+  // a revision or a receipt, and cannot decide on a request that FIN did not seal.
   c26_commerce_app: { schema_migrations:'SELECT', payment_matches:'SELECT', synthetic_fin_inbox:'SELECT', payment_decisions:'SELECT,INSERT', synthetic_price_approvals:'SELECT,INSERT',
-    idempotency:'SELECT,INSERT,UPDATE (result)', payment_state:'SELECT,INSERT,UPDATE (synthetic_only)',
+    payment_state:'SELECT,INSERT,UPDATE (synthetic_only)',
     synthetic_fin_attempts:'SELECT,INSERT (reference_id, attempt_key, order_id, revision_before, fence, intent_seq, amount_minor, binding_fingerprint, price_approval_id, price_approval_fingerprint, price_verified_at)' },
   // Applies FIN results. It cannot create orders, prices or receipts.
-  c26_commerce_inbox: { schema_migrations:'SELECT', synthetic_price_approvals:'SELECT', payment_decisions:'SELECT,INSERT', idempotency:'SELECT,INSERT,UPDATE (result)',
+  c26_commerce_inbox: { schema_migrations:'SELECT', synthetic_price_approvals:'SELECT', payment_decisions:'SELECT,INSERT',
     synthetic_fin_inbox:'SELECT,INSERT (reference_id, result_version, payload_fingerprint, payload, applied_result)',
     payment_state:'SELECT,UPDATE (payment_revision, paid_minor, due_minor)', synthetic_fin_attempts:'SELECT,UPDATE (result_version, terminal)' },
   // Creates references and holds. It has no terminal column, effect or event, and

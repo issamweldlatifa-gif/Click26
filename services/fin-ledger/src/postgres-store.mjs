@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { isCommerceDecisionClient } from './commerce-decision-client.mjs';
 import { fingerprint, idempotent, requireId, requireMinor, transaction } from '../../../packages/pg-store/index.mjs';
+import { isFinHoldSigner } from '../../../packages/shared-utils/fin-hold-statement.mjs';
 import { FinTerminalStatus, isFinResultSigner } from '../../../packages/shared-utils/fin-result-event.mjs';
 import { isNoEffectDecisionVerifier } from '../../../packages/shared-utils/fin-no-effect-decision.mjs';
 import { isSignedPriceApprovalVerifier } from '../../../packages/shared-utils/signed-price-approval.mjs';
 const reject = (reasonCode) => ({ status: 'REJECTED', reasonCode });
 
-const OPTIONS = new Set(['decisionPool', 'commerceClient', 'noEffectVerifier', 'resultSigner', 'priceVerifier']);
+const OPTIONS = new Set(['decisionPool', 'commerceClient', 'noEffectVerifier', 'holdSigner', 'resultSigner', 'priceVerifier']);
 
 // FIN never queries Commerce tables. These operations are synthetic-only.
 // `pool` uses the reservation role, which cannot decide. `decisionPool` uses the
@@ -15,20 +16,24 @@ export class PostgresFinLedgerStore {
   #verifyCommerceReceipt;
   #decisionPool;
   #noEffectVerifier;
+  #holdSigner;
   #resultSigner;
   #priceVerifier;
   constructor(pool, options = {}) {
-    if (!options || Object.keys(options).some((key) => !OPTIONS.has(key))) throw new TypeError('Only an authenticated Commerce client, decision pool, no-effect verifier, result signer or price verifier may be configured');
-    const { decisionPool, commerceClient, noEffectVerifier, resultSigner, priceVerifier } = options;
+    if (!options || Object.keys(options).some((key) => !OPTIONS.has(key))) throw new TypeError('Only an authenticated Commerce client, decision pool, no-effect verifier, hold signer, result signer or price verifier may be configured');
+    const { decisionPool, commerceClient, noEffectVerifier, holdSigner, resultSigner, priceVerifier } = options;
     if (noEffectVerifier !== undefined && !isNoEffectDecisionVerifier(noEffectVerifier)) throw new TypeError('Signed no-effect decision verifier required');
     if (commerceClient !== undefined && !isCommerceDecisionClient(commerceClient)) throw new TypeError('Authenticated Commerce client required');
+    if (holdSigner !== undefined && !isFinHoldSigner(holdSigner)) throw new TypeError('FIN hold signer required');
     if (resultSigner !== undefined && !isFinResultSigner(resultSigner)) throw new TypeError('FIN result signer required');
     if (priceVerifier !== undefined && !isSignedPriceApprovalVerifier(priceVerifier)) throw new TypeError('Signed price approval verifier required');
-    // One key for two roles would let this service approve its own release.
-    if (noEffectVerifier && [resultSigner, priceVerifier].some((other) => other?.keyFingerprint === noEffectVerifier.keyFingerprint)) throw new TypeError('The no-effect authority must have its own key');
+    // One key for two roles would let one of them speak for the other.
+    const keys = [noEffectVerifier, holdSigner, resultSigner, priceVerifier].filter(Boolean).map((part) => part.keyFingerprint);
+    if (new Set(keys).size !== keys.length) throw new TypeError('Each FIN and price authority must have its own key');
     this.pool = pool;
     this.#decisionPool = decisionPool;
     this.#noEffectVerifier = noEffectVerifier;
+    this.#holdSigner = holdSigner;
     this.#resultSigner = resultSigner;
     this.#priceVerifier = priceVerifier;
     this.#verifyCommerceReceipt = commerceClient?.verifyCommerceReceipt;
@@ -186,6 +191,19 @@ export class PostgresFinLedgerStore {
       await client.query('UPDATE fin_ledger.idempotency SET result=$2::jsonb WHERE key=$1', [attemptKey,JSON.stringify(result)]);
       return result;
     });
+  }
+
+  // Signs what FIN itself has committed for this attempt. Nothing but the two keys
+  // comes from the caller, so no caller can choose an order, an amount or a fence.
+  // Returns null when there is no open, fenced and price-bound hold to state.
+  async stateHold({ referenceId, attemptKey }) {
+    requireId(referenceId, 'referenceId'); requireId(attemptKey, 'attemptKey');
+    if (!this.#holdSigner) return null;
+    const row = (await this.pool.query(`SELECT r.*,p.fence,p.intent_seq FROM fin_ledger.payment_references r JOIN fin_ledger.payment_reservations p USING (reference_id)
+      WHERE r.reference_id=$1 AND p.attempt_key=$2 AND r.status='RESERVED' AND p.state='RESERVED' AND p.fence IS NOT NULL AND r.price_approval_id IS NOT NULL`, [referenceId,attemptKey])).rows[0];
+    return row ? this.#holdSigner.seal({ holdVersion:1, referenceId, attemptKey, orderId:row.order_id, paymentRevision:row.payment_revision,
+      fence:Number(row.fence), intentSeq:Number(row.intent_seq), amountMinor:Number(row.amount_minor), currencyCode:row.currency_code,
+      priceApprovalId:row.price_approval_id, priceApprovalFingerprint:row.price_approval_fingerprint, syntheticOnly:true }) : null;
   }
 
   async readReservedAttempt({ referenceId, attemptKey }) {

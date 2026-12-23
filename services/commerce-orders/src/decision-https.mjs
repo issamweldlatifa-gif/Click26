@@ -4,11 +4,14 @@ import { requireId } from '../../../packages/pg-store/index.mjs';
 import { SealPurpose, isDatabaseSealer } from '../../../packages/shared-utils/database-seal.mjs';
 import { SyntheticFinInbox } from './synthetic-fin-inbox.mjs';
 
-// Synthetic internal service boundary: decision reads and FIN result delivery.
-// Both client certificate trust and a pinned client identity are mandatory. The
-// delivery route is absent unless an inbox, which checks FIN's signature itself,
+// Synthetic internal service boundary: receipts, decision reads and FIN results.
+// The allowed caller is one FIN identity: a valid client certificate from the
+// configured CA whose leaf is pinned. It is checked before the route, the body or
+// the database. That identifies the caller only; each written message must also
+// carry FIN's own signature and seal, so a stolen certificate cannot raise a fence.
+// The delivery route is absent unless an inbox, which checks FIN's signature itself,
 // is configured. It seals each committed result for FIN's database, which records a
-// delivery only with that seal. This is not a Match endpoint; that one is still undesigned.
+// delivery only with that seal.
 export function createCommerceDecisionServer({ store, inbox, acknowledgementSealer, key, cert, ca, expectedClientCertificate }) {
   if (!store || typeof store.readPaymentDecision !== 'function' || !key || !cert || !ca || !expectedClientCertificate)
     throw new TypeError('Commerce decision server requires store, mTLS configuration and pinned client identity');
@@ -20,7 +23,8 @@ export function createCommerceDecisionServer({ store, inbox, acknowledgementSeal
     requireId(input.paymentReferenceId,'paymentReferenceId'); requireId(input.idempotencyKey,'idempotencyKey');
     return store.readPaymentDecision(input);
   } }]]);
-  // A failure here is transient for the sender: it must retry, never conclude.
+  // A failure below is transient for the sender: it must retry, never conclude.
+  if (typeof store.recordReceipt === 'function') routes.set('/internal/payment-receipt', { failure: [503, 'RECEIPT_NOT_CONFIRMED'], handle: (input) => store.recordReceipt(input) });
   if (inbox) routes.set('/internal/fin-result', { failure: [503, 'RESULT_NOT_ACKNOWLEDGED'], handle: async (input) => {
     const answer = await inbox.applyResult(input);
     return answer.status === 'APPLIED' ? { ...answer, seal: acknowledgementSealer.seal(answer.eventFingerprint) } : answer;

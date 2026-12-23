@@ -26,8 +26,8 @@ const inboxPools = [0,1].map(() => createPool(process.env.COMMERCE_INBOX_DATABAS
 // Fixture rows need the migration role: service roles cannot create value.
 const seed = new PostgresFinLedgerStore(migrationPools[1]);
 // Ephemeral test keys, never authority for real settlement.
-const {approvedPrice,withPrice,priceVerifier,resultSigner,finResultVerifier,foreignResultSigner,signPrice,decideNoEffect,noEffectVerifier,installSealKeys} = createSignedFixture();
-const [c1,c2] = [new PostgresCommerceStore(pools[0],{priceVerifier}),new PostgresCommerceStore(pools[1],{priceVerifier})];
+const {approvedPrice,withPrice,priceVerifier,holdFor,holdSigner,finHoldVerifier,resultSigner,finResultVerifier,foreignResultSigner,signPrice,decideNoEffect,noEffectVerifier,installSealKeys} = createSignedFixture();
+const [c1,c2] = [new PostgresCommerceStore(pools[0],{priceVerifier,finHoldVerifier}),new PostgresCommerceStore(pools[1],{priceVerifier,finHoldVerifier})];
 let f1,f2,decisionServer,tls,commerceClient;
 const prefix = `test-${randomUUID()}`;
 const id = (suffix) => `${prefix}-${suffix}`;
@@ -44,7 +44,7 @@ before(async () => {
   process.env.C26_TEST_COMMERCE_URL=`https://127.0.0.1:${decisionServer.address().port}/`;
   process.env.C26_TEST_CA=tls.file('ca.crt'); process.env.C26_TEST_FIN_KEY=tls.file('fin.key'); process.env.C26_TEST_FIN_CERT=tls.file('fin.crt');
   commerceClient=createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:tls.read('fin.key'),cert:tls.read('fin.crt'),ca:tls.read('ca.crt')});
-  f1=createSyntheticFinRuntime({pool:pools[2],decisionPool,commerceClient,resultSigner,priceVerifier}); f2=createSyntheticFinRuntime({pool:pools[3],decisionPool,commerceClient,resultSigner,priceVerifier});
+  f1=createSyntheticFinRuntime({pool:pools[2],decisionPool,commerceClient,holdSigner,resultSigner,priceVerifier}); f2=createSyntheticFinRuntime({pool:pools[3],decisionPool,commerceClient,holdSigner,resultSigner,priceVerifier});
 });
 after(async () => {
   if (decisionServer) await new Promise((resolve)=>{decisionServer.close(resolve); decisionServer.closeAllConnections();});
@@ -57,13 +57,14 @@ test('commerce concurrent instances serialize one revision and persist replay an
   await c1.createPaymentState({ orderId, paymentRevision:id('rev'), currencyCode:'TND', ...approvedPrice(orderId,1000), syntheticOnly:true });
   const input = { orderId, paymentReferenceId:id('ref-1'), paymentRevision:id('rev'), idempotencyKey:id('match-1'), currencyCode:'TND', fence:1,intentSeq:1,paidToDateMinor:0, amountDueMinor:1000, amountMinor:600, syntheticOnly:true };
   const other = { ...input, paymentReferenceId:id('ref-2'), idempotencyKey:id('match-2') };
-  const results = await Promise.all([c1.recordMatchedPayment(input), c2.recordMatchedPayment(other)]);
+  const results = await Promise.all([c1.recordReceipt(holdFor(input)), c2.recordReceipt(holdFor(other))]);
   assert.equal(results.filter(x => x.status === 'RECEIPT').length, 1);
-  assert.equal(results.filter(x => x.reasonCode === 'PAYMENT_REVISION_PENDING').length, 1);
+  // Two references can never share a fence: the second is not newer, so it is stale.
+  assert.equal(results.filter(x => x.reasonCode === 'FENCE_STALE').length, 1);
   const winner = results[0].status === 'RECEIPT' ? input : other;
   const won = results.find(x => x.status === 'RECEIPT');
-  assert.deepEqual(await c2.recordMatchedPayment(winner), won);
-  assert.equal((await c1.recordMatchedPayment({...winner, amountMinor: 500})).reasonCode, 'IDEMPOTENCY_PAYLOAD_CONFLICT');
+  assert.deepEqual(await c2.recordReceipt(holdFor(winner)), won);
+  assert.equal((await c1.recordReceipt(holdFor({...winner, amountMinor: 500}))).reasonCode, 'IDEMPOTENCY_PAYLOAD_CONFLICT');
   assert.equal((await c2.readPaymentState(orderId)).amountDueMinor, 1000);
   const rows = await pools[0].query('SELECT count(*)::int AS n FROM commerce.synthetic_fin_attempts WHERE order_id=$1', [orderId]);
   assert.equal(rows.rows[0].n, 1);
@@ -72,8 +73,12 @@ test('commerce concurrent instances serialize one revision and persist replay an
 test('commerce requires provenance for approved prices and never accepts real settlements', async () => {
   const base = { orderId:id('estimate'),paymentRevision:id('price-rev'),currencyCode:'TND',priceStatus:'ESTIMATE_ONLY',estimatedTotalMinor:100,syntheticOnly:true };
   await c1.createPaymentState(base);
-  const result = await c1.recordMatchedPayment({ orderId:base.orderId,paymentRevision:base.paymentRevision,paymentReferenceId:id('real-ref'),idempotencyKey:id('real-key'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:false });
-  assert.equal(result.reasonCode,'SYNTHETIC_ONLY');
+  const result = await c1.recordReceipt(holdFor({ orderId:base.orderId,paymentRevision:base.paymentRevision,paymentReferenceId:id('real-ref'),idempotencyKey:id('real-key'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true }));
+  assert.equal(result.reasonCode,'FINAL_PRICE_REQUIRED');
+  // A statement for real money cannot be signed, or passed off as a signed one.
+  const real={ orderId:base.orderId,paymentRevision:base.paymentRevision,paymentReferenceId:id('real-ref-2'),idempotencyKey:id('real-key-2'),currencyCode:'TND',fence:2,intentSeq:2,amountMinor:100,syntheticOnly:true };
+  assert.throws(() => holdFor({...real,syntheticOnly:false}),TypeError);
+  assert.equal((await c1.recordReceipt({...holdFor(real),hold:{...holdFor(real).hold,syntheticOnly:false}})).reasonCode,'FIN_HOLD_UNVERIFIED');
   assert.equal((await c1.readPaymentState(base.orderId)).amountDueMinor,100);
   const finalBase={...base,orderId:id('approved-final'),priceStatus:'FINAL_APPROVED'};
   // Caller-asserted approval fields are never evidence, with or without a signature.
@@ -116,10 +121,10 @@ test('same commerce key in concurrent independent pools and after reconnect repl
   const orderId=id('restart-order');
   await c1.createPaymentState({orderId,paymentRevision:id('restart-rev'),currencyCode:'TND',...approvedPrice(orderId,90),syntheticOnly:true});
   const command={orderId,paymentRevision:id('restart-rev'),paymentReferenceId:id('restart-ref'),idempotencyKey:id('restart-key'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:90,amountMinor:90,syntheticOnly:true};
-  const [first,second]=await Promise.all([c1.recordMatchedPayment(command),c2.recordMatchedPayment(command)]);
+  const [first,second]=await Promise.all([c1.recordReceipt(holdFor(command)),c2.recordReceipt(holdFor(command))]);
   assert.equal(first.status,'RECEIPT'); assert.deepEqual(second,first);
   const freshPool=createPool(commerceUrl);
-  try { assert.deepEqual(await new PostgresCommerceStore(freshPool,{priceVerifier}).recordMatchedPayment(command),first); }
+  try { assert.deepEqual(await new PostgresCommerceStore(freshPool,{priceVerifier,finHoldVerifier}).recordReceipt(holdFor(command)),first); }
   finally { await freshPool.end(); }
 });
 
@@ -141,17 +146,19 @@ test('FIN evidence cannot be reserved twice even when two different vouchers hav
 test('separate Node processes compete for the same commerce revision', async () => {
   const orderId=id('process-order');
   await c1.createPaymentState({orderId,paymentRevision:id('process-rev'),currencyCode:'TND',...approvedPrice(orderId,100),syntheticOnly:true});
-  const base={orderId,paymentRevision:id('process-rev'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:70,syntheticOnly:true};
+  const base={orderId,paymentRevision:id('process-rev'),currencyCode:'TND',paidToDateMinor:0,amountDueMinor:100,amountMinor:70,syntheticOnly:true};
   const workers=[1,2].map(() => fork(fileURLToPath(new URL('./worker.mjs', import.meta.url)), [], {stdio:['ignore','ignore','inherit','ipc']}));
   try {
     const ready = await Promise.all(workers.map(w => new Promise((resolve,reject) => {w.once('message',resolve);w.once('error',reject);w.once('exit',code => { if(code) reject(new Error(`worker exited ${code}`)); });})));
     assert.notEqual(ready[0].pid,ready[1].pid); assert.notEqual(ready[0].pid,process.pid);
     const responses=workers.map(w=>new Promise((resolve,reject)=>{w.once('message',resolve); w.once('error',reject);}));
-    workers.forEach((w,i)=>w.send({...base,paymentReferenceId:id(`process-ref-${i}`),idempotencyKey:id(`process-key-${i}`)}));
+    workers.forEach((w,i)=>w.send(holdFor({...base,fence:i+1,intentSeq:i+1,paymentReferenceId:id(`process-ref-${i}`),idempotencyKey:id(`process-key-${i}`)})));
     const outcomes=await Promise.all(responses);
     assert.ok(outcomes.every(x=>!x.error),JSON.stringify(outcomes));
     assert.equal(outcomes.filter(x=>x.result.status=== 'RECEIPT').length,1);
-    assert.equal(outcomes.filter(x=>x.result.reasonCode==='PAYMENT_REVISION_PENDING').length,1);
+    // The loser is stale when it is the older one, pending when it is the newer one.
+    const loser=outcomes.findIndex(x=>x.result.status!=='RECEIPT');
+    assert.equal(outcomes[loser].result.reasonCode,loser===0?'FENCE_STALE':'PAYMENT_REVISION_PENDING');
   } finally { workers.forEach(w=>{if (w.connected) w.kill();}); }
 });
 
@@ -189,7 +196,7 @@ test('Unknown retains reservation; failed FIN finalize rolls back and retry fina
   assert.equal((await f1.reservePayment(reservation)).status,'RESERVED');
   await c1.createPaymentState({orderId,paymentRevision:id('flow-rev'),currencyCode:'TND',...approvedPrice(orderId,1000),syntheticOnly:true});
   const command={orderId,paymentReferenceId:referenceId,paymentRevision:id('flow-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:1000,amountMinor:700,syntheticOnly:true};
-  const commerceReceipt=await c1.recordMatchedPayment(command);
+  const commerceReceipt=await c1.recordReceipt(holdFor(command));
   assert.equal(commerceReceipt.status,'RECEIPT');
   assert.equal((await f2.markReconciliationRequired({referenceId,attemptKey})).status,'UNKNOWN');
   assert.equal((await f2.markReconciliationRequired({referenceId,attemptKey:id('wrong')})).reasonCode,'RESERVATION_NOT_FOUND');
@@ -203,7 +210,7 @@ test('Unknown retains reservation; failed FIN finalize rolls back and retry fina
   assert.equal((await pools[2].query('SELECT count(*)::int n FROM fin_ledger.synthetic_movements WHERE reference_id=$1',[referenceId])).rows[0].n,0);
   v=(await pools[2].query('SELECT balance_minor,reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0];
   assert.equal(Number(v.balance_minor),500); assert.equal(Number(v.reserved_minor),400);
-  assert.deepEqual(await c2.recordMatchedPayment(command),commerceReceipt);
+  assert.deepEqual(await c2.recordReceipt(holdFor(command)),commerceReceipt);
   const finalized=await f2.finalizePayment({referenceId,attemptKey,commerceReceipt});
   assert.equal(finalized.status,'FINALIZED');
   assert.deepEqual(await f1.finalizePayment({referenceId,attemptKey,commerceReceipt}),finalized);
@@ -324,10 +331,10 @@ test('a new process resumes each persisted phase and replays the same FIN and Co
   const held=await runIsolatedWorker('./worker-fin.mjs',{action:'reservePayment',input:reservation});
   assert.equal(held.status,'RESERVED');
   assert.deepEqual(await runIsolatedWorker('./worker-fin.mjs',{action:'reservePayment',input:reservation}),held);
-  const matched=await runIsolatedWorker('./worker.mjs',commerceCommand);
+  const matched=await runIsolatedWorker('./worker.mjs',holdFor(commerceCommand));
   assert.equal(matched.status,'RECEIPT');
   assert.equal((await runIsolatedWorker('./worker-fin.mjs',{action:'markReconciliationRequired',input:{referenceId,attemptKey}})).status,'UNKNOWN');
-  const replay=await runIsolatedWorker('./worker.mjs',commerceCommand);
+  const replay=await runIsolatedWorker('./worker.mjs',holdFor(commerceCommand));
   assert.deepEqual(replay,matched);
   const finalized=await runIsolatedWorker('./worker-fin.mjs',{action:'finalizePayment',input:{referenceId,attemptKey,commerceReceipt:replay}});
   assert.equal(finalized.status,'FINALIZED');
@@ -368,9 +375,9 @@ test('process death after each commit preserves same-key replay and exactly-once
   const command={orderId,paymentReferenceId:referenceId,paymentRevision:id('crash-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:800,amountMinor:400,syntheticOnly:true};
   await crashAfterCommit('./worker-fin.mjs',{action:'reservePayment',input:reserve,crashAfterCommit:true});
   assert.equal((await runIsolatedWorker('./worker-fin.mjs',{action:'reservePayment',input:reserve})).status,'RESERVED');
-  await crashAfterCommit('./worker.mjs',{action:'crashAfterCommit',input:command});
+  await crashAfterCommit('./worker.mjs',{action:'crashAfterCommit',input:holdFor(command)});
   assert.equal((await runIsolatedWorker('./worker-fin.mjs',{action:'markReconciliationRequired',input:{referenceId,attemptKey}})).status,'UNKNOWN');
-  const matched=await runIsolatedWorker('./worker.mjs',command);
+  const matched=await runIsolatedWorker('./worker.mjs',holdFor(command));
   assert.equal(matched.status,'RECEIPT');
   const fin={referenceId,attemptKey,commerceReceipt:matched};
   await crashAfterCommit('./worker-fin.mjs',{action:'finalizePayment',input:fin,crashAfterCommit:true});
@@ -383,7 +390,7 @@ test('process death after each commit preserves same-key replay and exactly-once
 test('Commerce records a terminal bound rejection and never later matches that reference under another key', async () => {
   const orderId=id('decision-later-order'), paymentReferenceId=id('decision-ref'), idempotencyKey=id('decision-key');
   const input={orderId,paymentReferenceId,idempotencyKey,paymentRevision:id('decision-rev'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
-  const rejected=await c1.recordMatchedPayment(input);
+  const rejected=await c1.recordReceipt(holdFor(input));
   assert.equal(rejected.reasonCode,'ORDER_NOT_FOUND');
   const receipt=await c2.readPaymentDecision({paymentReferenceId,idempotencyKey});
   assert.equal(receipt.status,'REJECTED'); assert.equal(receipt.orderId,orderId);
@@ -391,8 +398,8 @@ test('Commerce records a terminal bound rejection and never later matches that r
   assert.deepEqual(receipt.result,rejected);
   assert.equal((await c2.readPaymentDecision({paymentReferenceId,idempotencyKey:id('other-key')})).status,'UNKNOWN');
   await c2.createPaymentState({orderId,paymentRevision:input.paymentRevision,currencyCode:'TND',...approvedPrice(orderId,100),syntheticOnly:true});
-  assert.equal((await c2.recordMatchedPayment({...input,idempotencyKey:id('new-key')})).reasonCode,'PAYMENT_REFERENCE_CONFLICT');
-  assert.deepEqual(await c1.recordMatchedPayment(input),rejected);
+  assert.equal((await c2.recordReceipt(holdFor({...input,idempotencyKey:id('new-key')}))).reasonCode,'PAYMENT_REFERENCE_CONFLICT');
+  assert.deepEqual(await c1.recordReceipt(holdFor(input)),rejected);
   assert.equal((await c1.readPaymentState(orderId)).amountDueMinor,100);
   assert.equal((await pools[0].query('SELECT count(*)::int n FROM commerce.synthetic_fin_attempts WHERE reference_id=$1',[paymentReferenceId])).rows[0].n,0);
   await assert.rejects(() => pools[0].query('DELETE FROM commerce.payment_decisions WHERE payment_reference_id=$1',[paymentReferenceId]),{code:'42501'});
@@ -404,7 +411,7 @@ test('Commerce persists a bound match receipt and treats an unknown attempt as U
   await c1.createPaymentState({orderId,paymentRevision:id('decision-match-rev'),currencyCode:'TND',...approvedPrice(orderId,500),syntheticOnly:true});
   const input={orderId,paymentReferenceId,idempotencyKey,paymentRevision:id('decision-match-rev'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:500,amountMinor:300,syntheticOnly:true};
   assert.deepEqual(await c1.readPaymentDecision({paymentReferenceId,idempotencyKey}),{status:'UNKNOWN'});
-  const matched=await c1.recordMatchedPayment(input);
+  const matched=await c1.recordReceipt(holdFor(input));
   const decision=await c2.readPaymentDecision({paymentReferenceId,idempotencyKey});
   assert.equal(decision.status,'RECEIPT'); assert.equal(decision.amountMinor,300); assert.equal(decision.paymentRevision,input.paymentRevision);
   assert.deepEqual(decision.result,matched);
@@ -442,7 +449,7 @@ test('Commerce rejection without a FIN terminal decision retains both holds', as
   assert.equal(Number(voucher.balance_minor),200); assert.equal(Number(voucher.reserved_minor),100);
   assert.equal((await pools[2].query('SELECT state FROM fin_ledger.payment_reservations WHERE reference_id=$1',[referenceId])).rows[0].state,'RESERVED');
   const command={orderId,paymentReferenceId:referenceId,paymentRevision:id('release-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:150,amountMinor:150,syntheticOnly:true};
-  assert.equal((await c1.recordMatchedPayment(command)).reasonCode,'ORDER_NOT_FOUND');
+  assert.equal((await c1.recordReceipt(holdFor(command))).reasonCode,'ORDER_NOT_FOUND');
   const [released,replayed]=await Promise.all([f1.releaseAfterConfirmedFailure({referenceId,attemptKey}),f2.releaseAfterConfirmedFailure({referenceId,attemptKey})]);
   assert.equal(released.status,'UNKNOWN'); assert.deepEqual(replayed,released);
   assert.equal((await f2.reservePayment(reservation)).status,'RESERVED');
@@ -463,7 +470,7 @@ test('UNKNOWN after Commerce rejection retains a committed hold across process d
   const reserve={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   await f1.reservePayment(reserve);
   const command={orderId,paymentReferenceId:referenceId,paymentRevision:id('release-crash-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
-  assert.equal((await c1.recordMatchedPayment(command)).reasonCode,'ORDER_NOT_FOUND');
+  assert.equal((await c1.recordReceipt(holdFor(command))).reasonCode,'ORDER_NOT_FOUND');
   await crashAfterCommit('./worker-fin.mjs',{action:'releaseAfterConfirmedFailure',input:{referenceId,attemptKey},crashAfterCommit:true});
   const result=await runIsolatedWorker('./worker-fin.mjs',{action:'releaseAfterConfirmedFailure',input:{referenceId,attemptKey}});
   assert.equal(result.status,'UNKNOWN'); assert.equal((await f1.reservePayment(reserve)).status,'RESERVED');
@@ -479,7 +486,7 @@ test('sandbox coordinator reconciles a lost Commerce response with the same refe
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:300,supplementMinor:100,evidenceRef:id('coord-proof'),syntheticOnly:true};
   const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:id('coord-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:600,amountMinor:400,syntheticOnly:true};
   let first=true;
-  const flaky={recordMatchedPayment:async command=>{const result=await c1.recordMatchedPayment(command);if(first){first=false;throw new Error('lost response after commit');}return result;}};
+  const flaky={recordReceipt:async command=>{const result=await c1.recordReceipt(command);if(first){first=false;throw new Error('lost response after commit');}return result;}};
   const flow=createSyntheticPaymentFlow({fin:f1,commerce:flaky});
   assert.equal((await flow.execute({reservation,commerceCommand})).status,'UNKNOWN');
   const held=(await pools[2].query('SELECT balance_minor,reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0];
@@ -497,7 +504,7 @@ test('sandbox flow keeps hold for forged match and rejects real settlement befor
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:id('coord-forged-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
   let calls=0;
-  const fake={recordMatchedPayment:async()=>{calls++;return {status:'RECEIPT',orderId,paymentReferenceId:referenceId,paymentIdempotencyKey:attemptKey,paymentRevisionBefore:id('coord-forged-rev'),paymentRevisionAfter:id('forged-after'),currencyCode:'TND',amountMinor:100,paidToDateMinor:100,amountDueMinor:0,syntheticOnly:true,realMoneyMoved:false,accountingEntryCreated:false};}};
+  const fake={recordReceipt:async()=>{calls++;return {status:'RECEIPT',orderId,paymentReferenceId:referenceId,paymentIdempotencyKey:attemptKey,paymentRevisionBefore:id('coord-forged-rev'),paymentRevisionAfter:id('forged-after'),currencyCode:'TND',amountMinor:100,paidToDateMinor:100,amountDueMinor:0,syntheticOnly:true,realMoneyMoved:false,accountingEntryCreated:false};}};
   const flow=createSyntheticPaymentFlow({fin:f1,commerce:fake});
   assert.equal((await flow.execute({reservation:{...reservation,syntheticOnly:false},commerceCommand})).status,'REJECTED');
   assert.equal(calls,0);
@@ -512,7 +519,7 @@ test('sandbox coordinator retains hold after Commerce rejection without FIN deci
   await seed.createVoucher({voucherId,balanceMinor:100}); await f1.createReference(withPrice({referenceId,orderId,paymentRevision:id('coord-release-rev'),amountMinor:100}));
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
   const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:id('coord-release-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
-  const flow=createSyntheticPaymentFlow({fin:f1,commerce:c1});
+  const flow=createSyntheticPaymentFlow({fin:f1,commerce:commerceClient});
   const result=await flow.execute({reservation,commerceCommand});
   assert.equal(result.status,'UNKNOWN'); assert.deepEqual(await flow.reconcile({reservation,commerceCommand}),result);
   const row=(await pools[2].query('SELECT balance_minor,reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0];
@@ -528,7 +535,7 @@ test('runtime without a FIN no-effect authority holds after an unbacked receipt,
     await fin.createReference(withPrice({referenceId,orderId,paymentRevision:revision,amountMinor:100}));
     const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:0,syntheticOnly:true};
     const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:revision,idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true};
-    const commerce={recordMatchedPayment:async () => {
+    const commerce={recordReceipt:async () => {
       if (scenario === 'timeout') throw new Error('simulated timeout');
       return {status:scenario === 'receipt' ? 'RECEIPT' : 'REJECTED'};
     }};
@@ -551,7 +558,7 @@ test('Commerce serializes a shared reference even when different orders race', a
   const paymentReferenceId=id('shared-racing-ref');
   for (const n of [1,2]) await c1.createPaymentState({orderId:id(`shared-order-${n}`),paymentRevision:id(`shared-rev-${n}`),currencyCode:'TND',...approvedPrice(id(`shared-order-${n}`),100),syntheticOnly:true});
   const command=(n)=>({orderId:id(`shared-order-${n}`),paymentReferenceId,paymentRevision:id(`shared-rev-${n}`),idempotencyKey:id(`shared-key-${n}`),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:100,amountMinor:100,syntheticOnly:true});
-  const results=await Promise.all([c1.recordMatchedPayment(command(1)),c2.recordMatchedPayment(command(2))]);
+  const results=await Promise.all([c1.recordReceipt(holdFor(command(1))),c2.recordReceipt(holdFor(command(2)))]);
   assert.equal(results.filter(x=>x.status=== 'RECEIPT').length,1);
   assert.equal(results.filter(x=>x.reasonCode==='PAYMENT_REFERENCE_CONFLICT').length,1);
   const states=await Promise.all([c1.readPaymentState(id('shared-order-1')),c2.readPaymentState(id('shared-order-2'))]);
@@ -567,7 +574,7 @@ test('ESTIMATE_ONLY cannot match or finalize even in the synthetic financial flo
   await c1.createPaymentState({orderId,paymentRevision:id('estimate-gate-rev'),currencyCode:'TND',priceStatus:'ESTIMATE_ONLY',estimatedTotalMinor:150,syntheticOnly:true});
   const reservation={referenceId,voucherId,idempotencyKey:attemptKey,voucherMinor:100,supplementMinor:50,evidenceRef,syntheticOnly:true};
   const commerceCommand={orderId,paymentReferenceId:referenceId,paymentRevision:id('estimate-gate-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:150,amountMinor:150,syntheticOnly:true};
-  const result=await createSyntheticPaymentFlow({fin:f1,commerce:c1}).execute({reservation,commerceCommand});
+  const result=await createSyntheticPaymentFlow({fin:f1,commerce:commerceClient}).execute({reservation,commerceCommand});
   assert.equal(result.status,'UNKNOWN');
   const decision=await c1.readPaymentDecision({paymentReferenceId:referenceId,idempotencyKey:attemptKey});
   assert.equal(decision.status,'REJECTED'); assert.equal(decision.result.reasonCode,'FINAL_PRICE_REQUIRED');
@@ -594,7 +601,7 @@ test('a reference or receipt without signed price binding is never reserved or f
 test('receipt uses the signed final amount and carries the approval binding', async () => {
   const orderId=id('final-price-order'), referenceId=id('final-price-ref'), attemptKey=id('final-price-key');
   await c1.createPaymentState({orderId,paymentRevision:id('final-price-rev'),currencyCode:'TND',...approvedPrice(orderId,120),estimatedTotalMinor:100,syntheticOnly:true});
-  const result=await c1.recordMatchedPayment({orderId,paymentReferenceId:referenceId,paymentRevision:id('final-price-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:120,amountMinor:120,syntheticOnly:true});
+  const result=await c1.recordReceipt(holdFor({orderId,paymentReferenceId:referenceId,paymentRevision:id('final-price-rev'),idempotencyKey:attemptKey,currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:120,amountMinor:120,syntheticOnly:true}));
   assert.equal(result.status,'RECEIPT'); assert.equal(result.finalTotalMinor,120);
   assert.equal(result.priceApprovalId,`approval-${orderId}`); assert.match(result.priceApprovalFingerprint,/^[a-f0-9]{64}$/);
   const snapshot=await c1.readPaymentState(orderId);
@@ -638,7 +645,7 @@ const newInbox = (pool) => new SyntheticFinInbox(pool,{finResultVerifier,priceVe
 async function receiptWithEvent(name,{total,amount,fence=1,intentSeq=1}) {
   const orderId=id(`${name}-order`),paymentReferenceId=id(`${name}-ref`),idempotencyKey=id(`${name}-attempt`),paymentRevision=id(`${name}-revision`);
   await c1.createPaymentState({orderId,paymentRevision,currencyCode:'TND',...approvedPrice(orderId,total),syntheticOnly:true});
-  const receipt=await c1.recordMatchedPayment({orderId,paymentReferenceId,paymentRevision,idempotencyKey,currencyCode:'TND',fence,intentSeq,paidToDateMinor:0,amountDueMinor:total,amountMinor:amount,syntheticOnly:true});
+  const receipt=await c1.recordReceipt(holdFor({orderId,paymentReferenceId,paymentRevision,idempotencyKey,currencyCode:'TND',fence,intentSeq,paidToDateMinor:0,amountDueMinor:total,amountMinor:amount,syntheticOnly:true}));
   assert.equal(receipt.status,'RECEIPT');
   const event={eventVersion:1,referenceId:paymentReferenceId,attemptKey:idempotencyKey,orderId,paymentRevision,fence,intentSeq,resultVersion:1,amountMinor:amount,currencyCode:'TND',
     status:'SUCCEEDED',priceApprovalId:receipt.priceApprovalId,priceApprovalFingerprint:receipt.priceApprovalFingerprint,syntheticOnly:true};
@@ -687,7 +694,7 @@ test('FIN no-effect updates revision once; a failed inbox insert rolls everythin
 });
 
 test('synthetic FIN terminal release is atomic, fenced, durable and replayable to Commerce inbox', async () => {
-  const fin=new PostgresFinLedgerStore(pools[2],{decisionPool,noEffectVerifier,resultSigner,priceVerifier});
+  const fin=new PostgresFinLedgerStore(pools[2],{decisionPool,noEffectVerifier,holdSigner,resultSigner,priceVerifier});
   const inbox=newInbox(inboxPools[0]);
   const orderId=id('terminal-order'), ref=id('terminal-ref'), attempt=id('terminal-attempt'), voucherId=id('terminal-voucher'), evidenceRef=id('terminal-evidence'), revision=id('terminal-revision');
   await c1.createPaymentState({orderId,paymentRevision:revision,currencyCode:'TND',...approvedPrice(orderId,700),syntheticOnly:true});
@@ -696,7 +703,7 @@ test('synthetic FIN terminal release is atomic, fenced, durable and replayable t
   const reservation={referenceId:ref,idempotencyKey:attempt,voucherId,voucherMinor:400,supplementMinor:300,evidenceRef,syntheticOnly:true};
   const held = await fin.reservePayment(reservation);
   assert.equal(held.status,'RESERVED');
-  assert.equal((await c1.recordMatchedPayment({orderId,paymentReferenceId:ref,paymentRevision:revision,idempotencyKey:attempt,currencyCode:'TND',fence:held.fence,intentSeq:held.intentSeq,paidToDateMinor:0,amountDueMinor:700,amountMinor:700,syntheticOnly:true})).status,'RECEIPT');
+  assert.equal((await c1.recordReceipt(holdFor({orderId,paymentReferenceId:ref,paymentRevision:revision,idempotencyKey:attempt,currencyCode:'TND',fence:held.fence,intentSeq:held.intentSeq,paidToDateMinor:0,amountDueMinor:700,amountMinor:700,syntheticOnly:true}))).status,'RECEIPT');
   assert.equal((await fin.releaseAfterConfirmedFailure({referenceId:ref,attemptKey:attempt})).status,'UNKNOWN');
   assert.equal(Number((await pools[2].query('SELECT reserved_minor FROM fin_ledger.vouchers WHERE voucher_id=$1',[voucherId])).rows[0].reserved_minor),400);
   const decision=await decideNoEffect(pools[2],{referenceId:ref,attemptKey:attempt});
@@ -739,13 +746,13 @@ test('Commerce records only a receipt and leaves payment unchanged until FIN inb
   const orderId=id('receipt-order'), revision=id('receipt-revision');
   await c1.createPaymentState({orderId,paymentRevision:revision,currencyCode:'TND',...approvedPrice(orderId,500),syntheticOnly:true});
   const command={orderId,paymentReferenceId:id('receipt-reference'),paymentRevision:revision,idempotencyKey:id('receipt-key'),currencyCode:'TND',fence:1,intentSeq:1,paidToDateMinor:0,amountDueMinor:500,amountMinor:200,syntheticOnly:true};
-  const receipt=await c1.recordMatchedPayment(command);
-  assert.equal(receipt.status,'RECEIPT'); assert.deepEqual(await c2.recordMatchedPayment(command),receipt);
+  const receipt=await c1.recordReceipt(holdFor(command));
+  assert.equal(receipt.status,'RECEIPT'); assert.deepEqual(await c2.recordReceipt(holdFor(command)),receipt);
   const state=await c1.readPaymentState(orderId);
   assert.equal(state.paymentRevision,revision); assert.equal(state.paidToDateMinor,0); assert.equal(state.amountDueMinor,500);
   assert.equal((await pools[0].query('SELECT count(*)::int n FROM commerce.synthetic_fin_attempts WHERE reference_id=$1 AND NOT terminal',[command.paymentReferenceId])).rows[0].n,1);
   assert.equal((await pools[0].query('SELECT count(*)::int n FROM commerce.payment_matches WHERE payment_reference_id=$1',[command.paymentReferenceId])).rows[0].n,0);
-  assert.equal((await c2.recordMatchedPayment({...command,paymentReferenceId:id('other-receipt'),idempotencyKey:id('other-receipt-key')})).status,'REJECTED');
+  assert.equal((await c2.recordReceipt(holdFor({...command,paymentReferenceId:id('other-receipt'),idempotencyKey:id('other-receipt-key')}))).status,'REJECTED');
 });
 
 test('F107 cannot be committed without the matching finalized reservation', async () => {

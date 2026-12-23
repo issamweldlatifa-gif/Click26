@@ -1,4 +1,5 @@
-import { fingerprint, idempotent, requireId, requireMinor, transaction } from '../../../packages/pg-store/index.mjs';
+import { requireId, requireMinor, transaction } from '../../../packages/pg-store/index.mjs';
+import { finHoldFingerprint, isFinHoldVerifier } from '../../../packages/shared-utils/fin-hold-statement.mjs';
 import { isSignedPriceApprovalVerifier } from '../../../packages/shared-utils/signed-price-approval.mjs';
 
 const reject = (reasonCode) => ({ status: 'REJECTED', reasonCode });
@@ -23,9 +24,12 @@ export const lockOrderFences = (client, orderId) => client.query('SELECT pg_advi
 // It is synthetic-only; it is not connected to the Sprint 2 service yet.
 export class PostgresCommerceStore {
   #priceVerifier;
-  constructor(pool, { priceVerifier } = {}) {
+  #finHoldVerifier;
+  constructor(pool, { priceVerifier, finHoldVerifier } = {}) {
     if (priceVerifier !== undefined && !isSignedPriceApprovalVerifier(priceVerifier)) throw new TypeError('Signed price approval verifier required');
+    if (finHoldVerifier !== undefined && !isFinHoldVerifier(finHoldVerifier)) throw new TypeError('FIN hold statement verifier required');
     this.pool = pool;
+    this.#finHoldVerifier = finHoldVerifier;
     this.#priceVerifier = priceVerifier;
   }
 
@@ -73,67 +77,65 @@ export class PostgresCommerceStore {
       totalMinor: Number(row.total_minor), paidToDateMinor: Number(row.paid_minor), amountDueMinor: Number(row.due_minor), syntheticOnly: row.synthetic_only };
   }
 
-  // Records a RECEIPT bound to FIN's fence and to the signed price. It never
+  // Records a RECEIPT, or a rejection, for FIN's signed hold statement. It never
   // changes the balance or the revision; only an authenticated FIN result does.
-  // The caller of this method is not authenticated here (see tests/postgres).
-  async recordMatchedPayment(input) {
-    for (const field of ['orderId', 'paymentReferenceId', 'paymentRevision', 'idempotencyKey']) requireId(input[field], field);
-    for (const field of ['paidToDateMinor', 'amountDueMinor']) requireMinor(input[field], field);
-    for (const field of ['amountMinor', 'fence', 'intentSeq']) requireMinor(input[field], field, false);
-    if (input.syntheticOnly !== true || input.currencyCode !== 'TND') return reject('SYNTHETIC_ONLY');
-    // A missing verifier is a configuration fault: refuse without recording a
-    // decision, so that the same attempt can still be reconciled later.
+  // An unproved statement, or a missing verifier, is refused without a decision:
+  // it can neither raise the order's fence nor use up the attempt.
+  async recordReceipt(envelope) {
+    if (!this.#finHoldVerifier) return reject('FIN_HOLD_VERIFIER_UNAVAILABLE');
+    const hold = this.#finHoldVerifier.open(envelope);
+    if (!hold) return reject('FIN_HOLD_UNVERIFIED');
     if (!this.#priceVerifier) return reject('FINAL_PRICE_AUTHORITY_UNAVAILABLE');
-    const request = { ...input, operation: 'commerce.match' };
-    const requestFingerprint = fingerprint(request);
+    const requestFingerprint = finHoldFingerprint(hold), { keyId, signature, seal } = envelope;
     try {
-      return await transaction(this.pool, (client) => idempotent(client, 'commerce', input.idempotencyKey, request, async () => {
+      return await transaction(this.pool, async (client) => {
         // This lock is local to Commerce and lasts only for this transaction.
         // It serializes references even when different order rows are requested.
-        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`commerce:reference:${input.paymentReferenceId}`]);
-        const previous = (await client.query('SELECT * FROM commerce.payment_decisions WHERE payment_reference_id=$1', [input.paymentReferenceId])).rows[0];
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`commerce:reference:${hold.referenceId}`]);
+        const previous = (await client.query('SELECT * FROM commerce.payment_decisions WHERE payment_reference_id=$1 OR idempotency_key=$2 ORDER BY (idempotency_key=$2) DESC LIMIT 1', [hold.referenceId,hold.attemptKey])).rows[0];
         if (previous) {
-          if (previous.idempotency_key === input.idempotencyKey && previous.request_fingerprint === requestFingerprint) return previous.result;
-          return reject('PAYMENT_REFERENCE_CONFLICT');
+          if (previous.request_fingerprint === requestFingerprint) return previous.result;
+          return reject(previous.idempotency_key === hold.attemptKey ? 'IDEMPOTENCY_PAYLOAD_CONFLICT' : 'PAYMENT_REFERENCE_CONFLICT');
         }
-        await lockOrderFences(client, input.orderId);
-        const { rows } = await client.query('SELECT * FROM commerce.payment_state WHERE order_id = $1 FOR UPDATE', [input.orderId]);
-        const state = rows[0];
+        await lockOrderFences(client, hold.orderId);
+        // FIN's fence is order-wide: a newer request that Commerce has decided,
+        // also by rejecting it, closes the door to a delayed older one. This is
+        // checked before the order's state, because no later state can revive it.
+        const stale = (await client.query('SELECT 1 FROM commerce.payment_decisions WHERE order_id=$1 AND fence >= $2 LIMIT 1', [hold.orderId,hold.fence])).rowCount > 0;
+        const state = (await client.query('SELECT * FROM commerce.payment_state WHERE order_id = $1 FOR UPDATE', [hold.orderId])).rows[0];
         let result, evidence = null;
-        if (!state) result = reject('ORDER_NOT_FOUND');
+        if (stale) result = reject('FENCE_STALE');
+        else if (!state) result = reject('ORDER_NOT_FOUND');
         else if (state.price_status !== 'FINAL_APPROVED' || !state.price_approval_id) result = reject('FINAL_PRICE_REQUIRED');
         else {
-          evidence = await readVerifiedPrice(client, this.#priceVerifier, { orderId: input.orderId, approvalId: state.price_approval_id });
+          evidence = await readVerifiedPrice(client, this.#priceVerifier, { orderId: hold.orderId, approvalId: state.price_approval_id });
           if (!evidence || Number(state.total_minor) !== evidence.finalTotalMinor) result = reject('FINAL_PRICE_UNVERIFIED');
-          else if (state.payment_revision !== input.paymentRevision || Number(state.paid_minor) !== input.paidToDateMinor ||
-              Number(state.due_minor) !== input.amountDueMinor || state.currency_code !== input.currencyCode ||
-              input.amountMinor > input.amountDueMinor) result = reject('PAYMENT_STATE_MISMATCH');
-          else if ((await client.query('SELECT 1 FROM commerce.synthetic_fin_attempts WHERE order_id=$1 AND revision_before=$2', [input.orderId,input.paymentRevision])).rowCount) result = reject('PAYMENT_REVISION_PENDING');
-          // FIN's fence is order-wide: a newer request that Commerce has decided,
-          // also by rejecting it, closes the door to a delayed older one. Every
-          // receipt, rejection and FIN result has its decision row.
-          else if ((await client.query('SELECT 1 FROM commerce.payment_decisions WHERE order_id=$1 AND fence >= $2 LIMIT 1', [input.orderId,input.fence])).rowCount) result = reject('FENCE_STALE');
+          else if (hold.priceApprovalId !== evidence.approvalId || hold.priceApprovalFingerprint !== evidence.fingerprint) result = reject('PRICE_APPROVAL_MISMATCH');
+          // The revision stands for the balance: the two change only together.
+          else if (state.payment_revision !== hold.paymentRevision || state.currency_code !== hold.currencyCode || hold.amountMinor > Number(state.due_minor)) result = reject('PAYMENT_STATE_MISMATCH');
+          else if ((await client.query('SELECT 1 FROM commerce.synthetic_fin_attempts WHERE order_id=$1 AND revision_before=$2', [hold.orderId,hold.paymentRevision])).rowCount) result = reject('PAYMENT_REVISION_PENDING');
         }
-        if (!result) {
-          result = { status:'RECEIPT', orderId:input.orderId, paymentReferenceId:input.paymentReferenceId,
-            paymentIdempotencyKey:input.idempotencyKey, paymentRevisionBefore:input.paymentRevision,
-            currencyCode:input.currencyCode, amountMinor:input.amountMinor, fence:input.fence, intentSeq:input.intentSeq,
-            finalTotalMinor:evidence.finalTotalMinor, priceApprovalId:evidence.approvalId, priceApprovalFingerprint:evidence.fingerprint,
-            syntheticOnly:true, realMoneyMoved:false, accountingEntryCreated:false };
-          await client.query(`INSERT INTO commerce.synthetic_fin_attempts
-            (reference_id,attempt_key,order_id,revision_before,fence,intent_seq,amount_minor,binding_fingerprint,price_approval_id,price_approval_fingerprint,price_verified_at)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-          [input.paymentReferenceId,input.idempotencyKey,input.orderId,input.paymentRevision,input.fence,input.intentSeq,input.amountMinor,
-            requestFingerprint,evidence.approvalId,evidence.fingerprint,evidence.verifiedAt]);
-        }
+        const accepted = !result;
+        if (accepted) result = { status:'RECEIPT', orderId:hold.orderId, paymentReferenceId:hold.referenceId,
+          paymentIdempotencyKey:hold.attemptKey, paymentRevisionBefore:hold.paymentRevision,
+          currencyCode:hold.currencyCode, amountMinor:hold.amountMinor, fence:hold.fence, intentSeq:hold.intentSeq,
+          finalTotalMinor:evidence.finalTotalMinor, priceApprovalId:evidence.approvalId, priceApprovalFingerprint:evidence.fingerprint,
+          syntheticOnly:true, realMoneyMoved:false, accountingEntryCreated:false };
         await client.query(`INSERT INTO commerce.payment_decisions
-          (payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
-        [input.paymentReferenceId,input.idempotencyKey,input.orderId,input.paymentRevision,input.amountMinor,input.currencyCode,requestFingerprint,JSON.stringify(result),input.fence,input.intentSeq]);
+          (payment_reference_id,idempotency_key,order_id,revision_before,amount_minor,currency_code,request_fingerprint,result,fence,intent_seq,evidence)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11::jsonb)`,
+        [hold.referenceId,hold.attemptKey,hold.orderId,hold.paymentRevision,hold.amountMinor,hold.currencyCode,requestFingerprint,JSON.stringify(result),hold.fence,hold.intentSeq,
+          JSON.stringify({ keyId, hold, signature, seal })]);
+        if (accepted) await client.query(`INSERT INTO commerce.synthetic_fin_attempts
+          (reference_id,attempt_key,order_id,revision_before,fence,intent_seq,amount_minor,binding_fingerprint,price_approval_id,price_approval_fingerprint,price_verified_at)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [hold.referenceId,hold.attemptKey,hold.orderId,hold.paymentRevision,hold.fence,hold.intentSeq,hold.amountMinor,
+          requestFingerprint,evidence.approvalId,evidence.fingerprint,evidence.verifiedAt]);
         return result;
-      }));
+      });
     } catch (error) {
       if (error.code === '23505') return reject('PAYMENT_MATCH_CONFLICT');
+      if (error.constraint === 'decision_requires_fin_evidence') return reject('FIN_HOLD_SEAL_INVALID');
       throw error;
     }
   }
