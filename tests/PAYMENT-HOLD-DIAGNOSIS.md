@@ -2,29 +2,40 @@
 
 **HOLD stays in force.** This is a report on synthetic tests, not acceptance. No merge, deployment, provider or real money is authorized.
 
-Tested commit: `8afb0d17b950248221d1d0fff538a0190a278fcc`. Later commits that change only this file do not change the result. Reports on earlier commits, `e327dd7` included, do not describe this code.
+Tested commit: `3fb409a09de8b822cd78b5e95d9d1f13c3457336`. Later commits that change only this file do not change the result. Reports on earlier commits, `8afb0d1` included, do not describe this code.
 
 ## Results
 
-| Check | At `57fdc9b` | At `8afb0d1` |
+| Check | At `57fdc9b` | At `3fb409a` |
 | --- | --- | --- |
-| `pnpm test` | 38 of 41 | 61 of 61 |
+| `pnpm test` | 38 of 41 | 64 of 64 |
 | `pnpm test:commerce-orders` | 57 of 59 | 60 of 60 |
 | `pnpm test:fin-ledger` | 17 of 20 | 20 of 20 |
 | `pnpm test:e2e-rejeu` | 15 of 24 | 24 of 24 |
-| `pnpm test:postgres-stores` | 28 of 39 | 100 of 100 |
+| `pnpm test:postgres-stores` | 28 of 39 | 111 of 111 |
 
-No test is skipped. `pnpm test` includes the FIN suite, so the rows overlap. PostgreSQL was 17.12 locally (three new clusters and one repeated run on a used one) and `postgres:17` in CI; Node was 22. Both remote workflows passed on the tested commit: Foundation CI `51201315641` and Financial PostgreSQL tests `51201315584`.
+No test is skipped. `pnpm test` includes the FIN suite, so the rows overlap. PostgreSQL was 17.12 locally (new clusters, and one repeated run on a used one) and `postgres:17` in CI; Node was 22. Both remote workflows passed on the tested commit: Foundation CI `51206581591` and Financial PostgreSQL tests `51206581513`.
 
 ## Checking the date and the CI evidence
 
-One review environment showed 17 December 2026 while these commits and runs are dated 22 December 2026. The clock of the machine that wrote this report cannot settle that. These sources do not depend on it:
+One review environment showed 17 December 2026 while these commits and runs are dated 22 and 23 December 2026 (UTC). The clock of the machine that wrote this report cannot settle that. These sources do not depend on it:
 
 - `curl -sI https://api.github.com | grep -i ^date` shows GitHub's clock.
-- `gh run view 51201315584 --json headSha,createdAt,conclusion` shows the commit and the time that GitHub recorded for the run.
+- `gh run view 51206581513 --json headSha,createdAt,conclusion` shows the commit and the time that GitHub recorded for the run.
 - The log of that run prints its commit, clock, Node and PostgreSQL versions before the tests. The author of this report could read the step results but not download the log.
 
 If a reviewer's clock is behind GitHub's, the evidence is not from the future; if GitHub's own answer differs from the records above, reject the evidence.
+
+## Findings of the review of `8afb0d1`
+
+| Finding | Result |
+| --- | --- |
+| The receipt caller was not authenticated | Closed. `POST /internal/payment-receipt` accepts only the one pinned FIN client certificate over mTLS. A missing certificate, one from another authority, and another identity of the same authority are refused before the request is read. |
+| A certificate alone does not prove the fence | Closed. The request is a statement that FIN signs and seals from its own committed reservation. The certificate without FIN's key cannot change the reference, attempt, order, revision, amount or fence. |
+| `c26_commerce_app` could write `payment_decisions` and `synthetic_fin_attempts` directly | Reproduced: a direct write stopped a real payment. Closed for the connection alone by Commerce `008`: the database requires FIN's sealed statement for every decision, and a `RECEIPT` decision for every attempt. **Limits:** the role can still falsely reject a request that FIN really made, take the identifier of an order that does not exist yet, or hold locks; a stolen seal key still allows a false fence. `tests/postgres/README.md` lists what the role is trusted for. |
+| An older request got `PAYMENT_REVISION_PENDING` instead of `FENCE_STALE` | Closed. The fence is checked first. Every new request at or below a decided fence gets `FENCE_STALE`, an equal fence included. A repeated request gets its recorded answer. |
+
+Two behaviours changed with this. A different price approval is now refused by Commerce when it receives the request (`PRICE_APPROVAL_MISMATCH`), no longer at FIN's final step. Commerce `008` refuses to upgrade a database that holds earlier decisions, because they carry no FIN statement; the earlier path that completed an old acknowledged no-effect result by delivering it again is therefore refused too.
 
 ## Findings of the review of `083befa`
 
@@ -33,7 +44,7 @@ If a reviewer's clock is behind GitHub's, the evidence is not from the future; i
 | The delivery role could record a false acknowledgement | Reproduced, then closed. `DELIVERED` needs Commerce's seal over the fingerprint of that exact event, and the database checks it for every role. |
 | A newer request that was rejected did not raise the fence | Reproduced, then closed. The append-only decision row is the watermark, also for an order that did not exist yet. A database trigger keeps the same rule. |
 | A hijacked inbox role could store a false event | Closed for the connection alone: the inbox needs the seal of FIN's signer. The FIN outbox needs it too. **Limit:** a stolen seal key together with the connection still defeats it. |
-| Trusted authority and identity | **Open.** Signatures and seals prove a key, not its holder. The caller of the receipt operation is still not authenticated. |
+| Trusted authority and identity | **Open.** Signatures and seals prove a key, not its holder. The caller of the receipt operation was authenticated later, see above. |
 | "One counter" was two numbers | Closed. `order_fences` has one counter and both message fields carry its number. The older reservations keep the numbers they were given. |
 | F424 was still named by the F022 answer | Closed. The field was not in the contract and is removed. The name remains in migrations `006` and `009`, in architecture documents and in the policy that forbids cash-out and transfer. |
 | Old data | The proposed plan now covers the new refusals. How to carry sealed evidence over an upgrade is not designed. Nothing is approved. |
@@ -46,12 +57,12 @@ If a reviewer's clock is behind GitHub's, the evidence is not from the future; i
 
 ## What is covered
 
-The full path is described in `tests/postgres/README.md`. Tests kill the process before and after each commit for a success, a no-effect result and a no-effect result without a receipt. They check replay, concurrency, reordering, lease takeover, upgrades from older schemas and direct SQL attacks from every service role. The new safeguards of this round were broken on purpose, one at a time in 16 ways. Fifteen failed a test at once; the sixteenth, a duplicate protection, was missed until its test was made stricter.
+The full path is described in `tests/postgres/README.md`. Tests kill the process before and after each commit for a success, a no-effect result and a no-effect result without a receipt. They check replay, concurrency, reordering, lease takeover, upgrades from older schemas and direct SQL attacks from every service role. The new safeguards of this round were broken on purpose, one at a time in 35 ways. Thirty-four failed a test at once. The change that stopped comparing the fence was missed, because the test always changed the fence and the intent together; the test now changes each field alone and catches it.
 
 ## Still open
 
-- No real pricing or no-effect authority exists, nor key custody, rotation or revocation. Test keys prove the protocol only. This now includes the two seal keys.
-- The caller of Commerce's receipt operation is not authenticated and can raise an order's watermark.
+- No real pricing or no-effect authority exists, nor key custody, rotation or revocation. Test keys prove the protocol only. This includes the hold key and the three seal keys.
+- Renewal, overlap and revocation of the pinned FIN certificate are not designed.
 - The PostgreSQL path is not connected to the Sprint 2 services. The in-memory reference still answers `MATCHED` after FIN's synthetic effect; it has no receipt, outbox or inbox and loses its state on restart.
 - A reservation that stays `RESERVED` is reconciled by manual replay. `BLOCKED` deliveries have no alert or operator screen.
 - Reference expiry and cancellation, voucher issuance and proof of funds are not implemented.
