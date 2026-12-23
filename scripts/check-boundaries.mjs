@@ -89,6 +89,7 @@ function checkSpecifier(file, specifier) {
     const app = `apps/${seg[1]}`;
     if (nodeBare) return null;
     if (relative) return within(app, target) ? null : 'R4-app-boundary';
+    if (!relative && specifier === '@c26/pg-store' && seg[1] === 'api') return null;
     const allowed = APP_BARE_ALLOWED.has(specifier) || specifier.startsWith('@nestjs/');
     return allowed ? null : 'R4-bare-not-allowed';
   }

@@ -23,7 +23,7 @@ export async function transaction(pool, fn) {
 }
 
 // Schema names are a closed set, never interpolated from configuration.
-export const ALLOWED_SCHEMAS = Object.freeze(['commerce', 'fin_ledger']);
+export const ALLOWED_SCHEMAS = Object.freeze(['commerce', 'fin_ledger', 'identity']);
 
 export async function migrate(pool, schema, migrations) {
   if (!ALLOWED_SCHEMAS.includes(schema)) throw new Error('Unknown service schema');

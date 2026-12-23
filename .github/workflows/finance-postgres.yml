@@ -24,12 +24,14 @@ jobs:
       PG_TEST_ADMIN_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/postgres
       COMMERCE_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_commerce
       FIN_LEDGER_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_fin
+      IDENTITY_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_identity
       COMMERCE_ORDERS_DATABASE_URL: postgresql://c26_commerce_orders:local_test_only_c26_commerce_orders@127.0.0.1:5432/c26_ci_commerce
       COMMERCE_RECEIPTS_DATABASE_URL: postgresql://c26_commerce_receipts:local_test_only_c26_commerce_receipts@127.0.0.1:5432/c26_ci_commerce
       COMMERCE_INBOX_DATABASE_URL: postgresql://c26_commerce_inbox:local_test_only_c26_commerce_inbox@127.0.0.1:5432/c26_ci_commerce
       FIN_LEDGER_DATABASE_URL: postgresql://c26_fin_app:local_test_only_c26_fin_app@127.0.0.1:5432/c26_ci_fin
       FIN_DECIDER_DATABASE_URL: postgresql://c26_fin_decider:local_test_only_c26_fin_decider@127.0.0.1:5432/c26_ci_fin
       FIN_DELIVERY_DATABASE_URL: postgresql://c26_fin_delivery:local_test_only_c26_fin_delivery@127.0.0.1:5432/c26_ci_fin
+      IDENTITY_DATABASE_URL: postgresql://c26_identity_app:local_test_only_c26_identity_app@127.0.0.1:5432/c26_ci_identity
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -47,5 +49,6 @@ jobs:
       - run: node tests/postgres/provision.mjs
       - run: COMMERCE_DATABASE_URL="$COMMERCE_MIGRATION_DATABASE_URL" pnpm migrate:commerce
       - run: FIN_LEDGER_DATABASE_URL="$FIN_LEDGER_MIGRATION_DATABASE_URL" pnpm migrate:fin-ledger
+      - run: IDENTITY_DATABASE_URL="$IDENTITY_MIGRATION_DATABASE_URL" pnpm migrate:identity
       - run: node tests/postgres/grant-runtime.mjs
       - run: pnpm test:postgres-stores

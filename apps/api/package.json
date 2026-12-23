@@ -4,10 +4,11 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc",
-    "test": "node --test src/core/*.test.js",
+    "test": "node --test src/core/*.test.js src/modules/identity/*.test.js",
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@c26/pg-store": "workspace:*",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",

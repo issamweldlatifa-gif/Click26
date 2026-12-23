@@ -9,10 +9,10 @@ test('migrate rejects a schema outside the closed allowlist without touching the
       touched = true;
     },
   };
-  await assert.rejects(() => migrate(pool, 'identity', []), /Unknown service schema/);
+  await assert.rejects(() => migrate(pool, 'core', []), /Unknown service schema/);
   assert.equal(touched, false);
 });
 
 test('ALLOWED_SCHEMAS is exactly the closed commerce/fin_ledger set', () => {
-  assert.deepEqual([...ALLOWED_SCHEMAS], ['commerce', 'fin_ledger']);
+  assert.deepEqual([...ALLOWED_SCHEMAS], ['commerce', 'fin_ledger', 'identity']);
 });
