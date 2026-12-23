@@ -13,6 +13,6 @@ test('migrate rejects a schema outside the closed allowlist without touching the
   assert.equal(touched, false);
 });
 
-test('ALLOWED_SCHEMAS is exactly the closed commerce/fin_ledger set', () => {
-  assert.deepEqual([...ALLOWED_SCHEMAS], ['commerce', 'fin_ledger', 'identity']);
+test('ALLOWED_SCHEMAS is exactly the closed commerce/fin_ledger/identity/audit set', () => {
+  assert.deepEqual([...ALLOWED_SCHEMAS], ['commerce', 'fin_ledger', 'identity', 'audit']);
 });

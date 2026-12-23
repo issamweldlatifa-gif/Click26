@@ -230,6 +230,10 @@ export interface IdentityWebauthnAdapter {
   }): Promise<PasskeyVerifiedAuthentication>;
 }
 
+export interface IdentityAuditSink {
+  append(event: { actorId: string; action: string; subjectId: string; reason?: string | null }): Promise<unknown>;
+}
+
 export interface IdentityServiceDeps {
   store: IdentityStore;
   clock?: IdentityClock;
@@ -241,6 +245,7 @@ export interface IdentityServiceDeps {
   passkeyConfig?: PasskeyConfig;
   recoveryConfig?: RecoveryConfig;
   rolesConfig?: RolesConfig;
+  audit?: IdentityAuditSink;
 }
 
 export interface IdentityService {

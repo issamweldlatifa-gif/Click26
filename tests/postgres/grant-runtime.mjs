@@ -30,8 +30,10 @@ const grants = {
   c26_fin_delivery: { synthetic_terminal_outbox:'SELECT', synthetic_outbox_deliveries:`SELECT,UPDATE (${DELIVERY})` },
   // Identity runtime: accounts and sessions surface only. No DELETE, no DDL.
   c26_identity_app: { schema_migrations:'SELECT', accounts:'SELECT,INSERT,UPDATE', otp_challenges:'SELECT,INSERT,UPDATE', sessions:'SELECT,INSERT,UPDATE', passkey_credentials:'SELECT,INSERT,UPDATE', passkey_challenges:'SELECT,INSERT,UPDATE', recovery_codes:'SELECT,INSERT,UPDATE', recovery_requests:'SELECT,INSERT,UPDATE', recovery_enrollment_tokens:'SELECT,INSERT,UPDATE', account_roles:'SELECT,INSERT,UPDATE' },
+  // Audit runtime: append-only. SELECT+INSERT only — no UPDATE, no DELETE, no DDL.
+  c26_audit_app: { schema_migrations:'SELECT', audit_events:'SELECT,INSERT' },
 };
-for (const [variable,schema] of [['COMMERCE_MIGRATION_DATABASE_URL','commerce'],['FIN_LEDGER_MIGRATION_DATABASE_URL','fin_ledger'],['IDENTITY_MIGRATION_DATABASE_URL','identity']]) {
+for (const [variable,schema] of [['COMMERCE_MIGRATION_DATABASE_URL','commerce'],['FIN_LEDGER_MIGRATION_DATABASE_URL','fin_ledger'],['IDENTITY_MIGRATION_DATABASE_URL','identity'],['AUDIT_MIGRATION_DATABASE_URL','audit']]) {
   const url=process.env[variable];
   if (!url || process.env.C26_ALLOW_DISPOSABLE_POSTGRES_SETUP !== '1') throw new Error('Explicit disposable PostgreSQL setup opt-in required');
   if (!['127.0.0.1','localhost','::1','[::1]'].includes(new URL(url).hostname)) throw new Error('Only local disposable databases are allowed');

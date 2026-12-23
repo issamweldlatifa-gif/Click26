@@ -51,7 +51,7 @@ export function normalizePhoneNumber(value) {
   return value;
 }
 
-export function createIdentityService({ store, clock, random, delivery, pepper, config, webauthn, passkeyConfig, recoveryConfig, rolesConfig } = {}) {
+export function createIdentityService({ store, clock, random, delivery, pepper, config, webauthn, passkeyConfig, recoveryConfig, rolesConfig, audit } = {}) {
   if (!store) throw new Error('Identity store is required');
   const cfg = { ...DEFAULT_CONFIG, ...(config || {}) };
   const pkCfg = { ...DEFAULT_PASSKEY_CONFIG, ...(passkeyConfig || {}) };
@@ -73,6 +73,12 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
   const hashToken = (token) =>
     createHmac('sha256', pepperKey).update(`session:${token}`).digest('hex');
   const newId = (prefix) => `${prefix}_${Buffer.from(rand.bytes(16)).toString('hex')}`;
+  // Optional audit sink (E1-04): when present, events are appended after the
+  // action succeeds and failures propagate (fail closed). Absent, the
+  // service behaves exactly as before.
+  const auditAppend = async (event) => {
+    if (audit) await audit.append(event);
+  };
 
   function hashesEqual(a, b) {
     const left = Buffer.from(String(a), 'utf8');
@@ -282,6 +288,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       throw error;
     }
     await store.markPasskeyEnrolled(auth.accountId, at);
+    await auditAppend({ actorId: auth.accountId, action: 'passkey.registered', subjectId: auth.accountId });
     const credentialCount = (await store.listPasskeyCredentials(auth.accountId)).length;
     return {
       accountId: auth.accountId,
@@ -456,6 +463,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       expiresAt,
       usedAt: null,
     });
+    await auditAppend({ actorId: reviewerRef, action: 'recovery.approved', subjectId: request.accountId, reason });
     // Returned once, to the deciding reviewer, for out-of-band delivery (4d).
     return { recoveryRequestId: request.id, status: 'approved', accountId: request.accountId, enrollmentToken, expiresAt };
   }
@@ -468,6 +476,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     if (!(await store.decideRecoveryRequest(request.id, 'rejected', reviewerRef, reason, at))) {
       fail('RECOVERY_REQUEST_NOT_PENDING');
     }
+    await auditAppend({ actorId: reviewerRef, action: 'recovery.rejected', subjectId: request.accountId, reason });
     return { recoveryRequestId: request.id, status: 'rejected' };
   }
 
@@ -559,6 +568,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     // other still-pending request for this account is rejected as superseded.
     await store.invalidateRecoveryCodesForAccount(tokenRecord.accountId, at);
     await store.rejectPendingRecoveryRequests(tokenRecord.accountId, request.id, at, 'superseded_by_recovery');
+    await auditAppend({ actorId: tokenRecord.accountId, action: 'recovery.completed', subjectId: tokenRecord.accountId });
     // Deliberately no session is issued: the user signs in afterwards with
     // the new passkey via authenticate/options + authenticate/verify.
     return { credentialId: credential.credentialId, passkeyEnrolled: true, sessionsRevoked: true };
@@ -627,6 +637,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       : null;
     if (!target) fail('ROLE_INVALID');
     const at = now();
+    const existedBefore = (await store.findActiveRole(target.id, role)) != null;
     const granted = await store.insertRoleIfAbsent({
       id: newId('role'),
       accountId: target.id,
@@ -635,6 +646,9 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       grantedAt: at,
       revokedAt: null,
     });
+    if (!existedBefore) {
+      await auditAppend({ actorId: auth.accountId, action: 'role.granted', subjectId: target.id, reason: role });
+    }
     return { accountId: target.id, role, grantedBy: granted.grantedBy, grantedAt: granted.grantedAt };
   }
 
@@ -647,6 +661,9 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       : null;
     if (!target) fail('ROLE_INVALID');
     const revoked = await store.revokeRole(target.id, role, now());
+    if (revoked) {
+      await auditAppend({ actorId: auth.accountId, action: 'role.revoked', subjectId: target.id, reason: role });
+    }
     return { accountId: target.id, role, revoked };
   }
 

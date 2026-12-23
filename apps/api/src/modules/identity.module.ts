@@ -5,6 +5,8 @@ import { createIdentityMemoryStore } from "./identity/identity-memory-store";
 import { createIdentityPostgresStore } from "./identity/identity-postgres-store";
 import { createIdentityWebauthnAdapter } from "./identity/identity-webauthn-adapter";
 import { IdentityAccountController, IdentityController } from "./identity/identity.controller";
+import { AUDIT_SERVICE, AuditModule } from "./audit/audit.module";
+import type { AuditService } from "./audit/audit-domain";
 
 // Core unit: الشخص/الحساب والدور والتفويض وسياق الجهاز
 export const IDENTITY_STORE = "IDENTITY_STORE";
@@ -37,6 +39,7 @@ function resolvePasskeyConfig() {
 }
 
 @Module({
+  imports: [AuditModule],
   controllers: [IdentityController, IdentityAccountController],
   providers: [
     { provide: IDENTITY_STORE, useFactory: () => createIdentityStore() },
@@ -49,7 +52,7 @@ function resolvePasskeyConfig() {
     },
     {
       provide: IDENTITY_SERVICE,
-      useFactory: (store: IdentityStore, webauthn: IdentityWebauthnAdapter) => {
+      useFactory: (store: IdentityStore, webauthn: IdentityWebauthnAdapter, audit: AuditService) => {
         if (process.env.NODE_ENV === "production" && !process.env.IDENTITY_OTP_PEPPER) {
           throw new Error("IDENTITY_OTP_PEPPER is required in production");
         }
@@ -59,11 +62,12 @@ function resolvePasskeyConfig() {
           passkeyConfig: resolvePasskeyConfig(),
           recoveryConfig: { codeCount: 10, codeTtlMs: 90 * 24 * 60 * 1000, enrollmentTokenTtlMs: 30 * 60 * 1000 },
           rolesConfig: { stepUpWindowMs: 10 * 60 * 1000 },
+          audit,
           delivery: { deliverOtp: async () => undefined },
           pepper: process.env.IDENTITY_OTP_PEPPER,
         });
       },
-      inject: [IDENTITY_STORE, IDENTITY_WEBAUTHN],
+      inject: [IDENTITY_STORE, IDENTITY_WEBAUTHN, AUDIT_SERVICE],
     },
   ],
 })

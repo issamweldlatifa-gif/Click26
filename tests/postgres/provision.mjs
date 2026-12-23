@@ -6,6 +6,7 @@ export const RUNTIME_ROLES = Object.freeze({
   commerce: ['c26_commerce_orders','c26_commerce_receipts','c26_commerce_inbox'],
   fin_ledger: ['c26_fin_app','c26_fin_decider','c26_fin_delivery'],
   identity: ['c26_identity_app'],
+  audit: ['c26_audit_app'],
 });
 
 // Test-only credentials: each role has its own, so one role's cannot open another.
@@ -18,7 +19,7 @@ async function provision() {
   const admin = new pg.Client({connectionString:url});
   await admin.connect();
   try {
-    for (const [db,roles] of [['c26_ci_commerce',RUNTIME_ROLES.commerce],['c26_ci_fin',RUNTIME_ROLES.fin_ledger],['c26_ci_identity',RUNTIME_ROLES.identity]]) {
+    for (const [db,roles] of [['c26_ci_commerce',RUNTIME_ROLES.commerce],['c26_ci_fin',RUNTIME_ROLES.fin_ledger],['c26_ci_identity',RUNTIME_ROLES.identity],['c26_ci_audit',RUNTIME_ROLES.audit]]) {
       if (!(await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[db])).rowCount) await admin.query(`CREATE DATABASE ${db}`);
       await admin.query(`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
       for (const role of roles) {
