@@ -256,7 +256,7 @@ export interface IdentityService {
   finishPasskeyAuthentication(response: unknown, challengeId: string): Promise<{ token: string; accountId: string; sessionId: string; expiresAt: number }>;
   generateRecoveryCodes(token: string): Promise<{ codes: string[]; expiresAt: number }>;
   redeemRecoveryCode(code: unknown): Promise<{ recoveryRequestId: string; status: "pending_review" }>;
-  approveRecoveryRequest(requestId: string, review: RecoveryReview): Promise<{ recoveryRequestId: string; status: "approved"; enrollmentToken: string }>;
+  approveRecoveryRequest(requestId: string, review: RecoveryReview): Promise<{ recoveryRequestId: string; status: "approved"; accountId: string; enrollmentToken: string; expiresAt: number }>;
   rejectRecoveryRequest(requestId: string, review: RecoveryReview): Promise<{ recoveryRequestId: string; status: "rejected" }>;
   startPasskeyRegistrationRecovery(token: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
   finishPasskeyRegistrationRecovery(token: string, response: unknown, challengeId: string): Promise<{ credentialId: string; passkeyEnrolled: true; sessionsRevoked: true }>;

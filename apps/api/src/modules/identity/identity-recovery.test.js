@@ -213,6 +213,8 @@ test("approval requires reviewerRef and reason, records them, and cannot be repe
     reason: "identity verified by phone callback",
   });
   assert.equal(approved.status, "approved");
+  assert.equal(approved.accountId, ctx.account.id);
+  assert.equal(approved.expiresAt, ctx.clock.now() + 30 * 60 * 1000);
   assert.equal(typeof approved.enrollmentToken, "string");
   assert.ok(approved.enrollmentToken.length >= 32);
   const request = await ctx.store.getRecoveryRequest(recoveryRequestId);
@@ -316,6 +318,34 @@ test("full recovery: completes request, revokes sessions, rotates codes, issues 
     (await ctx.service.startPasskeyAuthentication(PHONE)).challengeId,
   );
   assert.equal((await ctx.service.authenticate(login.token)).authMethod, "passkey");
+});
+
+test("a failed recovery verification burns the enrollment token (first use wins)", async () => {
+  const ctx = await enrolledContext();
+  const { codes } = await ctx.service.generateRecoveryCodes(ctx.passkeyToken);
+  const { recoveryRequestId } = await ctx.service.redeemRecoveryCode(codes[0]);
+  const approved = await ctx.service.approveRecoveryRequest(recoveryRequestId, {
+    reviewerRef: "reviewer-1",
+    reason: "ok",
+  });
+  const start = await ctx.service.startPasskeyRegistrationRecovery(approved.enrollmentToken);
+  await rejectsWithCode(
+    ctx.service.finishPasskeyRegistrationRecovery(
+      approved.enrollmentToken,
+      { id: "cred-x", __fail: true },
+      start.challengeId,
+    ),
+    "PASSKEY_VERIFICATION_FAILED",
+  );
+  // The token was consumed by the failed attempt: it cannot be reused.
+  await rejectsWithCode(
+    ctx.service.startPasskeyRegistrationRecovery(approved.enrollmentToken),
+    "RECOVERY_TOKEN_INVALID",
+  );
+  await rejectsWithCode(
+    ctx.service.finishPasskeyRegistrationRecovery(approved.enrollmentToken, { id: "cred-y" }, start.challengeId),
+    "RECOVERY_TOKEN_INVALID",
+  );
 });
 
 test("duplicate credential through recovery registration is rejected", async () => {

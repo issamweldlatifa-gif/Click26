@@ -108,16 +108,17 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
         createdAt: at,
         updatedAt: at,
       });
-      // Base role: granted automatically at first creation, never revocable.
-      await store.insertRoleIfAbsent({
-        id: newId('role'),
-        accountId: account.id,
-        role: 'customer',
-        grantedBy: 'system',
-        grantedAt: at,
-        revokedAt: null,
-      });
     }
+    // Base role: granted idempotently on every requestOtp and never
+    // revocable — accounts created before roles existed are backfilled here.
+    await store.insertRoleIfAbsent({
+      id: newId('role'),
+      accountId: account.id,
+      role: 'customer',
+      grantedBy: 'system',
+      grantedAt: at,
+      revokedAt: null,
+    });
     // One generic shape from here on: no account enumeration, and no challenge
     // is ever issued for a Passkey-enrolled account.
     if (account.passkeyEnrolled) return { status: 'OTP_REQUESTED' };
@@ -445,17 +446,18 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       fail('RECOVERY_REQUEST_NOT_PENDING');
     }
     const enrollmentToken = Buffer.from(rand.bytes(32)).toString('base64url');
+    const expiresAt = at + rcCfg.enrollmentTokenTtlMs;
     await store.insertRecoveryEnrollmentToken({
       id: newId('rtk'),
       requestId: request.id,
       accountId: request.accountId,
       tokenHash: hashRecoveryToken(enrollmentToken),
       createdAt: at,
-      expiresAt: at + rcCfg.enrollmentTokenTtlMs,
+      expiresAt,
       usedAt: null,
     });
     // Returned once, to the deciding reviewer, for out-of-band delivery (4d).
-    return { recoveryRequestId: request.id, status: 'approved', enrollmentToken };
+    return { recoveryRequestId: request.id, status: 'approved', accountId: request.accountId, enrollmentToken, expiresAt };
   }
 
   async function rejectRecoveryRequest(requestId, review) {
@@ -510,6 +512,9 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     const challenge = await loadUsablePasskeyChallenge(challengeId, 'registration_recovery', tokenRecord.accountId, at);
     // Consume before verification: first use wins, success or failure.
     if (!(await store.consumePasskeyChallenge(challenge.id, at))) fail('PASSKEY_CHALLENGE_INVALID');
+    // The enrollment token burns on first use too: a failed verification
+    // consumes it and the reviewer must approve again for a fresh token.
+    if (!(await store.consumeRecoveryEnrollmentToken(tokenRecord.id, at))) fail('RECOVERY_TOKEN_INVALID');
     if (!response || typeof response !== 'object') fail('PASSKEY_VERIFICATION_FAILED');
     let result;
     try {
@@ -526,7 +531,6 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     if (await store.getPasskeyCredentialByCredentialId(result.credentialId)) {
       fail('PASSKEY_CREDENTIAL_EXISTS');
     }
-    if (!(await store.consumeRecoveryEnrollmentToken(tokenRecord.id, at))) fail('RECOVERY_TOKEN_INVALID');
     const responseTransports =
       response.response && Array.isArray(response.response.transports) ? response.response.transports : [];
     const credential = {

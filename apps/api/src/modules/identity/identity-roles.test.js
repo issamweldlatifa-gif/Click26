@@ -133,6 +133,32 @@ test("a new account receives the customer base role automatically", async () => 
   assert.deepEqual(mine.roles, ["customer"]);
 });
 
+test("customer role is backfilled for pre-roles accounts on requestOtp, exactly once", async () => {
+  const ctx = makeService();
+  // An account created directly in the store (as pre-4d accounts were) has
+  // no roles at all until requestOtp runs.
+  const legacy = await ctx.store.insertAccountIfAbsent({
+    id: "acc-legacy",
+    phoneNumber: USER_PHONE,
+    passkeyEnrolled: false,
+    createdAt: ctx.clock.now(),
+    updatedAt: ctx.clock.now(),
+  });
+  assert.deepEqual(await ctx.store.listActiveRoles(legacy.id), []);
+
+  await ctx.service.requestOtp(USER_PHONE);
+  const granted = await ctx.store.listActiveRoles(legacy.id);
+  assert.equal(granted.length, 1);
+  assert.equal(granted[0].role, "customer");
+  assert.equal(granted[0].grantedBy, "system");
+
+  ctx.clock.advance(61000);
+  await ctx.service.requestOtp(USER_PHONE);
+  const afterSecond = await ctx.store.listActiveRoles(legacy.id);
+  assert.equal(afterSecond.length, 1);
+  assert.equal(afterSecond[0].id, granted[0].id);
+});
+
 test("a customer with a fresh passkey session still cannot grant roles", async () => {
   const ctx = makeService();
   const user = await bootstrap(ctx, USER_PHONE);
