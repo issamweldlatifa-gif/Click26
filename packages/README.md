@@ -2,4 +2,4 @@
 
 تحتوي هذه المسارات على العقود ومكونات الواجهة والأدوات المشتركة فقط؛ لا تُنقل إليها ملكية مجال أو منطق خدمة خاص بلا ADR واختبار.
 
-بدأ Sprint 0 عقوداً منطقية version 1 في `api-contracts/` مع Fixtures واختبارات Rejeu تعاقدية. لا يختار ذلك API transport أو broker أو مزود تخزين؛ وتبقى `ui-kit/` و`shared-utils/` وصفية فقط.
+بدأ Sprint 0 عقوداً منطقية version 1 في `api-contracts/` مع Fixtures واختبارات Rejeu تعاقدية. لا يختار ذلك API transport أو broker أو مزود تخزين؛ وتبقى `ui-kit/` وصفية فقط. أُضيف بعد ذلك كود واختبارات في `shared-utils/` (رسائل موقّعة وأختام) و`pg-store/` لمسار PostgreSQL التجريبي ([حدوده](../tests/postgres/README.md)).
