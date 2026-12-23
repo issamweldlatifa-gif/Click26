@@ -24,7 +24,7 @@
 |الوظائف F001–F538|[Systems](architecture/Systems.md)|جرد|
 |الأدوات والتكاملات|[functional-inventory](functional-inventory.md)|جرد معتمد|
 |المال وقرارات المؤسس|[FIN-Flow-Map](architecture/FIN-Flow-Map.md)|معتمد وظيفياً، J42 مفتوح|
-|طريقة البناء|[ADR-009](architecture/ADR-009.md)|**مقترح**|
+|طريقة البناء|[ADR-009](architecture/ADR-009.md)|**معتمد** (23 ديسمبر 2026)|
 |قرارات سابقة|[001](architecture/ADR-001.md) · [002](architecture/ADR-002.md) · [003](architecture/ADR-003.md) · [004](architecture/ADR-004.md) · [005](architecture/ADR-005-ARCH-01-Modular-Core.md) · [006](architecture/ADR-006-ARCH-02-Core-Module-Map.md) · [008](architecture/ADR-008.md)|الحالة داخل كل وثيقة|
 |حدود الوحدات|[Core-Module-Map](architecture/Core-Module-Map.md) · [Blueprint](architecture/Logical-Architecture-Blueprint.md) · [Master-Plan](architecture/Master-Plan.md)|مرجع تصميم|
 |بنية المستودع|[Platform-Scaffold](architecture/Platform-Scaffold.md) · [Engineering-Readiness](architecture/Engineering-Readiness.md) · [Walking-Skeleton](architecture/Walking-Skeleton.md)|لقطات تاريخية؛ الحالة اليوم في STATUS|
