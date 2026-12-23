@@ -1,7 +1,7 @@
 // Synthetic-only isolated process that kills itself around one database commit.
 import { readFileSync } from 'node:fs';
 import { createPool } from '../../packages/pg-store/index.mjs';
-import { PostgresCommerceStore } from '../../services/commerce-orders/src/postgres-store.mjs';
+import { PostgresCommerceReceiptStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { SyntheticFinInbox } from '../../services/commerce-orders/src/synthetic-fin-inbox.mjs';
 import { createFinResultVerifier } from '../../packages/shared-utils/fin-result-event.mjs';
 import { PostgresFinLedgerStore } from '../../services/fin-ledger/src/postgres-store.mjs';
@@ -25,14 +25,14 @@ function crashing(pool, {match,at}) {
 }
 process.on('message', async ({step,at,input}) => {
   // Each step runs under the role that owns it.
-  const url={reserve:'FIN_LEDGER_DATABASE_URL',receipt:'COMMERCE_DATABASE_URL',finalize:'FIN_DECIDER_DATABASE_URL',release:'FIN_DECIDER_DATABASE_URL',
+  const url={reserve:'FIN_LEDGER_DATABASE_URL',receipt:'COMMERCE_RECEIPTS_DATABASE_URL',finalize:'FIN_DECIDER_DATABASE_URL',release:'FIN_DECIDER_DATABASE_URL',
     claim:'FIN_DELIVERY_DATABASE_URL',apply:'COMMERCE_INBOX_DATABASE_URL',settle:'FIN_DELIVERY_DATABASE_URL'}[step];
   const match={claim:/WITH due/,settle:/state='DELIVERED'/}[step] ?? /^COMMIT$/;
   const pool=crashing(createPool(process.env[url]),{match,at});
   const client=() => createCommerceDecisionClient({url:process.env.C26_TEST_COMMERCE_URL,key:readFileSync(process.env.C26_TEST_FIN_KEY),cert:readFileSync(process.env.C26_TEST_FIN_CERT),ca:readFileSync(process.env.C26_TEST_CA)});
   const fin=() => new PostgresFinLedgerStore(pool,{decisionPool:pool,commerceClient:client(),resultSigner:finSignerFromEnv(),priceVerifier:priceVerifierFromEnv(),noEffectVerifier:noEffectVerifierFromEnv()});
   const deliver=() => createFinResultDeliveryWorker({outbox:new TerminalOutbox(pool),commerceClient:client(),owner:`crash-${process.pid}`,leaseMs:150}).runOnce();
-  const steps={reserve:() => fin().reservePayment(input),receipt:() => new PostgresCommerceStore(pool,{priceVerifier:priceVerifierFromEnv(),finHoldVerifier:finHoldVerifierFromEnv()}).recordReceipt(input),
+  const steps={reserve:() => fin().reservePayment(input),receipt:() => new PostgresCommerceReceiptStore(pool,{priceVerifier:priceVerifierFromEnv(),finHoldVerifier:finHoldVerifierFromEnv()}).recordReceipt(input),
     finalize:() => fin().finalizePayment(input),release:() => fin().releaseAfterConfirmedFailure(input),
     apply:() => new SyntheticFinInbox(pool,{priceVerifier:priceVerifierFromEnv(),finResultVerifier:createFinResultVerifier({publicKeyPem:process.env.C26_TEST_FIN_RESULT_PUBLIC_KEY,keyId:FIN_KEY_ID})}).applyResult(input),
     claim:deliver,settle:deliver};

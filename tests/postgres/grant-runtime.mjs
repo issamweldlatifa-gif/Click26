@@ -6,10 +6,11 @@ import { RUNTIME_ROLES } from './provision.mjs';
 const DELIVERY='state, attempts, lease_owner, lease_token, lease_expires_at, next_attempt_at, last_error, acknowledgement, settled_at';
 // SELECT FOR UPDATE needs UPDATE on at least one column; `synthetic_only` is CHECKed true.
 const grants = {
-  // Records receipts, each with the FIN message it answers. It cannot change a balance,
-  // a revision or a receipt, and cannot decide on a request that FIN did not seal.
-  c26_commerce_app: { schema_migrations:'SELECT', payment_matches:'SELECT', synthetic_fin_inbox:'SELECT', payment_decisions:'SELECT,INSERT', synthetic_price_approvals:'SELECT,INSERT',
-    payment_state:'SELECT,INSERT,UPDATE (synthetic_only)',
+  // Creates orders with their signed prices. It sees no request, decision or result.
+  c26_commerce_orders: { payment_state:'SELECT,INSERT', synthetic_price_approvals:'INSERT' },
+  // Records receipts, each with the FIN message it answers. It cannot create an order
+  // or a price, change a balance, a revision or a receipt, or decide without FIN's seal.
+  c26_commerce_receipts: { payment_state:'SELECT,UPDATE (synthetic_only)', synthetic_price_approvals:'SELECT', synthetic_fin_inbox:'SELECT', payment_decisions:'SELECT,INSERT',
     synthetic_fin_attempts:'SELECT,INSERT (reference_id, attempt_key, order_id, revision_before, fence, intent_seq, amount_minor, binding_fingerprint, price_approval_id, price_approval_fingerprint, price_verified_at)' },
   // Applies FIN results. It cannot create orders, prices or receipts.
   c26_commerce_inbox: { schema_migrations:'SELECT', synthetic_price_approvals:'SELECT', payment_decisions:'SELECT,INSERT',

@@ -20,17 +20,19 @@ export async function readVerifiedPrice(client, priceVerifier, { orderId, approv
 // the order row does not exist yet. Always taken after the reference lock.
 export const lockOrderFences = (client, orderId) => client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`commerce:order-fence:${orderId}`]);
 
-// This store owns only the payment state of an already confirmed order.
-// It is synthetic-only; it is not connected to the Sprint 2 service yet.
-export class PostgresCommerceStore {
+const requirePriceVerifier = (verifier) => {
+  if (verifier !== undefined && !isSignedPriceApprovalVerifier(verifier)) throw new TypeError('Signed price approval verifier required');
+  return verifier;
+};
+
+// Creates the payment state of an already confirmed order. `pool` uses the orders
+// role, which cannot write a payment decision or an attempt. Synthetic-only; it is
+// not connected to the Sprint 2 service yet.
+export class PostgresCommerceOrderStore {
   #priceVerifier;
-  #finHoldVerifier;
-  constructor(pool, { priceVerifier, finHoldVerifier } = {}) {
-    if (priceVerifier !== undefined && !isSignedPriceApprovalVerifier(priceVerifier)) throw new TypeError('Signed price approval verifier required');
-    if (finHoldVerifier !== undefined && !isFinHoldVerifier(finHoldVerifier)) throw new TypeError('FIN hold statement verifier required');
+  constructor(pool, { priceVerifier } = {}) {
+    this.#priceVerifier = requirePriceVerifier(priceVerifier);
     this.pool = pool;
-    this.#finHoldVerifier = finHoldVerifier;
-    this.#priceVerifier = priceVerifier;
   }
 
   async createPaymentState(input) {
@@ -75,6 +77,19 @@ export class PostgresCommerceStore {
       finalTotalMinor: row.final_total_minor === null ? null : Number(row.final_total_minor),
       finalSourceRef: row.final_source_ref, approvedBy: row.approved_by, approvedAt: row.approved_at?.toISOString() ?? null,
       totalMinor: Number(row.total_minor), paidToDateMinor: Number(row.paid_minor), amountDueMinor: Number(row.due_minor), syntheticOnly: row.synthetic_only };
+  }
+}
+
+// Records receipts. `pool` uses the receipts role, which cannot create an order or a
+// price, or change a balance or a revision. Synthetic-only.
+export class PostgresCommerceReceiptStore {
+  #priceVerifier;
+  #finHoldVerifier;
+  constructor(pool, { priceVerifier, finHoldVerifier } = {}) {
+    if (finHoldVerifier !== undefined && !isFinHoldVerifier(finHoldVerifier)) throw new TypeError('FIN hold statement verifier required');
+    this.#priceVerifier = requirePriceVerifier(priceVerifier);
+    this.#finHoldVerifier = finHoldVerifier;
+    this.pool = pool;
   }
 
   // Records a RECEIPT, or a rejection, for FIN's signed hold statement. It never

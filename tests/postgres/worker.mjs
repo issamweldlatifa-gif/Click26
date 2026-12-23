@@ -1,8 +1,8 @@
 import { createPool } from '../../packages/pg-store/index.mjs';
-import { PostgresCommerceStore } from '../../services/commerce-orders/src/postgres-store.mjs';
+import { PostgresCommerceReceiptStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { finHoldVerifierFromEnv, priceVerifierFromEnv } from './signed-fixture.mjs';
-const pool = createPool(process.env.COMMERCE_DATABASE_URL);
-const store = new PostgresCommerceStore(pool,{priceVerifier:priceVerifierFromEnv(),finHoldVerifier:finHoldVerifierFromEnv()});
+const pool = createPool(process.env.COMMERCE_RECEIPTS_DATABASE_URL);
+const store = new PostgresCommerceReceiptStore(pool,{priceVerifier:priceVerifierFromEnv(),finHoldVerifier:finHoldVerifierFromEnv()});
 process.send({ready:true, pid:process.pid});
 process.on('message', async (message) => {
   try {

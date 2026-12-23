@@ -3,9 +3,12 @@ import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 
 export const RUNTIME_ROLES = Object.freeze({
-  commerce: ['c26_commerce_app','c26_commerce_inbox'],
+  commerce: ['c26_commerce_orders','c26_commerce_receipts','c26_commerce_inbox'],
   fin_ledger: ['c26_fin_app','c26_fin_decider','c26_fin_delivery'],
 });
+
+// Test-only credentials: each role has its own, so one role's cannot open another.
+export const testPassword = (role) => `local_test_only_${role}`;
 
 async function provision() {
   const url = process.env.PG_TEST_ADMIN_URL;
@@ -19,10 +22,12 @@ async function provision() {
       await admin.query(`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
       for (const role of roles) {
         if (!(await admin.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role])).rowCount)
-          await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD 'local_test_only'`);
+          await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${testPassword(role)}'`);
         await admin.query(`GRANT CONNECT ON DATABASE ${db} TO ${role}`);
       }
     }
+    // Replaced by the orders and receipts roles; it combined both.
+    if ((await admin.query("SELECT 1 FROM pg_roles WHERE rolname='c26_commerce_app'")).rowCount) await admin.query('ALTER ROLE c26_commerce_app NOLOGIN PASSWORD NULL');
   } finally { await admin.end(); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await provision();

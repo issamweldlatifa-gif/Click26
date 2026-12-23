@@ -14,7 +14,7 @@ This is a separate **experiment**, not a product path. It is not wired to Sprint
 
 A Commerce rejection, a timeout or an unknown answer never releases a hold. Only a signed FIN no-effect decision does. The payment flow cannot request one, and `createSyntheticFinRuntime` has no verifier for it, so it cannot release a hold even when it is handed a valid decision.
 
-What these signatures do **not** prove: who holds the pricing, no-effect or FIN key, that a human approved the price, or that funds exist. Key custody, rotation and revocation are not designed. `FINAL_APPROVED` and `approvedBy` alone are not evidence and cannot be paid.
+What these signatures do **not** prove: who holds the pricing, no-effect or FIN key, that a human approved the price, or that funds exist. Key custody, rotation and revocation are not designed; [Key-Ownership.md](../../docs/architecture/Key-Ownership.md) records the stated owners, which are not verified. `FINAL_APPROVED` and `approvedBy` alone are not evidence and cannot be paid.
 
 Migrations Commerce `005`, `007` and `008` and FIN `010`, `011` and `012` refuse to run when earlier attempts, terminal results, releases, unsealed events or unproved decisions exist, because no evidence can be invented for them. `RECONCILIATION.md` lists the affected rows and the decisions they need. Unresolved older holds are kept, but they have no price binding and cannot be reserved again or finalized. Migrations 006, 007 and 008 are unchanged. Migration 009 removed F424 storage. The in-memory F424 operations and contracts are removed too, and no answer names F424 as its source. The name remains in migrations 006 and 009, in architecture documents and in the policy that forbids cash-out and transfer.
 
@@ -25,7 +25,8 @@ Migrations Commerce `005`, `007` and `008` and FIN `010`, `011` and `012` refuse
 | `c26_fin_app` | Create references and holds. It has no write access to a fence, a terminal state, an effect, an event or a balance. |
 | `c26_fin_decider` | Record FIN's decision, its effects and its event, but only an event sealed by FIN's result signer. It cannot create a reference, a hold or value. |
 | `c26_fin_delivery` | Lease deliveries and store Commerce's sealed acknowledgement. It cannot make one, and cannot read vouchers or reservations. |
-| `c26_commerce_app` | Record orders and signed prices, and decide on a request that FIN sealed. It cannot invent a request, a fence or an attempt, change a balance or a revision, or close a receipt. |
+| `c26_commerce_orders` | Create orders and store their signed prices. It cannot read or write a decision, an attempt or a result, or change an order. |
+| `c26_commerce_receipts` | Decide on a request that FIN sealed. It cannot create an order or a price, invent a request, a fence or an attempt, change a balance or a revision, or close a receipt. |
 | `c26_commerce_inbox` | Apply a FIN result sealed by FIN's result signer. It cannot create orders, prices or receipts. |
 
 Triggers apply to every role, including the table owner. A fence counter only advances by one, a terminal reservation is frozen, a reserved amount equals the sum of its open holds, a voucher balance equals its opening value minus its redemptions, and a Commerce balance changes only with the inbox row that explains it. Superusers and owners can still disable triggers.
@@ -42,12 +43,14 @@ The owner installs the keys in `seal_keys`. No service role can read that table 
 
 **Limits.** A seal key is symmetric: whoever holds it, the owner of the checking database included, can make a seal. A stolen `fin-result` seal key together with the deciding connection can still commit a false FIN row; Commerce then refuses its signature and the delivery becomes `BLOCKED`. With the inbox connection instead, the same stolen key can store a false payment in Commerce, because only the Commerce service checks the signature. A hijacked delivery role can delay or block an event; that stays visible as `PENDING` or `BLOCKED` and holds back later events of the order, but nothing raises an alert yet.
 
-**Trust boundary of `c26_commerce_app`.** The connection alone cannot raise a watermark, occupy an attempt or create a receipt: the database requires FIN's sealed statement for the same reference, attempt, order, revision, amount and fence, and an attempt requires its own `RECEIPT` decision. The attempt key is no longer stored in a table that this role can write. These powers remain, and the role is trusted for them:
+Each role has its own password, and no role is a member of another. The former combined role `c26_commerce_app` is replaced; the provisioner disables its login if it exists. In code, `PostgresCommerceOrderStore` and `PostgresCommerceReceiptStore` each take one role's connection. A test compares every Commerce role's privileges in the catalog with an exact list.
 
-- It decides. With a statement that FIN really made, it can record a false rejection. The fence is still FIN's own, and FIN keeps the hold because a rejection is not a FIN decision.
-- It creates orders and stores approvals, so it can block an order that does not exist yet by taking its identifier first.
+**Trust boundary of the Commerce roles.** The receipts connection alone cannot raise a watermark, occupy an attempt or create a receipt: the database requires FIN's sealed statement for the same reference, attempt, order, revision, amount and fence, and an attempt requires its own `RECEIPT` decision. The attempt key is no longer stored in a table that a service role can write. These powers remain, and the roles are trusted for them:
+
+- The receipts role decides. With a statement that FIN really made, it can record a false rejection; the separation from the orders role does not remove this. The inbox role can write the same decision row. The fence is still FIN's own, and FIN keeps the hold because a rejection is not a FIN decision.
+- The orders role creates orders and stores approvals, so it can block an order that does not exist yet by taking its identifier, or its approval's identifier, first.
 - Like any connection, it can hold locks and delay the service.
-- With a stolen `fin-hold` or `fin-result` seal key it can store a decision with a false high fence, because only the service checks the signature. That stops payments of the order; it does not move value.
+- With a stolen `fin-hold` or `fin-result` seal key, the receipts or the inbox role can store a decision with a false high fence, because only the service checks the signature. That stops payments of the order; it does not move value.
 
 These grants are examples, not a production authorization design.
 
@@ -55,7 +58,7 @@ These grants are examples, not a production authorization design.
 
 Use PostgreSQL 17, Node 22 and `openssl` with two disposable databases. The setup creates separate restricted runtime roles and tests cross-database denial, DDL denial, and append-only movement/match/decision permissions. `SELECT FOR UPDATE` needs update permission on at least one evidence column; the test role gets only `UPDATE(synthetic_only)`, constrained to true. Runtime roles get column-level UPDATE only where a transition needs it: they cannot change a signed price, a receipt binding, a reference binding or an outbox event.
 
-Set `PG_TEST_ADMIN_URL`, `COMMERCE_MIGRATION_DATABASE_URL`, `FIN_LEDGER_MIGRATION_DATABASE_URL` to privileged **local disposable** database connections. Set `COMMERCE_DATABASE_URL`, `FIN_LEDGER_DATABASE_URL`, `COMMERCE_INBOX_DATABASE_URL`, `FIN_DECIDER_DATABASE_URL`, `FIN_DELIVERY_DATABASE_URL`, `COMMERCE_CROSS_DATABASE_URL`, `FIN_CROSS_DATABASE_URL` to the restricted test roles' URLs. See `.github/workflows/finance-postgres.yml` for test-only names and values; replace the port/privileged account as appropriate. The provisioner creates fixed `c26_ci_*` databases and roles and modifies their permissions; never point it at an existing environment. It rejects non-local hosts and requires `C26_ALLOW_DISPOSABLE_POSTGRES_SETUP=1`.
+Set `PG_TEST_ADMIN_URL`, `COMMERCE_MIGRATION_DATABASE_URL`, `FIN_LEDGER_MIGRATION_DATABASE_URL` to privileged **local disposable** database connections. Set `COMMERCE_ORDERS_DATABASE_URL`, `COMMERCE_RECEIPTS_DATABASE_URL`, `COMMERCE_INBOX_DATABASE_URL`, `FIN_LEDGER_DATABASE_URL`, `FIN_DECIDER_DATABASE_URL`, `FIN_DELIVERY_DATABASE_URL` to the restricted test roles' URLs. See `.github/workflows/finance-postgres.yml` for test-only names and values; replace the port/privileged account as appropriate. The provisioner creates fixed `c26_ci_*` databases and roles and modifies their permissions; never point it at an existing environment. It rejects non-local hosts and requires `C26_ALLOW_DISPOSABLE_POSTGRES_SETUP=1`.
 
 ```sh
 corepack pnpm install --frozen-lockfile
