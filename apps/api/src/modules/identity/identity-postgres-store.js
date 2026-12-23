@@ -1,9 +1,14 @@
 import { createPool, transaction } from '@c26/pg-store';
 
 // PostgreSQL IdentityStore. Every statement stays inside the identity schema;
-// schema names are never interpolated from configuration.
-export function createIdentityPostgresStore(connectionString) {
-  const pool = createPool(connectionString);
+// schema names are never interpolated from configuration. The factory accepts
+// either a connection string (the module passes IDENTITY_DATABASE_URL) or an
+// existing pool, so integration tests own the pool lifecycle — the same
+// pattern as the commerce/fin stores under tests/postgres.
+export function createIdentityPostgresStore(connectionStringOrPool) {
+  const pool =
+    typeof connectionStringOrPool === 'string' ? createPool(connectionStringOrPool) : connectionStringOrPool;
+  if (!pool) throw new Error('Identity postgres store requires a connection string or pool');
   const iso = (ms) => new Date(ms).toISOString();
   const msRequired = (value) => new Date(value).getTime();
   const msNullable = (value) => (value == null ? null : new Date(value).getTime());
@@ -41,6 +46,32 @@ export function createIdentityPostgresStore(connectionString) {
           expiresAt: msRequired(r.expires_at),
           lastSeenAt: msRequired(r.last_seen_at),
           revokedAt: msNullable(r.revoked_at),
+        }
+      : null;
+  const credentialRow = (r) =>
+    r
+      ? {
+          id: r.id,
+          accountId: r.account_id,
+          credentialId: r.credential_id,
+          publicKey: Buffer.from(r.public_key),
+          counter: Number(r.counter),
+          transports: r.transports || [],
+          aaguid: r.aaguid,
+          createdAt: msRequired(r.created_at),
+          lastUsedAt: msNullable(r.last_used_at),
+        }
+      : null;
+  const passkeyChallengeRow = (r) =>
+    r
+      ? {
+          id: r.id,
+          accountId: r.account_id,
+          purpose: r.purpose,
+          challenge: r.challenge,
+          expiresAt: msRequired(r.expires_at),
+          consumedAt: msNullable(r.consumed_at),
+          createdAt: msRequired(r.created_at),
         }
       : null;
 
@@ -164,6 +195,81 @@ export function createIdentityPostgresStore(connectionString) {
     },
     async touchSession(id, atMs) {
       await pool.query('UPDATE identity.sessions SET last_seen_at = $2 WHERE id = $1', [id, iso(atMs)]);
+    },
+    async insertPasskeyCredential(credential) {
+      await pool.query(
+        'INSERT INTO identity.passkey_credentials (id, account_id, credential_id, public_key, counter, transports, aaguid, created_at, last_used_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        [
+          credential.id,
+          credential.accountId,
+          credential.credentialId,
+          Buffer.from(credential.publicKey),
+          credential.counter ?? 0,
+          credential.transports || [],
+          credential.aaguid ?? null,
+          iso(credential.createdAt),
+          credential.lastUsedAt == null ? null : iso(credential.lastUsedAt),
+        ],
+      );
+    },
+    async listPasskeyCredentials(accountId) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, credential_id, public_key, counter, transports, aaguid, created_at, last_used_at '
+          + 'FROM identity.passkey_credentials WHERE account_id = $1 ORDER BY created_at, id',
+        [accountId],
+      );
+      return rows.map(credentialRow);
+    },
+    async getPasskeyCredentialByCredentialId(credentialId) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, credential_id, public_key, counter, transports, aaguid, created_at, last_used_at '
+          + 'FROM identity.passkey_credentials WHERE credential_id = $1',
+        [credentialId],
+      );
+      return credentialRow(rows[0]);
+    },
+    async updatePasskeyCredentialCounter(id, counter, lastUsedAtMs) {
+      await pool.query(
+        'UPDATE identity.passkey_credentials SET counter = $2, last_used_at = $3 WHERE id = $1',
+        [id, counter, iso(lastUsedAtMs)],
+      );
+    },
+    async markPasskeyEnrolled(accountId, atMs) {
+      await pool.query(
+        'UPDATE identity.accounts SET passkey_enrolled = true, updated_at = $2 WHERE id = $1',
+        [accountId, iso(atMs)],
+      );
+    },
+    async insertPasskeyChallenge(challenge) {
+      await pool.query(
+        'INSERT INTO identity.passkey_challenges (id, account_id, purpose, challenge, expires_at, consumed_at, created_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [
+          challenge.id,
+          challenge.accountId,
+          challenge.purpose,
+          challenge.challenge,
+          iso(challenge.expiresAt),
+          challenge.consumedAt == null ? null : iso(challenge.consumedAt),
+          iso(challenge.createdAt),
+        ],
+      );
+    },
+    async getPasskeyChallenge(id) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, purpose, challenge, expires_at, consumed_at, created_at '
+          + 'FROM identity.passkey_challenges WHERE id = $1',
+        [id],
+      );
+      return passkeyChallengeRow(rows[0]);
+    },
+    async consumePasskeyChallenge(id, atMs) {
+      const { rowCount } = await pool.query(
+        'UPDATE identity.passkey_challenges SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL',
+        [id, iso(atMs)],
+      );
+      return rowCount > 0;
     },
   };
 }

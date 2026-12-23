@@ -5,7 +5,13 @@ export function createIdentityMemoryStore() {
   const accountsByPhone = new Map();
   const challenges = [];
   const sessions = new Map();
+  const passkeyCredentials = new Map();
+  const passkeyChallenges = new Map();
   const copy = (row) => (row ? { ...row } : null);
+  const copyCredential = (row) =>
+    row
+      ? { ...row, publicKey: Buffer.from(row.publicKey), transports: [...(row.transports || [])] }
+      : null;
 
   return {
     async findAccountByPhone(phoneNumber) {
@@ -73,6 +79,53 @@ export function createIdentityMemoryStore() {
     async touchSession(id, atMs) {
       const session = sessions.get(id);
       if (session) session.lastSeenAt = atMs;
+    },
+    async insertPasskeyCredential(credential) {
+      for (const existing of passkeyCredentials.values()) {
+        if (existing.credentialId === credential.credentialId) {
+          const error = new Error('PASSKEY_CREDENTIAL_EXISTS');
+          error.code = 'PASSKEY_CREDENTIAL_EXISTS';
+          throw error;
+        }
+      }
+      passkeyCredentials.set(credential.id, copyCredential(credential));
+    },
+    async listPasskeyCredentials(accountId) {
+      return [...passkeyCredentials.values()]
+        .filter((c) => c.accountId === accountId)
+        .map(copyCredential);
+    },
+    async getPasskeyCredentialByCredentialId(credentialId) {
+      for (const credential of passkeyCredentials.values()) {
+        if (credential.credentialId === credentialId) return copyCredential(credential);
+      }
+      return null;
+    },
+    async updatePasskeyCredentialCounter(id, counter, lastUsedAtMs) {
+      const credential = passkeyCredentials.get(id);
+      if (credential) {
+        credential.counter = counter;
+        credential.lastUsedAt = lastUsedAtMs;
+      }
+    },
+    async markPasskeyEnrolled(accountId, atMs) {
+      const account = accountsById.get(accountId);
+      if (account) {
+        account.passkeyEnrolled = true;
+        account.updatedAt = atMs;
+      }
+    },
+    async insertPasskeyChallenge(challenge) {
+      passkeyChallenges.set(challenge.id, { ...challenge });
+    },
+    async getPasskeyChallenge(id) {
+      return copy(passkeyChallenges.get(id));
+    },
+    async consumePasskeyChallenge(id, atMs) {
+      const challenge = passkeyChallenges.get(id);
+      if (!challenge || challenge.consumedAt != null) return false;
+      challenge.consumedAt = atMs;
+      return true;
     },
   };
 }

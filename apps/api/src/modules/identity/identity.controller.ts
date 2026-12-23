@@ -1,0 +1,109 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Headers,
+  Inject,
+  Post,
+  UnauthorizedException,
+} from "@nestjs/common";
+import type { IdentityService } from "./identity-domain";
+
+// Passkey endpoints only (E1-02b): registration requires a 4a session,
+// authentication starts from a phone number. Domain failures collapse to one
+// generic 401 (no account-existence or verification detail leaks); only
+// malformed input is a 400. The IDENTITY_SERVICE token is declared in
+// ../identity.module (string literal here avoids a circular import).
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function bearerToken(authorization: string | undefined): string {
+  if (!authorization || !authorization.startsWith("Bearer ")) {
+    throw new UnauthorizedException();
+  }
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) throw new UnauthorizedException();
+  return token;
+}
+
+@Controller("api/identity/passkeys")
+export class IdentityController {
+  constructor(
+    @Inject("IDENTITY_SERVICE") private readonly identity: IdentityService,
+  ) {}
+
+  private async guard<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof UnauthorizedException) {
+        throw error;
+      }
+      const code = (error as { code?: unknown } | null)?.code;
+      if (code === "INVALID_PHONE_NUMBER") throw new BadRequestException();
+      throw new UnauthorizedException();
+    }
+  }
+
+  @Post("register/options")
+  async registerOptions(@Headers("authorization") authorization: string | undefined) {
+    return this.guard(async () => {
+      const { options, challengeId } = await this.identity.startPasskeyRegistration(
+        bearerToken(authorization),
+      );
+      return { ...options, challengeId };
+    });
+  }
+
+  @Post("register/verify")
+  async registerVerify(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    if (
+      !isRecord(body) ||
+      typeof body.challengeId !== "string" ||
+      !body.challengeId ||
+      !isRecord(body.response)
+    ) {
+      throw new BadRequestException();
+    }
+    return this.guard(async () => {
+      const result = await this.identity.finishPasskeyRegistration(
+        bearerToken(authorization),
+        body.response,
+        body.challengeId as string,
+      );
+      return { credentialId: result.credentialId, passkeyEnrolled: result.passkeyEnrolled };
+    });
+  }
+
+  @Post("authenticate/options")
+  async authenticateOptions(@Body() body: unknown) {
+    if (!isRecord(body) || typeof body.phoneNumber !== "string") {
+      throw new BadRequestException();
+    }
+    return this.guard(async () => {
+      const { options, challengeId } = await this.identity.startPasskeyAuthentication(
+        body.phoneNumber as string,
+      );
+      return { ...options, challengeId };
+    });
+  }
+
+  @Post("authenticate/verify")
+  async authenticateVerify(@Body() body: unknown) {
+    if (
+      !isRecord(body) ||
+      typeof body.challengeId !== "string" ||
+      !body.challengeId ||
+      !isRecord(body.response)
+    ) {
+      throw new BadRequestException();
+    }
+    return this.guard(async () =>
+      this.identity.finishPasskeyAuthentication(body.response, body.challengeId as string),
+    );
+  }
+}

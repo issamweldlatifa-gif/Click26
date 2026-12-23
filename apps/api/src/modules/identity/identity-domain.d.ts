@@ -27,6 +27,30 @@ export interface IdentitySession {
   revokedAt: number | null;
 }
 
+export interface PasskeyCredential {
+  id: string;
+  accountId: string;
+  credentialId: string;
+  publicKey: Uint8Array;
+  counter: number;
+  transports: string[];
+  aaguid: string | null;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+export type PasskeyChallengePurpose = "registration" | "authentication";
+
+export interface PasskeyChallenge {
+  id: string;
+  accountId: string | null;
+  purpose: PasskeyChallengePurpose;
+  challenge: string;
+  expiresAt: number;
+  consumedAt: number | null;
+  createdAt: number;
+}
+
 export interface IdentityStore {
   findAccountByPhone(phoneNumber: string): Promise<IdentityAccount | null>;
   findAccountById(id: string): Promise<IdentityAccount | null>;
@@ -41,6 +65,14 @@ export interface IdentityStore {
   revokeSession(id: string, atMs: number): Promise<void>;
   revokeAllSessions(accountId: string, atMs: number): Promise<void>;
   touchSession(id: string, atMs: number): Promise<void>;
+  insertPasskeyCredential(credential: PasskeyCredential): Promise<void>;
+  listPasskeyCredentials(accountId: string): Promise<PasskeyCredential[]>;
+  getPasskeyCredentialByCredentialId(credentialId: string): Promise<PasskeyCredential | null>;
+  updatePasskeyCredentialCounter(id: string, counter: number, lastUsedAtMs: number): Promise<void>;
+  markPasskeyEnrolled(accountId: string, atMs: number): Promise<void>;
+  insertPasskeyChallenge(challenge: PasskeyChallenge): Promise<void>;
+  getPasskeyChallenge(id: string): Promise<PasskeyChallenge | null>;
+  consumePasskeyChallenge(id: string, atMs: number): Promise<boolean>;
 }
 
 export interface IdentityClock {
@@ -65,6 +97,61 @@ export interface IdentityConfig {
   tokenBytes?: number;
 }
 
+export interface PasskeyConfig {
+  rpID?: string;
+  rpName?: string;
+  origin?: string;
+  challengeTtlMs?: number;
+  maxCredentialsPerAccount?: number;
+}
+
+export interface PasskeyOptions {
+  challenge: string;
+  [key: string]: unknown;
+}
+
+export interface PasskeyVerifiedRegistration {
+  verified: boolean;
+  credentialId?: string;
+  publicKey?: Uint8Array;
+  counter?: number;
+  transports?: string[];
+  aaguid?: string | null;
+  userVerified?: boolean;
+}
+
+export interface PasskeyVerifiedAuthentication {
+  verified: boolean;
+  credentialId?: string;
+  newCounter?: number;
+  userVerified?: boolean;
+}
+
+export interface IdentityWebauthnAdapter {
+  generateRegistrationOptions(input: {
+    userName: string;
+    userID: string;
+    excludeCredentials?: { id: string; transports?: string[] }[];
+  }): Promise<PasskeyOptions>;
+  verifyRegistrationResponse(input: {
+    response: unknown;
+    expectedChallenge: string;
+  }): Promise<PasskeyVerifiedRegistration>;
+  generateAuthenticationOptions(input: {
+    allowCredentials: { id: string; transports?: string[] }[];
+  }): Promise<PasskeyOptions>;
+  verifyAuthenticationResponse(input: {
+    response: unknown;
+    expectedChallenge: string;
+    credential: {
+      credentialId: string;
+      publicKey: Uint8Array;
+      counter: number;
+      transports?: string[];
+    };
+  }): Promise<PasskeyVerifiedAuthentication>;
+}
+
 export interface IdentityServiceDeps {
   store: IdentityStore;
   clock?: IdentityClock;
@@ -72,6 +159,8 @@ export interface IdentityServiceDeps {
   delivery?: OtpDelivery;
   pepper?: string;
   config?: IdentityConfig;
+  webauthn?: IdentityWebauthnAdapter;
+  passkeyConfig?: PasskeyConfig;
 }
 
 export interface IdentityService {
@@ -81,6 +170,10 @@ export interface IdentityService {
   revokeSession(token: string): Promise<{ revoked: true }>;
   revokeAllSessions(accountId: string): Promise<{ revoked: true }>;
   assertPasskeyEnrolled(accountId: string): Promise<{ accountId: string }>;
+  startPasskeyRegistration(token: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
+  finishPasskeyRegistration(token: string, response: unknown, challengeId: string): Promise<{ accountId: string; credentialId: string; passkeyEnrolled: true }>;
+  startPasskeyAuthentication(phoneNumber: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
+  finishPasskeyAuthentication(response: unknown, challengeId: string): Promise<{ token: string; accountId: string; sessionId: string; expiresAt: number }>;
 }
 
 export declare function normalizePhoneNumber(value: unknown): string;

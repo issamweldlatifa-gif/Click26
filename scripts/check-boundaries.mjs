@@ -90,6 +90,7 @@ function checkSpecifier(file, specifier) {
     if (nodeBare) return null;
     if (relative) return within(app, target) ? null : 'R4-app-boundary';
     if (!relative && specifier === '@c26/pg-store' && seg[1] === 'api') return null;
+    if (!relative && (specifier === '@simplewebauthn/server' || specifier === '@simplewebauthn/types') && seg[1] === 'api') return null;
     const allowed = APP_BARE_ALLOWED.has(specifier) || specifier.startsWith('@nestjs/');
     return allowed ? null : 'R4-bare-not-allowed';
   }
@@ -99,6 +100,7 @@ function checkSpecifier(file, specifier) {
     if (!relative && specifier === 'pg') return seg[1] === 'postgres' ? null : 'R5-pg-outside-tests-postgres';
     if (!relative && specifier === '@c26/pg-store') return null;
     if (relative) {
+      if (file === 'tests/postgres/identity-store.test.mjs' && within('apps/api/src/modules/identity', target)) return null;
       if (within('tests', target) || isSharedPackage(target) || within('services', target)) return null;
       return 'R5-test-boundary';
     }
