@@ -66,6 +66,19 @@ assert.match(rootPackage.scripts.test, /services\/fin-ledger\/test\/\*\.test\.mj
 const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
 assert.match(lockfile, /^  packages\/api-contracts:\s*\{\}\s*$/m, "Lockfile must include the dependency-free contracts importer");
 
+const pgStorePackage = JSON.parse(readFileSync("packages/pg-store/package.json", "utf8"));
+assert.equal(pgStorePackage.name, "@c26/pg-store");
+assert.equal(pgStorePackage.type, "module");
+assert.equal(pgStorePackage.exports["."], "./index.mjs");
+const commercePackage = JSON.parse(readFileSync("services/commerce-orders/package.json", "utf8"));
+assert.equal(commercePackage.name, "@c26/commerce-orders");
+const finPackage = JSON.parse(readFileSync("services/fin-ledger/package.json", "utf8"));
+assert.equal(finPackage.name, "@c26/fin-ledger");
+for (const importer of ["packages/pg-store", "services/commerce-orders", "services/fin-ledger"]) {
+  assert.match(lockfile, new RegExp(`^  ${importer}:\\s*$`, "m"), `Lockfile must include importer: ${importer}`);
+}
+assert.match(rootPackage.scripts.test, /packages\/pg-store\/\*\.test\.mjs/, "pnpm test must include the pg-store unit suite");
+
 const contractsPackage = JSON.parse(readFileSync("packages/api-contracts/package.json", "utf8"));
 assert.equal(contractsPackage.name, "@c26/api-contracts");
 assert.ok(contractsPackage.exports["./schema"], "Contracts package must expose its schema");

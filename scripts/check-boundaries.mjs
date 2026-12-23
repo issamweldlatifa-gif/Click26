@@ -76,6 +76,7 @@ function checkSpecifier(file, specifier) {
     const svc = `services/${seg[1]}`;
     const isTest = seg[2] === 'test';
     if (nodeBare) return null;
+    if (!relative && specifier === '@c26/pg-store') return null;
     if (relative) {
       if (within(svc, target) || isSharedPackage(target)) return null;
       if (isTest && target === SIGNED_SNAPSHOT_FIXTURE) return null;
@@ -95,6 +96,7 @@ function checkSpecifier(file, specifier) {
   if (seg[0] === 'tests') {
     if (nodeBare) return null;
     if (!relative && specifier === 'pg') return seg[1] === 'postgres' ? null : 'R5-pg-outside-tests-postgres';
+    if (!relative && specifier === '@c26/pg-store') return null;
     if (relative) {
       if (within('tests', target) || isSharedPackage(target) || within('services', target)) return null;
       return 'R5-test-boundary';

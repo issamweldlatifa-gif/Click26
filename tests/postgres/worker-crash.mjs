@@ -1,6 +1,6 @@
 // Synthetic-only isolated process that kills itself around one database commit.
 import { readFileSync } from 'node:fs';
-import { createPool } from '../../packages/pg-store/index.mjs';
+import { createPool } from '@c26/pg-store';
 import { PostgresCommerceReceiptStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { SyntheticFinInbox } from '../../services/commerce-orders/src/synthetic-fin-inbox.mjs';
 import { createFinResultVerifier } from '../../packages/shared-utils/fin-result-event.mjs';

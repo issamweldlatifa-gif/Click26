@@ -1,4 +1,4 @@
-import { createPool } from '../../packages/pg-store/index.mjs';
+import { createPool } from '@c26/pg-store';
 import { PostgresCommerceReceiptStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { finHoldVerifierFromEnv, priceVerifierFromEnv } from './signed-fixture.mjs';
 const pool = createPool(process.env.COMMERCE_RECEIPTS_DATABASE_URL);

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { createPool } from '../../packages/pg-store/index.mjs';
+import { createPool } from '@c26/pg-store';
 import { createCommerceDecisionClient, createSyntheticFinRuntime } from '../../services/fin-ledger/src/commerce-decision-client.mjs';
 import { finHoldSignerFromEnv, finSignerFromEnv, priceVerifierFromEnv } from './signed-fixture.mjs';
 const pool = createPool(process.env.FIN_LEDGER_DATABASE_URL);

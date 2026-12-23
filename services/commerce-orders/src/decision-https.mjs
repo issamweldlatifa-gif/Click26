@@ -1,6 +1,6 @@
 import https from 'node:https';
 import { X509Certificate } from 'node:crypto';
-import { requireId } from '../../../packages/pg-store/index.mjs';
+import { requireId } from '@c26/pg-store';
 import { SealPurpose, isDatabaseSealer } from '../../../packages/shared-utils/database-seal.mjs';
 import { SyntheticFinInbox } from './synthetic-fin-inbox.mjs';
 

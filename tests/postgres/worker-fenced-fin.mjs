@@ -1,5 +1,5 @@
 // Synthetic-only isolated-process fixture. No production authority is configured.
-import { createPool } from '../../packages/pg-store/index.mjs';
+import { createPool } from '@c26/pg-store';
 import { PostgresFinLedgerStore } from '../../services/fin-ledger/src/postgres-store.mjs';
 const pool = createPool(process.env.FIN_LEDGER_DATABASE_URL);
 const store = new PostgresFinLedgerStore(pool);

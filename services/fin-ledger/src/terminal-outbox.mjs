@@ -1,4 +1,4 @@
-import { requireId, requireMinor } from '../../../packages/pg-store/index.mjs';
+import { requireId, requireMinor } from '@c26/pg-store';
 import { finResultFingerprint } from '../../../packages/shared-utils/fin-result-event.mjs';
 import { isCommerceDecisionClient } from './commerce-decision-client.mjs';
 

@@ -1,6 +1,6 @@
 import https from 'node:https';
 import { createSecureContext } from 'node:tls';
-import { fingerprint, requireId } from '../../../packages/pg-store/index.mjs';
+import { fingerprint, requireId } from '@c26/pg-store';
 import { PostgresFinLedgerStore } from './postgres-store.mjs';
 
 const trustedClients = new WeakSet();

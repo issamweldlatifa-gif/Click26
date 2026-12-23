@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createPool, migrate } from '../../packages/pg-store/index.mjs';
+import { createPool, migrate } from '@c26/pg-store';
 import { finMigrations } from '../../services/fin-ledger/src/migrations.mjs';
 import { commerceMigrations } from '../../services/commerce-orders/src/migrations.mjs';
 

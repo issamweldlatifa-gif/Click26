@@ -1,4 +1,4 @@
-import { requireId, requireMinor, transaction } from '../../../packages/pg-store/index.mjs';
+import { requireId, requireMinor, transaction } from '@c26/pg-store';
 import { finHoldFingerprint, isFinHoldVerifier } from '../../../packages/shared-utils/fin-hold-statement.mjs';
 import { isSignedPriceApprovalVerifier } from '../../../packages/shared-utils/signed-price-approval.mjs';
 

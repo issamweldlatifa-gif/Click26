@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
-import { createPool, migrate, transaction, idempotent } from '../../packages/pg-store/index.mjs';
+import { createPool, migrate, transaction, idempotent } from '@c26/pg-store';
 import { readFile } from 'node:fs/promises';
 import { PostgresCommerceOrderStore, PostgresCommerceReceiptStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { SyntheticFinInbox } from '../../services/commerce-orders/src/synthetic-fin-inbox.mjs';

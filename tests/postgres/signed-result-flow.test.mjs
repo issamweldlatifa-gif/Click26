@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { createPool } from '../../packages/pg-store/index.mjs';
+import { createPool } from '@c26/pg-store';
 import { PostgresCommerceOrderStore, PostgresCommerceReceiptStore } from '../../services/commerce-orders/src/postgres-store.mjs';
 import { SyntheticFinInbox } from '../../services/commerce-orders/src/synthetic-fin-inbox.mjs';
 import { createCommerceDecisionServer } from '../../services/commerce-orders/src/decision-https.mjs';

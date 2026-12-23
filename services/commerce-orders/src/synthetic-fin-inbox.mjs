@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { transaction } from '../../../packages/pg-store/index.mjs';
+import { transaction } from '@c26/pg-store';
 import { FinTerminalStatus, finResultFingerprint, isFinResultVerifier } from '../../../packages/shared-utils/fin-result-event.mjs';
 import { isSignedPriceApprovalVerifier } from '../../../packages/shared-utils/signed-price-approval.mjs';
 import { lockOrderFences, readVerifiedPrice } from './postgres-store.mjs';

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isCommerceDecisionClient } from './commerce-decision-client.mjs';
-import { fingerprint, idempotent, requireId, requireMinor, transaction } from '../../../packages/pg-store/index.mjs';
+import { fingerprint, idempotent, requireId, requireMinor, transaction } from '@c26/pg-store';
 import { isFinHoldSigner } from '../../../packages/shared-utils/fin-hold-statement.mjs';
 import { FinTerminalStatus, isFinResultSigner } from '../../../packages/shared-utils/fin-result-event.mjs';
 import { isNoEffectDecisionVerifier } from '../../../packages/shared-utils/fin-no-effect-decision.mjs';

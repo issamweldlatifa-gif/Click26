@@ -1,0 +1,8 @@
+{
+  "name": "@c26/fin-ledger",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@c26/pg-store": "workspace:*"
+  }
+}
