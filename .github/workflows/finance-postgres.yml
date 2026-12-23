@@ -42,7 +42,8 @@ jobs:
       # Ties this log to one commit, clock and toolchain.
       - run: |
           git log -1 --format='commit %H%ncommitted %cI'
-          echo "clock $(date -u +%FT%TZ)"; echo "node $(node -v)"
+          echo "clock $(date -u +%FT%TZ)"; echo "node $(node -v)"; echo "pnpm $(pnpm -v)"
+          test "pnpm@$(pnpm -v)" = "$(node -p 'require("./package.json").packageManager')"
           psql "$PG_TEST_ADMIN_URL" -Atc 'SHOW server_version'
       - run: node tests/postgres/provision.mjs
       - run: COMMERCE_DATABASE_URL="$COMMERCE_MIGRATION_DATABASE_URL" pnpm migrate:commerce

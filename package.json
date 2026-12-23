@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "click26",
-  "packageManager": "pnpm@10.15.1",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",

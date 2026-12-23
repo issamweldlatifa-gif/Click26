@@ -12,6 +12,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - run: test "pnpm@$(pnpm -v)" = "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:platform
       - run: node scripts/check-execution.mjs
