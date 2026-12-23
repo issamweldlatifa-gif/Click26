@@ -57,7 +57,7 @@ Two behaviours changed with this. A different price approval is now refused by C
 
 ## What is covered
 
-The full path is described in `tests/postgres/README.md`. Tests kill the process before and after each commit for a success, a no-effect result and a no-effect result without a receipt. They check replay, concurrency, reordering, lease takeover, upgrades from older schemas and direct SQL attacks from every service role. The new safeguards of this round were broken on purpose, one at a time in 35 ways. Thirty-four failed a test at once. The change that stopped comparing the fence was missed, because the test always changed the fence and the intent together; the test now changes each field alone and catches it.
+The full path is described in `tests/postgres/README.md`. Tests kill the process before and after each commit for a success, a no-effect result and a no-effect result without a receipt. They check replay, concurrency, reordering, lease takeover, upgrades from older schemas and direct SQL attacks from every service role. The new safeguards of this round were broken on purpose, one at a time in 34 ways. Thirty-three failed a test at once. The change that stopped comparing the fence was missed, because the test always changed the fence and the intent together; the test now changes each field alone and catches it.
 
 ## Still open
 
