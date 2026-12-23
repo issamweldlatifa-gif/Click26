@@ -15,6 +15,7 @@ jobs:
       - run: test "pnpm@$(pnpm -v)" = "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:platform
+      - run: pnpm check:boundaries
       - run: node scripts/check-execution.mjs
       - run: node scripts/check-journey.mjs
       - run: node scripts/check-seller.mjs

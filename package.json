@@ -10,6 +10,7 @@
     "test:commerce-orders": "node --test services/commerce-orders/test/*.test.mjs",
     "test:fin-ledger": "node --test services/fin-ledger/test/*.test.mjs",
     "check:platform": "node scripts/check-platform-scaffold.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
     "migrate:commerce": "node services/commerce-orders/src/migrate.mjs",
     "migrate:fin-ledger": "node services/fin-ledger/src/migrate.mjs",
     "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs"

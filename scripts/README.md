@@ -5,6 +5,7 @@
 |السكريبت|شنوّة يتحقق منو|وين يتشغّل|
 |---|---|---|
 |[check-platform-scaffold.mjs](check-platform-scaffold.mjs)|مجلدات وREADME الـScaffold، CODEOWNERS، workspace، وجود قطع العقود والخدمات المرجعية، وأن CI ما ينشرش بنية تحتية|CI (`pnpm check:platform`)|
+|[check-boundaries.mjs](check-boundaries.mjs)|حدود الاستيراد بين المناطق (حزم أوراق، خدمات، تطبيقات، اختبارات، سكريبتات، نماذج) طبقاً لقواعد العزل في ADR-005 — يفشل عند أي استيراد عابر للحدود|CI (`pnpm check:boundaries`)|
 |[check-execution.mjs](check-execution.mjs)|تغطية عناوين AR-02 بجدول Execution بنفس الـD-IDs، NEXT واحد برك، وأدلة ملفاتية لأي صف `PARTIAL`|CI، ويدوياً قبل استئناف العمل حسب [Execution](../docs/Execution.md)|
 |[check-journey.mjs](check-journey.mjs)|سلامة مراجع رحلة مريم: معايير M01–M88 مربوطة بمواضيع J01–J42 وكل موضوع مستعمل — توثيق فقط، موش اختبار دفع|CI|
 |[check-seller.mjs](check-seller.mjs)|معايير البائع S فريدة ومتسلسلة بلا ثغرات في `docs/journeys/` — توثيق فقط|CI|
