@@ -2,7 +2,7 @@
 
 **HOLD stays in force.** This is a report on synthetic tests, not acceptance. No merge, deployment, provider or real money is authorized.
 
-Tested commit: `456ab42e4f1d8b44b7fab195b86e5573c9a6308a`. Later commits that change only this file do not change the result. Reports on earlier commits, `3fb409a` included, do not describe this code.
+Tested commit: `456ab42e4f1d8b44b7fab195b86e5573c9a6308a`. Later commits that change only documentation do not change the result. Reports on earlier commits, `3fb409a` included, do not describe this code.
 
 ## Results
 
@@ -31,7 +31,7 @@ If a reviewer's clock is behind GitHub's, the evidence is not from the future; i
 - **pnpm.** `10.15.1` had published security advisories. Every pinned setting now names `10.34.10`, and CI fails if the installed version differs from `package.json`. The lockfile is unchanged.
 - **Commerce role.** `c26_commerce_app` is replaced by `c26_commerce_orders` and `c26_commerce_receipts`, with separate credentials; `c26_commerce_inbox` stays separate. The orders role cannot write a decision or an attempt. The receipts role cannot create an order or a price, or change a balance or a revision. Tests compare the privileges with an exact list and attack each role. Nine wrong grants or shared credentials were introduced on purpose, one at a time, and all nine failed a test.
 - **What the split does not do.** The receipts role can still falsely reject a request that FIN really made. The inbox role can too, because it also writes decisions; this is now tested. In both cases FIN keeps the hold and no value moves.
-- **Key owners.** `docs/architecture/Key-Ownership.md` records the owners that the project owner stated. It is not proof of isolation, and lists what must be verified before HOLD can be lifted. None of it is verified.
+- **Key owners.** `docs/architecture/Key-Ownership.md` records the owners that the project owner stated. FIN holds its signing keys and the mTLS client key; Commerce holds only the server key and verifies. The PKI owner is TBD. Seal-key management must be separated from database migration, which is not implemented. The page is not proof of isolation, and lists what must be verified before HOLD can be lifted. None of it is verified.
 
 ## Findings of the review of `8afb0d1`
 

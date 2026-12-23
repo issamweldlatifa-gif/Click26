@@ -1,6 +1,8 @@
 # Reconciliation plan for older sandbox data
 
-**Status: proposed, not approved.** No migration converts old financial rows by guessing. Each one stops, in its own transaction, when it finds rows that it could only accept by inventing evidence. This page says how to find those rows and who has to decide.
+**Status: proposed, not approved. Do not run it.** The project owner declined to reconcile or change older data for now. Do not create evidence for past events, change records or release holds. Any later work needs a precise plan, a test with synthetic data in a temporary database, and a separate approval before it touches actual data. HOLD remains.
+
+No migration converts old financial rows by guessing. Each one stops, in its own transaction, when it finds rows that it could only accept by inventing evidence. This page says how to find those rows and who has to decide.
 
 Every database so far is synthetic and disposable, so the correct action today is to recreate it. The steps below apply only if a database must be kept.
 

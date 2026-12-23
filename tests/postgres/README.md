@@ -39,7 +39,7 @@ Triggers apply to every role, including the table owner. A fence counter only ad
 | `fin-result` | FIN's result signer | FIN outbox, Commerce inbox and Commerce decisions | No terminal FIN state; no Commerce result or balance change |
 | `commerce-ack` | Commerce's mTLS server, after its commit | FIN deliveries | No `DELIVERED` |
 
-The owner installs the keys in `seal_keys`. No service role can read that table or call the check, and a missing key refuses everything. The signature is still required and checked by the services.
+The owner installs the keys in `seal_keys`. Today that is the migration identity; the required separation of seal-key management from migration is not implemented ([Key-Ownership.md](../../docs/architecture/Key-Ownership.md)). No service role can read that table or call the check, and a missing key refuses everything. The signature is still required and checked by the services.
 
 **Limits.** A seal key is symmetric: whoever holds it, the owner of the checking database included, can make a seal. A stolen `fin-result` seal key together with the deciding connection can still commit a false FIN row; Commerce then refuses its signature and the delivery becomes `BLOCKED`. With the inbox connection instead, the same stolen key can store a false payment in Commerce, because only the Commerce service checks the signature. A hijacked delivery role can delay or block an event; that stays visible as `PENDING` or `BLOCKED` and holds back later events of the order, but nothing raises an alert yet.
 
