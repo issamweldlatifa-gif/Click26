@@ -10,6 +10,7 @@ export function createIdentityMemoryStore() {
   const recoveryCodes = new Map();
   const recoveryRequests = new Map();
   const recoveryEnrollmentTokens = new Map();
+  const accountRoles = new Map();
   const copy = (row) => (row ? { ...row } : null);
   const copyCredential = (row) =>
     row
@@ -219,6 +220,37 @@ export function createIdentityMemoryStore() {
       if (!token || token.usedAt != null || atMs >= token.expiresAt) return false;
       token.usedAt = atMs;
       return true;
+    },
+    async insertRoleIfAbsent(roleRow) {
+      for (const existing of accountRoles.values()) {
+        if (existing.accountId === roleRow.accountId && existing.role === roleRow.role && existing.revokedAt == null) {
+          return { ...existing };
+        }
+      }
+      const row = { ...roleRow };
+      accountRoles.set(row.id, row);
+      return { ...row };
+    },
+    async listActiveRoles(accountId) {
+      return [...accountRoles.values()]
+        .filter((r) => r.accountId === accountId && r.revokedAt == null)
+        .sort((a, b) => a.grantedAt - b.grantedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .map((r) => ({ ...r }));
+    },
+    async findActiveRole(accountId, role) {
+      for (const row of accountRoles.values()) {
+        if (row.accountId === accountId && row.role === role && row.revokedAt == null) return { ...row };
+      }
+      return null;
+    },
+    async revokeRole(accountId, role, atMs) {
+      for (const row of accountRoles.values()) {
+        if (row.accountId === accountId && row.role === role && row.revokedAt == null) {
+          row.revokedAt = atMs;
+          return true;
+        }
+      }
+      return false;
     },
   };
 }

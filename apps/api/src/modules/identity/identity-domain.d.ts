@@ -86,6 +86,17 @@ export interface RecoveryEnrollmentToken {
   usedAt: number | null;
 }
 
+export type RoleName = "customer" | "seller" | "staff" | "admin" | "finance";
+
+export interface AccountRole {
+  id: string;
+  accountId: string;
+  role: RoleName;
+  grantedBy: string;
+  grantedAt: number;
+  revokedAt: number | null;
+}
+
 export interface IdentityStore {
   findAccountByPhone(phoneNumber: string): Promise<IdentityAccount | null>;
   findAccountById(id: string): Promise<IdentityAccount | null>;
@@ -121,6 +132,10 @@ export interface IdentityStore {
   insertRecoveryEnrollmentToken(token: RecoveryEnrollmentToken): Promise<void>;
   getRecoveryEnrollmentTokenByHash(tokenHash: string): Promise<RecoveryEnrollmentToken | null>;
   consumeRecoveryEnrollmentToken(id: string, atMs: number): Promise<boolean>;
+  insertRoleIfAbsent(role: AccountRole): Promise<AccountRole>;
+  listActiveRoles(accountId: string): Promise<AccountRole[]>;
+  findActiveRole(accountId: string, role: RoleName): Promise<AccountRole | null>;
+  revokeRole(accountId: string, role: RoleName, atMs: number): Promise<boolean>;
 }
 
 export interface IdentityClock {
@@ -151,6 +166,10 @@ export interface PasskeyConfig {
   origin?: string;
   challengeTtlMs?: number;
   maxCredentialsPerAccount?: number;
+}
+
+export interface RolesConfig {
+  stepUpWindowMs?: number;
 }
 
 export interface RecoveryConfig {
@@ -221,12 +240,13 @@ export interface IdentityServiceDeps {
   webauthn?: IdentityWebauthnAdapter;
   passkeyConfig?: PasskeyConfig;
   recoveryConfig?: RecoveryConfig;
+  rolesConfig?: RolesConfig;
 }
 
 export interface IdentityService {
   requestOtp(phoneNumber: string): Promise<{ status: "OTP_REQUESTED" }>;
   verifyOtp(phoneNumber: string, code: string): Promise<{ token: string; accountId: string; sessionId: string; expiresAt: number }>;
-  authenticate(token: string): Promise<{ accountId: string; sessionId: string; expiresAt: number; authMethod: "otp" | "passkey" }>;
+  authenticate(token: string): Promise<{ accountId: string; sessionId: string; expiresAt: number; createdAt: number; authMethod: "otp" | "passkey" }>;
   revokeSession(token: string): Promise<{ revoked: true }>;
   revokeAllSessions(accountId: string): Promise<{ revoked: true }>;
   assertPasskeyEnrolled(accountId: string): Promise<{ accountId: string }>;
@@ -240,6 +260,12 @@ export interface IdentityService {
   rejectRecoveryRequest(requestId: string, review: RecoveryReview): Promise<{ recoveryRequestId: string; status: "rejected" }>;
   startPasskeyRegistrationRecovery(token: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
   finishPasskeyRegistrationRecovery(token: string, response: unknown, challengeId: string): Promise<{ credentialId: string; passkeyEnrolled: true; sessionsRevoked: true }>;
+  getMyRoles(token: string): Promise<{ accountId: string; phoneNumber: string; passkeyEnrolled: boolean; roles: RoleName[] }>;
+  grantRole(callerToken: string, input: { accountId: string; role: string }): Promise<{ accountId: string; role: RoleName; grantedBy: string; grantedAt: number }>;
+  revokeRole(callerToken: string, input: { accountId: string; role: string }): Promise<{ accountId: string; role: RoleName; revoked: boolean }>;
+  requireRole(token: string, ...roles: RoleName[]): Promise<{ accountId: string; sessionId: string; expiresAt: number; createdAt: number; authMethod: "otp" | "passkey" }>;
+  requireStepUp(token: string): Promise<{ accountId: string; sessionId: string; expiresAt: number; createdAt: number; authMethod: "otp" | "passkey" }>;
+  hasRole(accountId: string, role: string): Promise<boolean>;
 }
 
 export declare function normalizePhoneNumber(value: unknown): string;

@@ -63,6 +63,17 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
           lastUsedAt: msNullable(r.last_used_at),
         }
       : null;
+  const accountRoleRow = (r) =>
+    r
+      ? {
+          id: r.id,
+          accountId: r.account_id,
+          role: r.role,
+          grantedBy: r.granted_by,
+          grantedAt: msRequired(r.granted_at),
+          revokedAt: msNullable(r.revoked_at),
+        }
+      : null;
   const recoveryCodeRow = (r) =>
     r
       ? {
@@ -436,6 +447,53 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
         'UPDATE identity.recovery_enrollment_tokens SET used_at = $2 WHERE id = $1 '
           + 'AND used_at IS NULL AND expires_at > $2',
         [id, iso(atMs)],
+      );
+      return rowCount > 0;
+    },
+    async insertRoleIfAbsent(roleRow) {
+      const { rows, rowCount } = await pool.query(
+        'INSERT INTO identity.account_roles (id, account_id, role, granted_by, granted_at, revoked_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6) '
+          + 'ON CONFLICT (account_id, role) WHERE revoked_at IS NULL DO NOTHING '
+          + 'RETURNING id, account_id, role, granted_by, granted_at, revoked_at',
+        [
+          roleRow.id,
+          roleRow.accountId,
+          roleRow.role,
+          roleRow.grantedBy,
+          iso(roleRow.grantedAt),
+          roleRow.revokedAt == null ? null : iso(roleRow.revokedAt),
+        ],
+      );
+      if (rowCount) return accountRoleRow(rows[0]);
+      const { rows: existing } = await pool.query(
+        'SELECT id, account_id, role, granted_by, granted_at, revoked_at FROM identity.account_roles '
+          + 'WHERE account_id = $1 AND role = $2 AND revoked_at IS NULL',
+        [roleRow.accountId, roleRow.role],
+      );
+      if (!existing[0]) throw new Error('Identity role missing after insert conflict');
+      return accountRoleRow(existing[0]);
+    },
+    async listActiveRoles(accountId) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, role, granted_by, granted_at, revoked_at FROM identity.account_roles '
+          + 'WHERE account_id = $1 AND revoked_at IS NULL ORDER BY granted_at, id',
+        [accountId],
+      );
+      return rows.map(accountRoleRow);
+    },
+    async findActiveRole(accountId, role) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, role, granted_by, granted_at, revoked_at FROM identity.account_roles '
+          + 'WHERE account_id = $1 AND role = $2 AND revoked_at IS NULL',
+        [accountId, role],
+      );
+      return accountRoleRow(rows[0]);
+    },
+    async revokeRole(accountId, role, atMs) {
+      const { rowCount } = await pool.query(
+        'UPDATE identity.account_roles SET revoked_at = $2 WHERE account_id = $1 AND role = $3 AND revoked_at IS NULL',
+        [accountId, iso(atMs), role],
       );
       return rowCount > 0;
     },

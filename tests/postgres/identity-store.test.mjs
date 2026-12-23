@@ -312,3 +312,47 @@ test('recovery enrollment token: insert, lookup by hash, single consume', async 
   const consumed = await store.getRecoveryEnrollmentTokenByHash(token.tokenHash);
   assert.equal(consumed.usedAt, at + 3000);
 });
+
+function makeRole(accountId, role, grantedAt, grantedBy = 'test-admin') {
+  return {
+    id: `role-${suffix()}`,
+    accountId,
+    role,
+    grantedBy,
+    grantedAt,
+    revokedAt: null,
+  };
+}
+
+test('roles: idempotent insert, listing, atomic revoke, re-grant after revoke', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+
+  const customer = await store.insertRoleIfAbsent(makeRole(account.id, 'customer', at, 'system'));
+  assert.equal(customer.role, 'customer');
+  assert.equal(customer.grantedBy, 'system');
+  assert.equal(customer.revokedAt, null);
+
+  // Partial unique index: a second active row for the same account+role is
+  // impossible; insertRoleIfAbsent returns the existing membership.
+  const duplicate = await store.insertRoleIfAbsent(makeRole(account.id, 'customer', at + 1000, 'system'));
+  assert.equal(duplicate.id, customer.id);
+  assert.equal((await store.listActiveRoles(account.id)).filter((r) => r.role === 'customer').length, 1);
+
+  const seller = await store.insertRoleIfAbsent(makeRole(account.id, 'seller', at + 2000));
+  assert.equal(seller.grantedBy, 'test-admin');
+  const found = await store.findActiveRole(account.id, 'seller');
+  assert.equal(found.id, seller.id);
+  assert.deepEqual((await store.listActiveRoles(account.id)).map((r) => r.role), ['customer', 'seller']);
+
+  assert.equal(await store.revokeRole(account.id, 'seller', at + 3000), true);
+  assert.equal(await store.revokeRole(account.id, 'seller', at + 4000), false);
+  assert.equal(await store.findActiveRole(account.id, 'seller'), null);
+  assert.deepEqual((await store.listActiveRoles(account.id)).map((r) => r.role), ['customer']);
+
+  // After revocation the partial index permits a fresh active membership.
+  const regranted = await store.insertRoleIfAbsent(makeRole(account.id, 'seller', at + 5000));
+  assert.notEqual(regranted.id, seller.id);
+  assert.equal(regranted.revokedAt, null);
+  assert.deepEqual((await store.listActiveRoles(account.id)).map((r) => r.role), ['customer', 'seller']);
+});

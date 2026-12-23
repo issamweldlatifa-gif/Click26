@@ -2,6 +2,8 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
+  Get,
   Headers,
   Inject,
   Post,
@@ -155,5 +157,120 @@ export class IdentityController {
         body.challengeId as string,
       ),
     );
+  }
+}
+
+// Account-level surface (E1-03): identity introspection, admin role
+// management, HTTP binding of the human recovery review, and self-only
+// session revocation. Error mapping: 400 for malformed input and unknown
+// roles, 403 only for ROLE_REQUIRED / STEP_UP_REQUIRED, generic 401 else.
+function mapIdentityError(error: unknown): never {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "ROLE_REQUIRED" || code === "STEP_UP_REQUIRED") {
+    throw new ForbiddenException();
+  }
+  if (code === "ROLE_INVALID" || code === "INVALID_PHONE_NUMBER") {
+    throw new BadRequestException();
+  }
+  throw new UnauthorizedException();
+}
+
+function requireStringField(body: unknown, field: string): string {
+  if (!isRecord(body) || typeof body[field] !== "string" || !(body[field] as string)) {
+    throw new BadRequestException();
+  }
+  return body[field] as string;
+}
+
+@Controller("api/identity")
+export class IdentityAccountController {
+  constructor(
+    @Inject("IDENTITY_SERVICE") private readonly identity: IdentityService,
+  ) {}
+
+  private async guard<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ForbiddenException || error instanceof UnauthorizedException) {
+        throw error;
+      }
+      return mapIdentityError(error);
+    }
+  }
+
+  @Get("me")
+  async me(@Headers("authorization") authorization: string | undefined) {
+    return this.guard(async () => this.identity.getMyRoles(bearerToken(authorization)));
+  }
+
+  @Post("admin/roles/grant")
+  async grantRole(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const accountId = requireStringField(body, "accountId");
+    const role = requireStringField(body, "role");
+    return this.guard(async () =>
+      this.identity.grantRole(bearerToken(authorization), { accountId, role }),
+    );
+  }
+
+  @Post("admin/roles/revoke")
+  async revokeRole(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const accountId = requireStringField(body, "accountId");
+    const role = requireStringField(body, "role");
+    return this.guard(async () =>
+      this.identity.revokeRole(bearerToken(authorization), { accountId, role }),
+    );
+  }
+
+  @Post("recovery/approve")
+  async approveRecovery(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const requestId = requireStringField(body, "requestId");
+    const reason = requireStringField(body, "reason");
+    return this.guard(async () => {
+      const token = bearerToken(authorization);
+      const auth = await this.identity.requireRole(token, "admin", "staff");
+      await this.identity.requireStepUp(token);
+      // reviewerRef is derived from the authenticated account, never taken
+      // from the request body.
+      return this.identity.approveRecoveryRequest(requestId, { reviewerRef: auth.accountId, reason });
+    });
+  }
+
+  @Post("recovery/reject")
+  async rejectRecovery(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const requestId = requireStringField(body, "requestId");
+    const reason = requireStringField(body, "reason");
+    return this.guard(async () => {
+      const token = bearerToken(authorization);
+      const auth = await this.identity.requireRole(token, "admin", "staff");
+      await this.identity.requireStepUp(token);
+      return this.identity.rejectRecoveryRequest(requestId, { reviewerRef: auth.accountId, reason });
+    });
+  }
+
+  @Post("sessions/revoke")
+  async revokeSession(@Headers("authorization") authorization: string | undefined) {
+    return this.guard(async () => this.identity.revokeSession(bearerToken(authorization)));
+  }
+
+  @Post("sessions/revoke-all")
+  async revokeAllSessions(@Headers("authorization") authorization: string | undefined) {
+    return this.guard(async () => {
+      const token = bearerToken(authorization);
+      const auth = await this.identity.authenticate(token);
+      return this.identity.revokeAllSessions(auth.accountId);
+    });
   }
 }

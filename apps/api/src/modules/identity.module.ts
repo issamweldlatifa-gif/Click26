@@ -4,7 +4,7 @@ import type { IdentityStore, IdentityWebauthnAdapter } from "./identity/identity
 import { createIdentityMemoryStore } from "./identity/identity-memory-store";
 import { createIdentityPostgresStore } from "./identity/identity-postgres-store";
 import { createIdentityWebauthnAdapter } from "./identity/identity-webauthn-adapter";
-import { IdentityController } from "./identity/identity.controller";
+import { IdentityAccountController, IdentityController } from "./identity/identity.controller";
 
 // Core unit: الشخص/الحساب والدور والتفويض وسياق الجهاز
 export const IDENTITY_STORE = "IDENTITY_STORE";
@@ -37,7 +37,7 @@ function resolvePasskeyConfig() {
 }
 
 @Module({
-  controllers: [IdentityController],
+  controllers: [IdentityController, IdentityAccountController],
   providers: [
     { provide: IDENTITY_STORE, useFactory: () => createIdentityStore() },
     {
@@ -58,6 +58,7 @@ function resolvePasskeyConfig() {
           webauthn,
           passkeyConfig: resolvePasskeyConfig(),
           recoveryConfig: { codeCount: 10, codeTtlMs: 90 * 24 * 60 * 1000, enrollmentTokenTtlMs: 30 * 60 * 1000 },
+          rolesConfig: { stepUpWindowMs: 10 * 60 * 1000 },
           delivery: { deliverOtp: async () => undefined },
           pepper: process.env.IDENTITY_OTP_PEPPER,
         });

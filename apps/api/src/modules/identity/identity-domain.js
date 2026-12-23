@@ -14,6 +14,8 @@ const DEFAULT_PASSKEY_CONFIG = Object.freeze({
   maxCredentialsPerAccount: 10,
 });
 
+const VALID_ROLES = Object.freeze(['customer', 'seller', 'staff', 'admin', 'finance']);
+
 const DEFAULT_RECOVERY_CONFIG = Object.freeze({
   codeCount: 10,
   codeTtlMs: 90 * 24 * 60 * 60 * 1000,
@@ -49,11 +51,12 @@ export function normalizePhoneNumber(value) {
   return value;
 }
 
-export function createIdentityService({ store, clock, random, delivery, pepper, config, webauthn, passkeyConfig, recoveryConfig } = {}) {
+export function createIdentityService({ store, clock, random, delivery, pepper, config, webauthn, passkeyConfig, recoveryConfig, rolesConfig } = {}) {
   if (!store) throw new Error('Identity store is required');
   const cfg = { ...DEFAULT_CONFIG, ...(config || {}) };
   const pkCfg = { ...DEFAULT_PASSKEY_CONFIG, ...(passkeyConfig || {}) };
   const rcCfg = { ...DEFAULT_RECOVERY_CONFIG, ...(recoveryConfig || {}) };
+  const rolesCfg = { stepUpWindowMs: 10 * 60 * 1000, ...(rolesConfig || {}) };
   const now = () => (clock && typeof clock.now === 'function' ? clock.now() : Date.now());
   const rand = random || {
     int: (maxExclusive) => randomInt(maxExclusive),
@@ -105,6 +108,15 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
         createdAt: at,
         updatedAt: at,
       });
+      // Base role: granted automatically at first creation, never revocable.
+      await store.insertRoleIfAbsent({
+        id: newId('role'),
+        accountId: account.id,
+        role: 'customer',
+        grantedBy: 'system',
+        grantedAt: at,
+        revokedAt: null,
+      });
     }
     // One generic shape from here on: no account enumeration, and no challenge
     // is ever issued for a Passkey-enrolled account.
@@ -150,7 +162,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     const session = await store.findSessionByTokenHash(hashToken(token));
     if (!session || session.revokedAt != null || at >= session.expiresAt) fail('SESSION_INVALID');
     await store.touchSession(session.id, at);
-    return { accountId: session.accountId, sessionId: session.id, expiresAt: session.expiresAt, authMethod: session.authMethod || 'otp' };
+    return { accountId: session.accountId, sessionId: session.id, expiresAt: session.expiresAt, createdAt: session.createdAt, authMethod: session.authMethod || 'otp' };
   }
 
   async function revokeSession(token) {
@@ -548,6 +560,92 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     return { credentialId: credential.credentialId, passkeyEnrolled: true, sessionsRevoked: true };
   }
 
+
+  // --- Roles, authorization and step-up (E1-03) ----------------------------
+  // Roles live in account_roles memberships (an account may hold two), never
+  // as a column on accounts. 'customer' is the non-revocable base role.
+  // Grant/revoke require an admin caller with a fresh passkey session
+  // (step-up); nobody can confer a role they do not themselves hold.
+
+  function requireValidRole(role) {
+    if (typeof role !== 'string' || !VALID_ROLES.includes(role)) fail('ROLE_INVALID');
+    return role;
+  }
+
+  async function hasRole(accountId, role) {
+    requireValidRole(role);
+    return (await store.findActiveRole(accountId, role)) != null;
+  }
+
+  async function requireRole(token, ...roles) {
+    const auth = await authenticate(token);
+    for (const role of roles) {
+      if (await hasRole(auth.accountId, role)) return auth;
+    }
+    fail('ROLE_REQUIRED');
+  }
+
+  async function requireStepUp(token) {
+    const auth = await authenticate(token);
+    // AR-02-D04: the stronger check at the sensitive action. Only a passkey
+    // session counts, and only within the step-up window from its creation;
+    // a fresh OTP session never suffices, however new it is.
+    if (auth.authMethod !== 'passkey' || now() - auth.createdAt > rolesCfg.stepUpWindowMs) {
+      fail('STEP_UP_REQUIRED');
+    }
+    return auth;
+  }
+
+  async function getMyRoles(token) {
+    const auth = await authenticate(token);
+    const account = await store.findAccountById(auth.accountId);
+    if (!account) fail('SESSION_INVALID');
+    const active = await store.listActiveRoles(account.id);
+    return {
+      accountId: account.id,
+      phoneNumber: account.phoneNumber,
+      passkeyEnrolled: account.passkeyEnrolled,
+      roles: active.map((r) => r.role),
+    };
+  }
+
+  async function requireAdminStepUp(token) {
+    const auth = await requireStepUp(token);
+    if (!(await hasRole(auth.accountId, 'admin'))) fail('ROLE_REQUIRED');
+    return auth;
+  }
+
+  async function grantRole(callerToken, input = {}) {
+    const auth = await requireAdminStepUp(callerToken);
+    const role = requireValidRole(input.role);
+    const target = typeof input.accountId === 'string' && input.accountId
+      ? await store.findAccountById(input.accountId)
+      : null;
+    if (!target) fail('ROLE_INVALID');
+    const at = now();
+    const granted = await store.insertRoleIfAbsent({
+      id: newId('role'),
+      accountId: target.id,
+      role,
+      grantedBy: auth.accountId,
+      grantedAt: at,
+      revokedAt: null,
+    });
+    return { accountId: target.id, role, grantedBy: granted.grantedBy, grantedAt: granted.grantedAt };
+  }
+
+  async function revokeRole(callerToken, input = {}) {
+    const auth = await requireAdminStepUp(callerToken);
+    const role = requireValidRole(input.role);
+    if (role === 'customer') fail('ROLE_BASE_NON_REVOCABLE');
+    const target = typeof input.accountId === 'string' && input.accountId
+      ? await store.findAccountById(input.accountId)
+      : null;
+    if (!target) fail('ROLE_INVALID');
+    const revoked = await store.revokeRole(target.id, role, now());
+    return { accountId: target.id, role, revoked };
+  }
+
   return {
     requestOtp,
     verifyOtp,
@@ -565,5 +663,11 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     rejectRecoveryRequest,
     startPasskeyRegistrationRecovery,
     finishPasskeyRegistrationRecovery,
+    getMyRoles,
+    grantRole,
+    revokeRole,
+    requireRole,
+    requireStepUp,
+    hasRole,
   };
 }
