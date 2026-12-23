@@ -42,6 +42,7 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
           id: r.id,
           accountId: r.account_id,
           tokenHash: r.token_hash,
+          authMethod: r.auth_method,
           createdAt: msRequired(r.created_at),
           expiresAt: msRequired(r.expires_at),
           lastSeenAt: msRequired(r.last_seen_at),
@@ -60,6 +61,44 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
           aaguid: r.aaguid,
           createdAt: msRequired(r.created_at),
           lastUsedAt: msNullable(r.last_used_at),
+        }
+      : null;
+  const recoveryCodeRow = (r) =>
+    r
+      ? {
+          id: r.id,
+          accountId: r.account_id,
+          codeHash: r.code_hash,
+          createdAt: msRequired(r.created_at),
+          expiresAt: msRequired(r.expires_at),
+          usedAt: msNullable(r.used_at),
+          invalidatedAt: msNullable(r.invalidated_at),
+        }
+      : null;
+  const recoveryRequestRow = (r) =>
+    r
+      ? {
+          id: r.id,
+          accountId: r.account_id,
+          recoveryCodeId: r.recovery_code_id,
+          status: r.status,
+          reviewerRef: r.reviewer_ref,
+          reviewReason: r.review_reason,
+          createdAt: msRequired(r.created_at),
+          decidedAt: msNullable(r.decided_at),
+          completedAt: msNullable(r.completed_at),
+        }
+      : null;
+  const recoveryEnrollmentTokenRow = (r) =>
+    r
+      ? {
+          id: r.id,
+          requestId: r.request_id,
+          accountId: r.account_id,
+          tokenHash: r.token_hash,
+          createdAt: msRequired(r.created_at),
+          expiresAt: msRequired(r.expires_at),
+          usedAt: msNullable(r.used_at),
         }
       : null;
   const passkeyChallengeRow = (r) =>
@@ -160,11 +199,12 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
     },
     async insertSession(session) {
       await pool.query(
-        'INSERT INTO identity.sessions (id, account_id, token_hash, created_at, expires_at, last_seen_at, revoked_at) '
-          + 'VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        'INSERT INTO identity.sessions (id, account_id, auth_method, token_hash, created_at, expires_at, last_seen_at, revoked_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
         [
           session.id,
           session.accountId,
+          session.authMethod || 'otp',
           session.tokenHash,
           iso(session.createdAt),
           iso(session.expiresAt),
@@ -175,7 +215,7 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
     },
     async findSessionByTokenHash(tokenHash) {
       const { rows } = await pool.query(
-        'SELECT id, account_id, token_hash, created_at, expires_at, last_seen_at, revoked_at '
+        'SELECT id, account_id, auth_method, token_hash, created_at, expires_at, last_seen_at, revoked_at '
           + 'FROM identity.sessions WHERE token_hash = $1',
         [tokenHash],
       );
@@ -267,6 +307,134 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
     async consumePasskeyChallenge(id, atMs) {
       const { rowCount } = await pool.query(
         'UPDATE identity.passkey_challenges SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL',
+        [id, iso(atMs)],
+      );
+      return rowCount > 0;
+    },
+    async insertRecoveryCode(code) {
+      await pool.query(
+        'INSERT INTO identity.recovery_codes (id, account_id, code_hash, created_at, expires_at, used_at, invalidated_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [
+          code.id,
+          code.accountId,
+          code.codeHash,
+          iso(code.createdAt),
+          iso(code.expiresAt),
+          code.usedAt == null ? null : iso(code.usedAt),
+          code.invalidatedAt == null ? null : iso(code.invalidatedAt),
+        ],
+      );
+    },
+    async getRecoveryCodeByHash(codeHash) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, code_hash, created_at, expires_at, used_at, invalidated_at '
+          + 'FROM identity.recovery_codes WHERE code_hash = $1',
+        [codeHash],
+      );
+      return recoveryCodeRow(rows[0]);
+    },
+    async consumeRecoveryCode(id, atMs) {
+      const { rowCount } = await pool.query(
+        'UPDATE identity.recovery_codes SET used_at = $2 WHERE id = $1 '
+          + 'AND used_at IS NULL AND invalidated_at IS NULL AND expires_at > $2',
+        [id, iso(atMs)],
+      );
+      return rowCount > 0;
+    },
+    async invalidateRecoveryCodesForAccount(accountId, atMs, exceptId) {
+      const { rowCount } = await pool.query(
+        'UPDATE identity.recovery_codes SET invalidated_at = $2 WHERE account_id = $1 '
+          + 'AND used_at IS NULL AND invalidated_at IS NULL AND id <> $3',
+        [accountId, iso(atMs), exceptId == null ? '' : exceptId],
+      );
+      return rowCount;
+    },
+    async listActiveRecoveryCodes(accountId, atMs) {
+      const sql =
+        'SELECT id, account_id, code_hash, created_at, expires_at, used_at, invalidated_at '
+        + 'FROM identity.recovery_codes WHERE account_id = $1 AND used_at IS NULL AND invalidated_at IS NULL';
+      const { rows } = atMs == null
+        ? await pool.query(sql + ' ORDER BY created_at, id', [accountId])
+        : await pool.query(sql + ' AND expires_at > $2 ORDER BY created_at, id', [accountId, iso(atMs)]);
+      return rows.map(recoveryCodeRow);
+    },
+    async insertRecoveryRequest(request) {
+      await pool.query(
+        'INSERT INTO identity.recovery_requests (id, account_id, recovery_code_id, status, reviewer_ref, review_reason, created_at, decided_at, completed_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        [
+          request.id,
+          request.accountId,
+          request.recoveryCodeId,
+          request.status,
+          request.reviewerRef,
+          request.reviewReason,
+          iso(request.createdAt),
+          request.decidedAt == null ? null : iso(request.decidedAt),
+          request.completedAt == null ? null : iso(request.completedAt),
+        ],
+      );
+    },
+    async getRecoveryRequest(id) {
+      const { rows } = await pool.query(
+        'SELECT id, account_id, recovery_code_id, status, reviewer_ref, review_reason, created_at, decided_at, completed_at '
+          + 'FROM identity.recovery_requests WHERE id = $1',
+        [id],
+      );
+      return recoveryRequestRow(rows[0]);
+    },
+    async decideRecoveryRequest(id, status, reviewerRef, reason, atMs) {
+      const { rowCount } = await pool.query(
+        "UPDATE identity.recovery_requests SET status = $2, reviewer_ref = $3, review_reason = $4, decided_at = $5 "
+          + "WHERE id = $1 AND status = 'pending_review'",
+        [id, status, reviewerRef, reason, iso(atMs)],
+      );
+      return rowCount > 0;
+    },
+    async completeRecoveryRequest(id, atMs) {
+      const { rowCount } = await pool.query(
+        "UPDATE identity.recovery_requests SET status = 'completed', completed_at = $2 "
+          + "WHERE id = $1 AND status = 'approved'",
+        [id, iso(atMs)],
+      );
+      return rowCount > 0;
+    },
+    async rejectPendingRecoveryRequests(accountId, exceptId, atMs, reason) {
+      const { rowCount } = await pool.query(
+        "UPDATE identity.recovery_requests SET status = 'rejected', review_reason = $3, decided_at = $2 "
+          + "WHERE account_id = $1 AND status = 'pending_review' AND id <> $4",
+        [accountId, iso(atMs), reason, exceptId],
+      );
+      return rowCount;
+    },
+    async insertRecoveryEnrollmentToken(token) {
+      await pool.query(
+        'INSERT INTO identity.recovery_enrollment_tokens (id, request_id, account_id, token_hash, created_at, expires_at, used_at) '
+          + 'VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [
+          token.id,
+          token.requestId,
+          token.accountId,
+          token.tokenHash,
+          iso(token.createdAt),
+          iso(token.expiresAt),
+          token.usedAt == null ? null : iso(token.usedAt),
+        ],
+      );
+    },
+    async getRecoveryEnrollmentTokenByHash(tokenHash) {
+      const { rows } = await pool.query(
+        'SELECT id, request_id, account_id, token_hash, created_at, expires_at, used_at '
+          + 'FROM identity.recovery_enrollment_tokens WHERE token_hash = $1',
+        [tokenHash],
+      );
+      return recoveryEnrollmentTokenRow(rows[0]);
+    },
+    async consumeRecoveryEnrollmentToken(id, atMs) {
+      const { rowCount } = await pool.query(
+        'UPDATE identity.recovery_enrollment_tokens SET used_at = $2 WHERE id = $1 '
+          + 'AND used_at IS NULL AND expires_at > $2',
         [id, iso(atMs)],
       );
       return rowCount > 0;

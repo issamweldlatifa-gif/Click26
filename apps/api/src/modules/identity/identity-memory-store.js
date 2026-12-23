@@ -7,6 +7,9 @@ export function createIdentityMemoryStore() {
   const sessions = new Map();
   const passkeyCredentials = new Map();
   const passkeyChallenges = new Map();
+  const recoveryCodes = new Map();
+  const recoveryRequests = new Map();
+  const recoveryEnrollmentTokens = new Map();
   const copy = (row) => (row ? { ...row } : null);
   const copyCredential = (row) =>
     row
@@ -125,6 +128,96 @@ export function createIdentityMemoryStore() {
       const challenge = passkeyChallenges.get(id);
       if (!challenge || challenge.consumedAt != null) return false;
       challenge.consumedAt = atMs;
+      return true;
+    },
+    async insertRecoveryCode(code) {
+      recoveryCodes.set(code.id, { ...code });
+    },
+    async getRecoveryCodeByHash(codeHash) {
+      for (const code of recoveryCodes.values()) {
+        if (code.codeHash === codeHash) return { ...code };
+      }
+      return null;
+    },
+    async consumeRecoveryCode(id, atMs) {
+      const code = recoveryCodes.get(id);
+      if (!code || code.usedAt != null || code.invalidatedAt != null || atMs >= code.expiresAt) return false;
+      code.usedAt = atMs;
+      return true;
+    },
+    async invalidateRecoveryCodesForAccount(accountId, atMs, exceptId) {
+      let invalidated = 0;
+      for (const code of recoveryCodes.values()) {
+        if (
+          code.accountId === accountId &&
+          code.usedAt == null &&
+          code.invalidatedAt == null &&
+          code.id !== exceptId
+        ) {
+          code.invalidatedAt = atMs;
+          invalidated += 1;
+        }
+      }
+      return invalidated;
+    },
+    async listActiveRecoveryCodes(accountId, atMs) {
+      return [...recoveryCodes.values()]
+        .filter(
+          (c) =>
+            c.accountId === accountId &&
+            c.usedAt == null &&
+            c.invalidatedAt == null &&
+            (atMs == null || c.expiresAt > atMs),
+        )
+        .map((c) => ({ ...c }));
+    },
+    async insertRecoveryRequest(request) {
+      recoveryRequests.set(request.id, { ...request });
+    },
+    async getRecoveryRequest(id) {
+      return copy(recoveryRequests.get(id));
+    },
+    async decideRecoveryRequest(id, status, reviewerRef, reason, atMs) {
+      const request = recoveryRequests.get(id);
+      if (!request || request.status !== 'pending_review') return false;
+      request.status = status;
+      request.reviewerRef = reviewerRef;
+      request.reviewReason = reason;
+      request.decidedAt = atMs;
+      return true;
+    },
+    async completeRecoveryRequest(id, atMs) {
+      const request = recoveryRequests.get(id);
+      if (!request || request.status !== 'approved') return false;
+      request.status = 'completed';
+      request.completedAt = atMs;
+      return true;
+    },
+    async rejectPendingRecoveryRequests(accountId, exceptId, atMs, reason) {
+      let rejected = 0;
+      for (const request of recoveryRequests.values()) {
+        if (request.accountId === accountId && request.status === 'pending_review' && request.id !== exceptId) {
+          request.status = 'rejected';
+          request.reviewReason = reason;
+          request.decidedAt = atMs;
+          rejected += 1;
+        }
+      }
+      return rejected;
+    },
+    async insertRecoveryEnrollmentToken(token) {
+      recoveryEnrollmentTokens.set(token.id, { ...token });
+    },
+    async getRecoveryEnrollmentTokenByHash(tokenHash) {
+      for (const token of recoveryEnrollmentTokens.values()) {
+        if (token.tokenHash === tokenHash) return { ...token };
+      }
+      return null;
+    },
+    async consumeRecoveryEnrollmentToken(id, atMs) {
+      const token = recoveryEnrollmentTokens.get(id);
+      if (!token || token.usedAt != null || atMs >= token.expiresAt) return false;
+      token.usedAt = atMs;
       return true;
     },
   };

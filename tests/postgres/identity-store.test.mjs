@@ -91,6 +91,7 @@ test('session token hash is stored and the session is revocable', async () => {
   await store.insertSession({
     id: `ses-${suffix()}`,
     accountId: account.id,
+    authMethod: 'otp',
     tokenHash,
     createdAt: at,
     expiresAt: at + 60 * 1000,
@@ -166,4 +167,148 @@ test('passkey challenge is consumed exactly once and enrollment flag is set', as
   await store.markPasskeyEnrolled(account.id, at + 3000);
   const enrolled = await store.findAccountById(account.id);
   assert.equal(enrolled.passkeyEnrolled, true);
+});
+
+test('auth_method is stored and returned for otp and passkey sessions', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  for (const [method, offset] of [['otp', 1000], ['passkey', 2000]]) {
+    const tokenHash = `token-hash-${suffix()}`;
+    await store.insertSession({
+      id: `ses-${suffix()}`,
+      accountId: account.id,
+      authMethod: method,
+      tokenHash,
+      createdAt: at + offset,
+      expiresAt: at + offset + 60 * 1000,
+      lastSeenAt: at + offset,
+      revokedAt: null,
+    });
+    const found = await store.findSessionByTokenHash(tokenHash);
+    assert.equal(found.authMethod, method);
+  }
+});
+
+function makeRecoveryCode(accountId, createdAt) {
+  return {
+    id: `rec-${suffix()}`,
+    accountId,
+    codeHash: `code-hash-${suffix()}`,
+    createdAt,
+    expiresAt: createdAt + 90 * 24 * 60 * 60 * 1000,
+    usedAt: null,
+    invalidatedAt: null,
+  };
+}
+
+test('recovery code: insert, lookup by hash, single consume, invalidation', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  const first = makeRecoveryCode(account.id, at);
+  const second = makeRecoveryCode(account.id, at + 1000);
+  await store.insertRecoveryCode(first);
+  await store.insertRecoveryCode(second);
+
+  const found = await store.getRecoveryCodeByHash(first.codeHash);
+  assert.equal(found.id, first.id);
+  assert.equal(found.usedAt, null);
+
+  assert.equal(await store.consumeRecoveryCode(first.id, at + 2000), true);
+  assert.equal(await store.consumeRecoveryCode(first.id, at + 3000), false);
+  const consumed = await store.getRecoveryCodeByHash(first.codeHash);
+  assert.equal(consumed.usedAt, at + 2000);
+
+  assert.equal(await store.invalidateRecoveryCodesForAccount(account.id, at + 4000), 1);
+  assert.equal((await store.listActiveRecoveryCodes(account.id)).length, 0);
+  const invalidated = await store.getRecoveryCodeByHash(second.codeHash);
+  assert.equal(invalidated.invalidatedAt, at + 4000);
+  assert.equal(await store.consumeRecoveryCode(second.id, at + 5000), false);
+});
+
+function makeRecoveryRequest(accountId, recoveryCodeId, createdAt) {
+  return {
+    id: `req-${suffix()}`,
+    accountId,
+    recoveryCodeId,
+    status: 'pending_review',
+    reviewerRef: null,
+    reviewReason: null,
+    createdAt,
+    decidedAt: null,
+    completedAt: null,
+  };
+}
+
+test('recovery request lifecycle: decide once from pending, then complete from approved', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  const code = makeRecoveryCode(account.id, at);
+  await store.insertRecoveryCode(code);
+  const request = makeRecoveryRequest(account.id, code.id, at + 1000);
+  await store.insertRecoveryRequest(request);
+
+  assert.equal(await store.decideRecoveryRequest(request.id, 'approved', 'reviewer-1', 'verified', at + 2000), true);
+  assert.equal(await store.decideRecoveryRequest(request.id, 'rejected', 'reviewer-2', 'late', at + 3000), false);
+
+  const decided = await store.getRecoveryRequest(request.id);
+  assert.equal(decided.status, 'approved');
+  assert.equal(decided.reviewerRef, 'reviewer-1');
+  assert.equal(decided.reviewReason, 'verified');
+  assert.equal(decided.decidedAt, at + 2000);
+
+  assert.equal(await store.completeRecoveryRequest(request.id, at + 4000), true);
+  assert.equal(await store.completeRecoveryRequest(request.id, at + 5000), false);
+  const completed = await store.getRecoveryRequest(request.id);
+  assert.equal(completed.status, 'completed');
+  assert.equal(completed.completedAt, at + 4000);
+});
+
+test('rejectPendingRecoveryRequests rejects only other pending requests of the account', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  const makePending = async (offset) => {
+    const code = makeRecoveryCode(account.id, at + offset);
+    await store.insertRecoveryCode(code);
+    const request = makeRecoveryRequest(account.id, code.id, at + offset + 500);
+    await store.insertRecoveryRequest(request);
+    return request;
+  };
+  const kept = await makePending(1000);
+  const superseded = await makePending(3000);
+
+  assert.equal(await store.rejectPendingRecoveryRequests(account.id, kept.id, at + 5000, 'superseded_by_recovery'), 1);
+  assert.equal((await store.getRecoveryRequest(kept.id)).status, 'pending_review');
+  const rejected = await store.getRecoveryRequest(superseded.id);
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.reviewReason, 'superseded_by_recovery');
+  assert.equal(rejected.decidedAt, at + 5000);
+});
+
+test('recovery enrollment token: insert, lookup by hash, single consume', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  const code = makeRecoveryCode(account.id, at);
+  await store.insertRecoveryCode(code);
+  const request = makeRecoveryRequest(account.id, code.id, at + 1000);
+  await store.insertRecoveryRequest(request);
+  const token = {
+    id: `rtk-${suffix()}`,
+    requestId: request.id,
+    accountId: account.id,
+    tokenHash: `token-hash-${suffix()}`,
+    createdAt: at + 2000,
+    expiresAt: at + 2000 + 30 * 60 * 1000,
+    usedAt: null,
+  };
+  await store.insertRecoveryEnrollmentToken(token);
+
+  const found = await store.getRecoveryEnrollmentTokenByHash(token.tokenHash);
+  assert.equal(found.id, token.id);
+  assert.equal(found.requestId, request.id);
+  assert.equal(found.usedAt, null);
+
+  assert.equal(await store.consumeRecoveryEnrollmentToken(token.id, at + 3000), true);
+  assert.equal(await store.consumeRecoveryEnrollmentToken(token.id, at + 4000), false);
+  const consumed = await store.getRecoveryEnrollmentTokenByHash(token.tokenHash);
+  assert.equal(consumed.usedAt, at + 3000);
 });

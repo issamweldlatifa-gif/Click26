@@ -75,7 +75,12 @@ export class IdentityController {
         body.response,
         body.challengeId as string,
       );
-      return { credentialId: result.credentialId, passkeyEnrolled: result.passkeyEnrolled };
+      return {
+        credentialId: result.credentialId,
+        passkeyEnrolled: result.passkeyEnrolled,
+        credentialCount: result.credentialCount,
+        ...(result.warning ? { warning: result.warning } : {}),
+      };
     });
   }
 
@@ -104,6 +109,51 @@ export class IdentityController {
     }
     return this.guard(async () =>
       this.identity.finishPasskeyAuthentication(body.response, body.challengeId as string),
+    );
+  }
+
+  @Post("recovery-codes/generate")
+  async generateRecoveryCodes(@Headers("authorization") authorization: string | undefined) {
+    return this.guard(async () => this.identity.generateRecoveryCodes(bearerToken(authorization)));
+  }
+
+  @Post("recovery-codes/redeem")
+  async redeemRecoveryCode(@Body() body: unknown) {
+    if (!isRecord(body) || typeof body.code !== "string" || !body.code) {
+      throw new BadRequestException();
+    }
+    return this.guard(async () => this.identity.redeemRecoveryCode(body.code));
+  }
+
+  @Post("register/recovery/options")
+  async registerRecoveryOptions(@Headers("authorization") authorization: string | undefined) {
+    return this.guard(async () => {
+      const { options, challengeId } = await this.identity.startPasskeyRegistrationRecovery(
+        bearerToken(authorization),
+      );
+      return { ...options, challengeId };
+    });
+  }
+
+  @Post("register/recovery/verify")
+  async registerRecoveryVerify(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: unknown,
+  ) {
+    if (
+      !isRecord(body) ||
+      typeof body.challengeId !== "string" ||
+      !body.challengeId ||
+      !isRecord(body.response)
+    ) {
+      throw new BadRequestException();
+    }
+    return this.guard(async () =>
+      this.identity.finishPasskeyRegistrationRecovery(
+        bearerToken(authorization),
+        body.response,
+        body.challengeId as string,
+      ),
     );
   }
 }

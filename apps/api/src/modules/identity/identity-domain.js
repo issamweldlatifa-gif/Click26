@@ -14,6 +14,30 @@ const DEFAULT_PASSKEY_CONFIG = Object.freeze({
   maxCredentialsPerAccount: 10,
 });
 
+const DEFAULT_RECOVERY_CONFIG = Object.freeze({
+  codeCount: 10,
+  codeTtlMs: 90 * 24 * 60 * 60 * 1000,
+  enrollmentTokenTtlMs: 30 * 60 * 1000,
+});
+
+const BASE32HEX_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUV';
+
+function base32hexEncode(bytes) {
+  let bits = 0;
+  let value = 0;
+  let out = '';
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      out += BASE32HEX_ALPHABET[(value >> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) out += BASE32HEX_ALPHABET[(value << (5 - bits)) & 31];
+  return out;
+}
+
 function fail(code) {
   const error = new Error(code);
   error.code = code;
@@ -25,10 +49,11 @@ export function normalizePhoneNumber(value) {
   return value;
 }
 
-export function createIdentityService({ store, clock, random, delivery, pepper, config, webauthn, passkeyConfig } = {}) {
+export function createIdentityService({ store, clock, random, delivery, pepper, config, webauthn, passkeyConfig, recoveryConfig } = {}) {
   if (!store) throw new Error('Identity store is required');
   const cfg = { ...DEFAULT_CONFIG, ...(config || {}) };
   const pkCfg = { ...DEFAULT_PASSKEY_CONFIG, ...(passkeyConfig || {}) };
+  const rcCfg = { ...DEFAULT_RECOVERY_CONFIG, ...(recoveryConfig || {}) };
   const now = () => (clock && typeof clock.now === 'function' ? clock.now() : Date.now());
   const rand = random || {
     int: (maxExclusive) => randomInt(maxExclusive),
@@ -52,11 +77,12 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     return left.length === right.length && timingSafeEqual(left, right);
   }
 
-  async function issueSession(accountId, at) {
+  async function issueSession(accountId, at, authMethod) {
     const token = Buffer.from(rand.bytes(cfg.tokenBytes)).toString('base64url');
     const session = {
       id: newId('ses'),
       accountId,
+      authMethod,
       tokenHash: hashToken(token),
       createdAt: at,
       expiresAt: at + cfg.sessionTtlMs,
@@ -115,7 +141,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       fail('OTP_INVALID');
     }
     await store.consumeOtpChallenge(challenge.id, at);
-    return issueSession(account.id, at);
+    return issueSession(account.id, at, 'otp');
   }
 
   async function authenticate(token) {
@@ -124,7 +150,7 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     const session = await store.findSessionByTokenHash(hashToken(token));
     if (!session || session.revokedAt != null || at >= session.expiresAt) fail('SESSION_INVALID');
     await store.touchSession(session.id, at);
-    return { accountId: session.accountId, sessionId: session.id, expiresAt: session.expiresAt };
+    return { accountId: session.accountId, sessionId: session.id, expiresAt: session.expiresAt, authMethod: session.authMethod || 'otp' };
   }
 
   async function revokeSession(token) {
@@ -243,7 +269,14 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       throw error;
     }
     await store.markPasskeyEnrolled(auth.accountId, at);
-    return { accountId: auth.accountId, credentialId: credential.credentialId, passkeyEnrolled: true };
+    const credentialCount = (await store.listPasskeyCredentials(auth.accountId)).length;
+    return {
+      accountId: auth.accountId,
+      credentialId: credential.credentialId,
+      passkeyEnrolled: true,
+      credentialCount,
+      ...(credentialCount >= 2 ? { warning: 'second_authenticator_added' } : {}),
+    };
   }
 
   async function startPasskeyAuthentication(rawPhoneNumber) {
@@ -306,7 +339,213 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     // authenticator: refuse and leave the stored counter untouched.
     if (credential.counter > 0 && newCounter <= credential.counter) fail('PASSKEY_COUNTER_REGRESSION');
     await store.updatePasskeyCredentialCounter(credential.id, newCounter, at);
-    return issueSession(challenge.accountId, at);
+    return issueSession(challenge.accountId, at, 'passkey');
+  }
+
+
+  // --- Passkey recovery (E1-02c) -------------------------------------------
+  // A recovery code alone grants nothing: it opens a human-reviewed request.
+  // Only an approval yields a short-lived enrollment token, and only that
+  // token (never a session) can register a replacement credential. Human
+  // review stays domain-only here; HTTP binding arrives with roles (4d).
+
+  const hashRecoveryCode = (normalized) =>
+    createHmac('sha256', pepperKey).update(`recovery-code:${normalized}`).digest('hex');
+  const hashRecoveryToken = (token) =>
+    createHmac('sha256', pepperKey).update(`recovery-token:${token}`).digest('hex');
+
+  function normalizeRecoveryCode(value) {
+    if (typeof value !== 'string') fail('RECOVERY_CODE_INVALID');
+    const normalized = value.replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[0-9A-V]{32}$/.test(normalized)) fail('RECOVERY_CODE_INVALID');
+    return normalized;
+  }
+
+  async function generateRecoveryCodes(token) {
+    const auth = await authenticate(token);
+    // Gate: generating recovery codes from an OTP bootstrap session would be
+    // a security downgrade, so only a passkey-authenticated session of an
+    // enrolled account may mint codes.
+    if (auth.authMethod !== 'passkey') fail('RECOVERY_PASSKEY_SESSION_REQUIRED');
+    const account = await store.findAccountById(auth.accountId);
+    if (!account || !account.passkeyEnrolled) fail('RECOVERY_PASSKEY_SESSION_REQUIRED');
+    const at = now();
+    // Rotation: a fresh batch invalidates every still-active earlier code.
+    await store.invalidateRecoveryCodesForAccount(account.id, at);
+    const codes = [];
+    const expiresAt = at + rcCfg.codeTtlMs;
+    for (let i = 0; i < rcCfg.codeCount; i++) {
+      const normalized = base32hexEncode(Buffer.from(rand.bytes(20)));
+      codes.push(normalized.match(/.{4}/g).join('-'));
+      await store.insertRecoveryCode({
+        id: newId('rec'),
+        accountId: account.id,
+        codeHash: hashRecoveryCode(normalized),
+        createdAt: at,
+        expiresAt,
+        usedAt: null,
+        invalidatedAt: null,
+      });
+    }
+    // Shown once, here; only hashes are ever stored.
+    return { codes, expiresAt };
+  }
+
+  async function redeemRecoveryCode(code) {
+    const normalized = normalizeRecoveryCode(code);
+    const at = now();
+    const record = await store.getRecoveryCodeByHash(hashRecoveryCode(normalized));
+    if (!record) fail('RECOVERY_CODE_INVALID');
+    // Atomic single use; every failure mode answers identically.
+    if (!(await store.consumeRecoveryCode(record.id, at))) fail('RECOVERY_CODE_INVALID');
+    const request = {
+      id: newId('req'),
+      accountId: record.accountId,
+      recoveryCodeId: record.id,
+      status: 'pending_review',
+      reviewerRef: null,
+      reviewReason: null,
+      createdAt: at,
+      decidedAt: null,
+      completedAt: null,
+    };
+    await store.insertRecoveryRequest(request);
+    return { recoveryRequestId: request.id, status: 'pending_review' };
+  }
+
+  function requireReviewFields(review) {
+    if (
+      !review ||
+      typeof review.reviewerRef !== 'string' || !review.reviewerRef.trim() ||
+      typeof review.reason !== 'string' || !review.reason.trim()
+    ) {
+      fail('RECOVERY_REVIEW_FIELDS_REQUIRED');
+    }
+    return { reviewerRef: review.reviewerRef, reason: review.reason };
+  }
+
+  async function approveRecoveryRequest(requestId, review) {
+    const { reviewerRef, reason } = requireReviewFields(review);
+    const at = now();
+    const request = await store.getRecoveryRequest(requestId);
+    if (!request) fail('RECOVERY_REQUEST_INVALID');
+    if (!(await store.decideRecoveryRequest(request.id, 'approved', reviewerRef, reason, at))) {
+      fail('RECOVERY_REQUEST_NOT_PENDING');
+    }
+    const enrollmentToken = Buffer.from(rand.bytes(32)).toString('base64url');
+    await store.insertRecoveryEnrollmentToken({
+      id: newId('rtk'),
+      requestId: request.id,
+      accountId: request.accountId,
+      tokenHash: hashRecoveryToken(enrollmentToken),
+      createdAt: at,
+      expiresAt: at + rcCfg.enrollmentTokenTtlMs,
+      usedAt: null,
+    });
+    // Returned once, to the deciding reviewer, for out-of-band delivery (4d).
+    return { recoveryRequestId: request.id, status: 'approved', enrollmentToken };
+  }
+
+  async function rejectRecoveryRequest(requestId, review) {
+    const { reviewerRef, reason } = requireReviewFields(review);
+    const at = now();
+    const request = await store.getRecoveryRequest(requestId);
+    if (!request) fail('RECOVERY_REQUEST_INVALID');
+    if (!(await store.decideRecoveryRequest(request.id, 'rejected', reviewerRef, reason, at))) {
+      fail('RECOVERY_REQUEST_NOT_PENDING');
+    }
+    return { recoveryRequestId: request.id, status: 'rejected' };
+  }
+
+  async function resolveRecoveryEnrollmentToken(token, at) {
+    if (typeof token !== 'string' || !token) fail('RECOVERY_TOKEN_INVALID');
+    const record = await store.getRecoveryEnrollmentTokenByHash(hashRecoveryToken(token));
+    if (!record || record.usedAt != null || at >= record.expiresAt) fail('RECOVERY_TOKEN_INVALID');
+    return record;
+  }
+
+  async function startPasskeyRegistrationRecovery(token) {
+    requireWebauthn();
+    const at = now();
+    const tokenRecord = await resolveRecoveryEnrollmentToken(token, at);
+    const account = await store.findAccountById(tokenRecord.accountId);
+    if (!account) fail('RECOVERY_TOKEN_INVALID');
+    const existing = await store.listPasskeyCredentials(account.id);
+    const options = await webauthn.generateRegistrationOptions({
+      userName: account.phoneNumber,
+      userID: account.id,
+      excludeCredentials: existing.map((c) => ({ id: c.credentialId, transports: c.transports })),
+    });
+    const challengeId = newId('pkch');
+    await store.insertPasskeyChallenge({
+      id: challengeId,
+      accountId: account.id,
+      purpose: 'registration_recovery',
+      challenge: options.challenge,
+      expiresAt: at + pkCfg.challengeTtlMs,
+      consumedAt: null,
+      createdAt: at,
+    });
+    return { challengeId, options };
+  }
+
+  async function finishPasskeyRegistrationRecovery(token, response, challengeId) {
+    requireWebauthn();
+    const at = now();
+    const tokenRecord = await resolveRecoveryEnrollmentToken(token, at);
+    const request = await store.getRecoveryRequest(tokenRecord.requestId);
+    if (!request || request.status !== 'approved') fail('RECOVERY_TOKEN_INVALID');
+    const challenge = await loadUsablePasskeyChallenge(challengeId, 'registration_recovery', tokenRecord.accountId, at);
+    // Consume before verification: first use wins, success or failure.
+    if (!(await store.consumePasskeyChallenge(challenge.id, at))) fail('PASSKEY_CHALLENGE_INVALID');
+    if (!response || typeof response !== 'object') fail('PASSKEY_VERIFICATION_FAILED');
+    let result;
+    try {
+      result = await webauthn.verifyRegistrationResponse({
+        response,
+        expectedChallenge: challenge.challenge,
+      });
+    } catch {
+      fail('PASSKEY_VERIFICATION_FAILED');
+    }
+    if (!result || !result.verified || result.userVerified === false || !result.credentialId || !result.publicKey) {
+      fail('PASSKEY_VERIFICATION_FAILED');
+    }
+    if (await store.getPasskeyCredentialByCredentialId(result.credentialId)) {
+      fail('PASSKEY_CREDENTIAL_EXISTS');
+    }
+    if (!(await store.consumeRecoveryEnrollmentToken(tokenRecord.id, at))) fail('RECOVERY_TOKEN_INVALID');
+    const responseTransports =
+      response.response && Array.isArray(response.response.transports) ? response.response.transports : [];
+    const credential = {
+      id: newId('pk'),
+      accountId: tokenRecord.accountId,
+      credentialId: result.credentialId,
+      publicKey: Buffer.from(result.publicKey),
+      counter: result.counter ?? 0,
+      transports: Array.isArray(result.transports) && result.transports.length ? result.transports : responseTransports,
+      aaguid: result.aaguid ?? null,
+      createdAt: at,
+      lastUsedAt: null,
+    };
+    try {
+      await store.insertPasskeyCredential(credential);
+    } catch (error) {
+      if (error && (error.code === 'PASSKEY_CREDENTIAL_EXISTS' || error.code === '23505')) {
+        fail('PASSKEY_CREDENTIAL_EXISTS');
+      }
+      throw error;
+    }
+    await store.markPasskeyEnrolled(tokenRecord.accountId, at);
+    await store.completeRecoveryRequest(request.id, at);
+    await store.revokeAllSessions(tokenRecord.accountId, at);
+    // Mandatory rotation after recovery: remaining codes die, and every
+    // other still-pending request for this account is rejected as superseded.
+    await store.invalidateRecoveryCodesForAccount(tokenRecord.accountId, at);
+    await store.rejectPendingRecoveryRequests(tokenRecord.accountId, request.id, at, 'superseded_by_recovery');
+    // Deliberately no session is issued: the user signs in afterwards with
+    // the new passkey via authenticate/options + authenticate/verify.
+    return { credentialId: credential.credentialId, passkeyEnrolled: true, sessionsRevoked: true };
   }
 
   return {
@@ -320,5 +559,11 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
     finishPasskeyRegistration,
     startPasskeyAuthentication,
     finishPasskeyAuthentication,
+    generateRecoveryCodes,
+    redeemRecoveryCode,
+    approveRecoveryRequest,
+    rejectRecoveryRequest,
+    startPasskeyRegistrationRecovery,
+    finishPasskeyRegistrationRecovery,
   };
 }

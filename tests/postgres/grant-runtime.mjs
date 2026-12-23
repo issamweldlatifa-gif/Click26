@@ -29,7 +29,7 @@ const grants = {
   // Sends events. It sees no voucher or reservation.
   c26_fin_delivery: { synthetic_terminal_outbox:'SELECT', synthetic_outbox_deliveries:`SELECT,UPDATE (${DELIVERY})` },
   // Identity runtime: accounts and sessions surface only. No DELETE, no DDL.
-  c26_identity_app: { schema_migrations:'SELECT', accounts:'SELECT,INSERT,UPDATE', otp_challenges:'SELECT,INSERT,UPDATE', sessions:'SELECT,INSERT,UPDATE', passkey_credentials:'SELECT,INSERT,UPDATE', passkey_challenges:'SELECT,INSERT,UPDATE' },
+  c26_identity_app: { schema_migrations:'SELECT', accounts:'SELECT,INSERT,UPDATE', otp_challenges:'SELECT,INSERT,UPDATE', sessions:'SELECT,INSERT,UPDATE', passkey_credentials:'SELECT,INSERT,UPDATE', passkey_challenges:'SELECT,INSERT,UPDATE', recovery_codes:'SELECT,INSERT,UPDATE', recovery_requests:'SELECT,INSERT,UPDATE', recovery_enrollment_tokens:'SELECT,INSERT,UPDATE' },
 };
 for (const [variable,schema] of [['COMMERCE_MIGRATION_DATABASE_URL','commerce'],['FIN_LEDGER_MIGRATION_DATABASE_URL','fin_ledger'],['IDENTITY_MIGRATION_DATABASE_URL','identity']]) {
   const url=process.env[variable];

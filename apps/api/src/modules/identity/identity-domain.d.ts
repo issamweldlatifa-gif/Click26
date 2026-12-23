@@ -20,6 +20,7 @@ export interface OtpChallenge {
 export interface IdentitySession {
   id: string;
   accountId: string;
+  authMethod: "otp" | "passkey";
   tokenHash: string;
   createdAt: number;
   expiresAt: number;
@@ -51,6 +52,40 @@ export interface PasskeyChallenge {
   createdAt: number;
 }
 
+export interface RecoveryCode {
+  id: string;
+  accountId: string;
+  codeHash: string;
+  createdAt: number;
+  expiresAt: number;
+  usedAt: number | null;
+  invalidatedAt: number | null;
+}
+
+export type RecoveryRequestStatus = "pending_review" | "approved" | "rejected" | "completed";
+
+export interface RecoveryRequest {
+  id: string;
+  accountId: string;
+  recoveryCodeId: string;
+  status: RecoveryRequestStatus;
+  reviewerRef: string | null;
+  reviewReason: string | null;
+  createdAt: number;
+  decidedAt: number | null;
+  completedAt: number | null;
+}
+
+export interface RecoveryEnrollmentToken {
+  id: string;
+  requestId: string;
+  accountId: string;
+  tokenHash: string;
+  createdAt: number;
+  expiresAt: number;
+  usedAt: number | null;
+}
+
 export interface IdentityStore {
   findAccountByPhone(phoneNumber: string): Promise<IdentityAccount | null>;
   findAccountById(id: string): Promise<IdentityAccount | null>;
@@ -73,6 +108,19 @@ export interface IdentityStore {
   insertPasskeyChallenge(challenge: PasskeyChallenge): Promise<void>;
   getPasskeyChallenge(id: string): Promise<PasskeyChallenge | null>;
   consumePasskeyChallenge(id: string, atMs: number): Promise<boolean>;
+  insertRecoveryCode(code: RecoveryCode): Promise<void>;
+  getRecoveryCodeByHash(codeHash: string): Promise<RecoveryCode | null>;
+  consumeRecoveryCode(id: string, atMs: number): Promise<boolean>;
+  invalidateRecoveryCodesForAccount(accountId: string, atMs: number, exceptId?: string): Promise<number>;
+  listActiveRecoveryCodes(accountId: string, atMs?: number): Promise<RecoveryCode[]>;
+  insertRecoveryRequest(request: RecoveryRequest): Promise<void>;
+  getRecoveryRequest(id: string): Promise<RecoveryRequest | null>;
+  decideRecoveryRequest(id: string, status: "approved" | "rejected", reviewerRef: string, reason: string, atMs: number): Promise<boolean>;
+  completeRecoveryRequest(id: string, atMs: number): Promise<boolean>;
+  rejectPendingRecoveryRequests(accountId: string, exceptId: string, atMs: number, reason: string): Promise<number>;
+  insertRecoveryEnrollmentToken(token: RecoveryEnrollmentToken): Promise<void>;
+  getRecoveryEnrollmentTokenByHash(tokenHash: string): Promise<RecoveryEnrollmentToken | null>;
+  consumeRecoveryEnrollmentToken(id: string, atMs: number): Promise<boolean>;
 }
 
 export interface IdentityClock {
@@ -103,6 +151,17 @@ export interface PasskeyConfig {
   origin?: string;
   challengeTtlMs?: number;
   maxCredentialsPerAccount?: number;
+}
+
+export interface RecoveryConfig {
+  codeCount?: number;
+  codeTtlMs?: number;
+  enrollmentTokenTtlMs?: number;
+}
+
+export interface RecoveryReview {
+  reviewerRef: string;
+  reason: string;
 }
 
 export interface PasskeyOptions {
@@ -161,19 +220,26 @@ export interface IdentityServiceDeps {
   config?: IdentityConfig;
   webauthn?: IdentityWebauthnAdapter;
   passkeyConfig?: PasskeyConfig;
+  recoveryConfig?: RecoveryConfig;
 }
 
 export interface IdentityService {
   requestOtp(phoneNumber: string): Promise<{ status: "OTP_REQUESTED" }>;
   verifyOtp(phoneNumber: string, code: string): Promise<{ token: string; accountId: string; sessionId: string; expiresAt: number }>;
-  authenticate(token: string): Promise<{ accountId: string; sessionId: string; expiresAt: number }>;
+  authenticate(token: string): Promise<{ accountId: string; sessionId: string; expiresAt: number; authMethod: "otp" | "passkey" }>;
   revokeSession(token: string): Promise<{ revoked: true }>;
   revokeAllSessions(accountId: string): Promise<{ revoked: true }>;
   assertPasskeyEnrolled(accountId: string): Promise<{ accountId: string }>;
   startPasskeyRegistration(token: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
-  finishPasskeyRegistration(token: string, response: unknown, challengeId: string): Promise<{ accountId: string; credentialId: string; passkeyEnrolled: true }>;
+  finishPasskeyRegistration(token: string, response: unknown, challengeId: string): Promise<{ accountId: string; credentialId: string; passkeyEnrolled: true; credentialCount: number; warning?: string }>;
   startPasskeyAuthentication(phoneNumber: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
   finishPasskeyAuthentication(response: unknown, challengeId: string): Promise<{ token: string; accountId: string; sessionId: string; expiresAt: number }>;
+  generateRecoveryCodes(token: string): Promise<{ codes: string[]; expiresAt: number }>;
+  redeemRecoveryCode(code: unknown): Promise<{ recoveryRequestId: string; status: "pending_review" }>;
+  approveRecoveryRequest(requestId: string, review: RecoveryReview): Promise<{ recoveryRequestId: string; status: "approved"; enrollmentToken: string }>;
+  rejectRecoveryRequest(requestId: string, review: RecoveryReview): Promise<{ recoveryRequestId: string; status: "rejected" }>;
+  startPasskeyRegistrationRecovery(token: string): Promise<{ challengeId: string; options: PasskeyOptions }>;
+  finishPasskeyRegistrationRecovery(token: string, response: unknown, challengeId: string): Promise<{ credentialId: string; passkeyEnrolled: true; sessionsRevoked: true }>;
 }
 
 export declare function normalizePhoneNumber(value: unknown): string;

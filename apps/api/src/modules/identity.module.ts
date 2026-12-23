@@ -57,6 +57,7 @@ function resolvePasskeyConfig() {
           store,
           webauthn,
           passkeyConfig: resolvePasskeyConfig(),
+          recoveryConfig: { codeCount: 10, codeTtlMs: 90 * 24 * 60 * 1000, enrollmentTokenTtlMs: 30 * 60 * 1000 },
           delivery: { deliverOtp: async () => undefined },
           pepper: process.env.IDENTITY_OTP_PEPPER,
         });
