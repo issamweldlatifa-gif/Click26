@@ -36,7 +36,7 @@ export function createAuditPostgresStore(connectionStringOrPool) {
       await transaction(pool, async (client) => {
         await client.query(`SELECT pg_advisory_xact_lock(hashtext('click26:audit:append'))`);
         const { rows } = await client.query(
-          `SELECT hash FROM audit.audit_events ORDER BY created_at DESC, id DESC LIMIT 1`,
+          `SELECT hash FROM audit.audit_events ORDER BY seq DESC LIMIT 1`,
         );
         const lastHash = rows[0] ? rows[0].hash : GENESIS_HASH;
         if (lastHash !== event.prevHash) {
@@ -71,20 +71,20 @@ export function createAuditPostgresStore(connectionStringOrPool) {
       if (limit != null) { params.push(limit); limitClause = ` LIMIT $${params.length}`; }
       const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
       const { rows } = await pool.query(
-        `SELECT ${COLUMNS} FROM audit.audit_events${where} ORDER BY created_at, id${limitClause}`,
+        `SELECT ${COLUMNS} FROM audit.audit_events${where} ORDER BY seq${limitClause}`,
         params,
       );
       return rows.map(eventRow);
     },
     async getLastHash() {
       const { rows } = await pool.query(
-        'SELECT hash FROM audit.audit_events ORDER BY created_at DESC, id DESC LIMIT 1',
+        'SELECT hash FROM audit.audit_events ORDER BY seq DESC LIMIT 1',
       );
       return rows[0] ? rows[0].hash : null;
     },
     async getAllEvents() {
       const { rows } = await pool.query(
-        `SELECT ${COLUMNS} FROM audit.audit_events ORDER BY created_at, id`,
+        `SELECT ${COLUMNS} FROM audit.audit_events ORDER BY seq`,
       );
       return rows.map(eventRow);
     },
