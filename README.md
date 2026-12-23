@@ -71,7 +71,7 @@ pnpm dev
 
 - Storefront: `http://localhost:3000`
 - API: `http://localhost:3001/api/health` (`API_PORT` محلياً أو `PORT` في Render)
-- `pnpm test` يختبر حزمة الحساب التجريبي ومسار النواة التجريبي؛ وCI يشغّل أيضاً اختبارات النماذج وفحوص الوثائق والبناء.
+- `pnpm test` يشغّل اختبارات checkout وshared-utils ونواة API التجريبية وfin-ledger؛ و`pnpm test:commerce-orders` و`pnpm test:e2e-rejeu` مجموعتان منفصلتان. اختبارات PostgreSQL (`pnpm test:postgres-stores`) تحتاج قاعدتي بيانات محليتين منفصلتين حسب `tests/postgres/README.md`. وCI يشغّل أيضاً فحوص الهيكل والتنفيذ والرحلات والبائع واختبارات النماذج والبناء.
 - لتجربة API المحلي فقط: `NODE_ENV=development C26_ENABLE_DEMO_SKELETON=1 pnpm --filter @c26/api dev`. المسارات التجريبية مخفية افتراضياً وممنوعة خارج وضع التطوير.
 - `render.yaml` يصف خدمتي staging يدويتين محتملتين فقط. لا تنشئ موارد أو تنشر من غير مراجعة واعتماد منفصلين.
 

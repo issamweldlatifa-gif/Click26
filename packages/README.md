@@ -1,5 +1,13 @@
-# الحزم المشتركة المستهدفة
+# الحزم المشتركة
 
-تحتوي هذه المسارات على العقود ومكونات الواجهة والأدوات المشتركة فقط؛ لا تُنقل إليها ملكية مجال أو منطق خدمة خاص بلا ADR واختبار.
+عقود وأدوات مشتركة فقط؛ لا تُنقل هنا ملكية مجال أو منطق خدمة خاص بلا ADR واختبار.
 
-بدأ Sprint 0 عقوداً منطقية version 1 في `api-contracts/` مع Fixtures واختبارات Rejeu تعاقدية. لا يختار ذلك API transport أو broker أو مزود تخزين؛ وتبقى `ui-kit/` وصفية فقط. أُضيف بعد ذلك كود واختبارات في `shared-utils/` (رسائل موقّعة وأختام) و`pg-store/` لمسار PostgreSQL التجريبي ([حدوده](../tests/postgres/README.md)).
+|المسار|الحالة|
+|---|---|
+|[`api-contracts/`](api-contracts/README.md)|عقود منطقية v1 مع JSON Schema واختبارات Rejeu (Sprint 0)؛ لا تختار API transport أو broker أو مزود تخزين|
+|[`checkout/`](checkout/README.md)|حساب تسبقة تجريبي حقيقي (`preview`) مستعمل في محاكاة المتجر؛ معاينة فقط، الأسعار الحقيقية من سعر موقّع|
+|[`shared-utils/`](shared-utils/README.md)|توقيع Ed25519 وأختام HMAC لتجربة دفع PostgreSQL؛ تثبت استعمال مفتاح ولا تثبت هوية حامله|
+|[`pg-store/`](pg-store/README.md)|أدوات pool وترحيلات وidempotency فوق `pg`، لمسار PostgreSQL التجريبي فقط، بلا `package.json`|
+|[`ui-kit/`](ui-kit/README.md)|وجهة مكونات واجهة مشتركة؛ وصفية فقط، لا بناء بصري قبل اعتماد نموذج مرجعي|
+
+تفاصيل كل حزمة في README الخاص بها. حدود تجربة PostgreSQL موثقة في [`tests/postgres`](../tests/postgres/README.md).
