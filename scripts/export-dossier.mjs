@@ -29,6 +29,7 @@ const FILES = [
   ['10-decisions', 'docs/DECISIONS.md', 'سجل القرارات المفتوحة'],
   ['11-company-policies', 'docs/legal/Company-Policies.md', 'سياسات الشركة وسياسات الخدمة'],
   ['12-contract-templates', 'docs/legal/Contract-Templates.md', 'نماذج العقود (تاجر · حريف · نقل · نقطة · كشك · عمل)'],
+  ['13-master-register', 'docs/legal/Master-Register.md', 'الحصر الموحّد — شنعملو (اقرا هذا أولاً)'],
 ];
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
