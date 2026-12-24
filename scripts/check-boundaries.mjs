@@ -104,6 +104,7 @@ function checkSpecifier(file, specifier) {
     if (relative) {
       if (file === 'tests/postgres/identity-store.test.mjs' && within('apps/api/src/modules/identity', target)) return null;
       if (file === 'tests/postgres/audit-store.test.mjs' && within('apps/api/src/modules/audit', target)) return null;
+      if (file === 'tests/postgres/catalog-store.test.mjs' && within('apps/api/src/modules/catalog', target)) return null;
       if (within('tests', target) || isSharedPackage(target) || within('services', target)) return null;
       return 'R5-test-boundary';
     }

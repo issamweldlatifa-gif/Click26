@@ -31,6 +31,7 @@ jobs:
       FIN_LEDGER_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_fin
       IDENTITY_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_identity
       AUDIT_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_audit
+      CATALOG_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_catalog
       COMMERCE_ORDERS_DATABASE_URL: postgresql://c26_commerce_orders:local_test_only_c26_commerce_orders@127.0.0.1:5432/c26_ci_commerce
       COMMERCE_RECEIPTS_DATABASE_URL: postgresql://c26_commerce_receipts:local_test_only_c26_commerce_receipts@127.0.0.1:5432/c26_ci_commerce
       COMMERCE_INBOX_DATABASE_URL: postgresql://c26_commerce_inbox:local_test_only_c26_commerce_inbox@127.0.0.1:5432/c26_ci_commerce
@@ -60,5 +61,6 @@ jobs:
       - run: FIN_LEDGER_DATABASE_URL="$FIN_LEDGER_MIGRATION_DATABASE_URL" pnpm migrate:fin-ledger
       - run: IDENTITY_DATABASE_URL="$IDENTITY_MIGRATION_DATABASE_URL" pnpm migrate:identity
       - run: AUDIT_DATABASE_URL="$AUDIT_MIGRATION_DATABASE_URL" pnpm migrate:audit
+      - run: CATALOG_DATABASE_URL="$CATALOG_MIGRATION_DATABASE_URL" pnpm migrate:catalog
       - run: node tests/postgres/grant-runtime.mjs
       - run: pnpm test:postgres-stores

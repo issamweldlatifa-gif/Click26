@@ -15,6 +15,7 @@
     "check:platform": "node scripts/check-platform-scaffold.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "migrate:commerce": "node services/commerce-orders/src/migrate.mjs",
     "migrate:fin-ledger": "node services/fin-ledger/src/migrate.mjs",
     "migrate:identity": "node apps/api/src/modules/identity/migrate.mjs",

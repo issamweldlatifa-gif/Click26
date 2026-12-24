@@ -19,7 +19,7 @@ async function provision() {
   const admin = new pg.Client({connectionString:url});
   await admin.connect();
   try {
-    for (const [db,roles] of [['c26_ci_commerce',RUNTIME_ROLES.commerce],['c26_ci_fin',RUNTIME_ROLES.fin_ledger],['c26_ci_identity',RUNTIME_ROLES.identity],['c26_ci_audit',RUNTIME_ROLES.audit]]) {
+    for (const [db,roles] of [['c26_ci_commerce',RUNTIME_ROLES.commerce],['c26_ci_fin',RUNTIME_ROLES.fin_ledger],['c26_ci_identity',RUNTIME_ROLES.identity],['c26_ci_audit',RUNTIME_ROLES.audit],['c26_ci_catalog',[]]]) {
       if (!(await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[db])).rowCount) await admin.query(`CREATE DATABASE ${db}`);
       await admin.query(`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
       for (const role of roles) {

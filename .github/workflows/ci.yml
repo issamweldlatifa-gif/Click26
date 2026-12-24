@@ -23,6 +23,7 @@ jobs:
       - run: pnpm check:platform
       - run: pnpm check:boundaries
       - run: pnpm check:docs
+      - run: pnpm check:migrations
       - run: node scripts/check-execution.mjs
       - run: node scripts/check-journey.mjs
       - run: node scripts/check-seller.mjs
