@@ -19,7 +19,8 @@
     "migrate:fin-ledger": "node services/fin-ledger/src/migrate.mjs",
     "migrate:identity": "node apps/api/src/modules/identity/migrate.mjs",
     "migrate:audit": "node apps/api/src/modules/audit/migrate.mjs",
-    "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs"
+    "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs",
+    "provision:dev-roles": "node packages/pg-store/provision-dev-roles.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0"

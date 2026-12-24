@@ -15,6 +15,10 @@
 
 أسماء المخططات مجموعة مغلقة مُصدَّرة كثابت مجمّد `ALLOWED_SCHEMAS` (`commerce` و`fin_ledger` بالضبط) ولا تُؤخذ من الإعدادات أبداً. إضافة مخطط Core مستقبلاً تكون بتغيير مُراجَع في `ALLOWED_SCHEMAS` فقط (مع اختبار يثبت القائمة الجديدة)، لا من إعدادات أو مدخلات. اعتماد `pg` معلن في `package.json` هذه الحزمة، ويبقى في الجذر لاختبارات `tests/postgres` المباشرة.
 
+## سكربت التطوير
+
+[provision-dev-roles.mjs](provision-dev-roles.mjs) (`pnpm provision:dev-roles`) خطوة تطوير فقط: تنشئ الدور `c26_audit_app` بـ`NOLOGIN` وبلا كلمة سر ولا صلاحيات، لأن ترحيل `audit/002` يمنحه `USAGE` على التسلسل وPostgreSQL يرفض منحاً لدور غير موجود. idempotent، ترفض العمل بلا `C26_ALLOW_DEV_ROLE_SETUP=1` أو مع `NODE_ENV=production`، وما تصلحش كنموذج أدوار إنتاجي. أدوار قواعد الاختبار القابلة للإتلاف تُنشأ في [tests/postgres/provision.mjs](../../tests/postgres/provision.mjs).
+
 ## الحدود
 
 - المستهلكون: `services/commerce-orders` و`services/fin-ledger` (مسار PostgreSQL التجريبي) و`tests/postgres`.

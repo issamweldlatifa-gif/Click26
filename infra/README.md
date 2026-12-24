@@ -28,6 +28,14 @@
   docker compose exec api corepack pnpm migrate:fin-ledger
   ```
 
+- **دور `c26_audit_app` قبل ترحيل Audit:** الترحيل `audit/002` ينفّذ `GRANT USAGE ON SEQUENCE audit.audit_events_seq_seq TO c26_audit_app`، وPostgreSQL يرفض منحاً لدور غير موجود، فيفشل `pnpm migrate:audit` على قاعدة جديدة بـ`role "c26_audit_app" does not exist`. لهذا يوفّر [`packages/pg-store/provision-dev-roles.mjs`](../packages/pg-store/provision-dev-roles.mjs) خطوة تطوير صغيرة تنشئ الدور `NOLOGIN` بلا كلمة سر ولا صلاحيات؛ ترحيل الـAudit وحده يمنحه، ويبقى مستخدم التطوير (المالك) هو من يتصل. خدمة `api` في Compose تشغّلها تلقائياً قبل `pnpm dev`؛ خارج Compose شغّلها يدوياً قبل ترحيل Audit:
+
+  ```sh
+  C26_ALLOW_DEV_ROLE_SETUP=1 AUDIT_DATABASE_URL="$AUDIT_DATABASE_URL" pnpm provision:dev-roles
+  ```
+
+- الخطوة idempotent: إن وُجد الدور ما تبدّلش، والبرنامج يرفض العمل بلا `C26_ALLOW_DEV_ROLE_SETUP=1` أو مع `NODE_ENV=production`. ما تنشئش كلمة سر ولا تمنح صلاحيات، ولا تصلح كنموذج أدوار للإنتاج. قواعد الاختبار القابلة للإتلاف تُجهَّز بأدوارها من [`tests/postgres/provision.mjs`](../tests/postgres/provision.mjs) لا من هذا السكربت.
+
 - `C26_ENABLE_IDENTITY_EXPERIMENT` يبقى `0` افتراضياً. لاختبار وحدة الهوية محلياً فقط، شغّل ترحيلات identity وaudit أولاً، ثم عيّنه إلى `1` في `.env` وأعد إنشاء خدمة API (`docker compose up -d api`). الربط الافتراضي يرسل OTP إلى محول تجريبي لا يرسل رسالة؛ لا تعرض الخدمة للإنترنت ولا تستخدم بيانات أشخاص حقيقية. Compose يستعمل مستخدم تطوير واحداً داخل Core لتسهيل التشغيل، وليس نموذج أدوار أو أقل صلاحية صالحاً للإنتاج.
 - في Render، عناوين `fromDatabase` موجودة في Blueprint، لكن `C26_ENABLE_IDENTITY_EXPERIMENT=0`، ولا تُشغّل الترحيلات تلقائياً. لم يُطبّق Blueprint ولم يُختبر اتصال حي؛ لا تُفعّل الهوية أو تدفقات المال على الخدمة العامة المجانية.
 

@@ -23,8 +23,14 @@ async function provision() {
       if (!(await admin.query('SELECT 1 FROM pg_database WHERE datname=$1',[db])).rowCount) await admin.query(`CREATE DATABASE ${db}`);
       await admin.query(`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
       for (const role of roles) {
+        // A local cluster can already hold this name from the development role
+        // provisioning (packages/pg-store/provision-dev-roles.mjs creates c26_audit_app).
+        // An existing role is therefore made login-capable with the test password
+        // instead of being skipped, or every test connection would fail with 28P01.
         if (!(await admin.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role])).rowCount)
           await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${testPassword(role)}'`);
+        else
+          await admin.query(`ALTER ROLE ${role} LOGIN PASSWORD '${testPassword(role)}'`);
         await admin.query(`GRANT CONNECT ON DATABASE ${db} TO ${role}`);
       }
     }

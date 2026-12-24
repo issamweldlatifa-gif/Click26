@@ -71,6 +71,7 @@ services:
         --filter @c26/api...
         --filter @c26/commerce-orders...
         --filter @c26/fin-ledger...
+        && corepack pnpm --filter @c26/pg-store provision:dev-roles
         && corepack pnpm --filter @c26/api dev
     environment:
       NODE_ENV: development
@@ -78,6 +79,9 @@ services:
       PORT: "3001"
       C26_ENABLE_DEMO_SKELETON: "1"
       C26_ENABLE_IDENTITY_EXPERIMENT: ${C26_ENABLE_IDENTITY_EXPERIMENT:-0}
+      # Dev-only: creates the NOLOGIN role the audit migration grants to, so a
+      # fresh database can apply `pnpm migrate:audit`.
+      C26_ALLOW_DEV_ROLE_SETUP: ${C26_ALLOW_DEV_ROLE_SETUP:-1}
       COMMERCE_DATABASE_URL: "postgresql://c26_core_dev:${CORE_DB_PASSWORD:?Set CORE_DB_PASSWORD in .env}@core-postgres:5432/click26_core"
       IDENTITY_DATABASE_URL: "postgresql://c26_core_dev:${CORE_DB_PASSWORD:?Set CORE_DB_PASSWORD in .env}@core-postgres:5432/click26_core"
       AUDIT_DATABASE_URL: "postgresql://c26_core_dev:${CORE_DB_PASSWORD:?Set CORE_DB_PASSWORD in .env}@core-postgres:5432/click26_core"
