@@ -36,9 +36,9 @@
 - Monorepo بحدود `apps/`, `services/`, `packages/`, `infra/` وعقود مشتركة مضبوطة.
 - PostgreSQL هو مخزن البيانات العلائقي المعتمد؛ FIN على قاعدة منفصلة، وملكية بيانات Core معزولة منطقياً.
 - Kafka هو ناقل الأحداث غير المتزامنة المعتمد. Outbox/Inbox جزء من التصميم مع تسليم قابل للتكرار وIdempotency؛ لا Broker أو Topic أو تدفق إنتاجي مثبت.
-- Kubernetes معتمد كهدف تشغيل محمول؛ لم يُختر مزود أو Cluster أو manifest. لا يعني ذلك تشغيل PostgreSQL أو Kafka داخل Kubernetes.
+- Kubernetes معتمد كهدف تشغيل محمول؛ Render Frankfurt هو هدف dev فقط، ولم يُختر مزود/توزيعة أو Cluster أو manifest لـKubernetes. لا يعني ذلك تشغيل PostgreSQL أو Kafka داخل Kubernetes.
 - Temporal وIstio غير معتمدين بهذا التوجيه. API Gateway وgRPC/REST وتنسيقات المخططات وتفاصيل Sagas تحتاج قرارات تصميم مستقلة.
-- لا مزود سحابي أو تخزين كائني (R2/S3) أو خدمة SMS/Email أو Maps مختارة. تُستخدم Interfaces/Adapters محايدة.
+- متغيرات Cloudflare R2 مضبوطة لتهيئة dev فقط؛ لا حساب أو bucket أو مفاتيح أو تكامل API أو اختيار لمزوّد تخزين إنتاج. خدمات SMS/Email والخرائط غير مختارة. تُستخدم Interfaces/Adapters محايدة.
 - CODEOWNERS وCI واختبارات التأثير مطلوبة؛ وجود CODEOWNERS لا يفرض المراجعات دون تفعيل قواعد الفرع في GitHub.
 
 ## 4) ARCH-02 الأصلي — خريطة المسؤوليات المحفوظة

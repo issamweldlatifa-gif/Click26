@@ -1,0 +1,99 @@
+name: click26-dev
+
+services:
+  # PGSTY Silo is a maintained, MinIO-compatible fork; pin its release rather than using :latest.
+  silo:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?Copy .env.example to .env and set S3_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?Copy .env.example to .env and set S3_SECRET_ACCESS_KEY}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - click26_media_data:/data
+    healthcheck:
+      test: ["CMD", "/usr/bin/silo", "healthcheck", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  core-postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: click26_core
+      POSTGRES_USER: c26_core_dev
+      POSTGRES_PASSWORD: ${CORE_DB_PASSWORD:?Copy .env.example to .env and set CORE_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - click26_core_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  fin-postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: click26_fin
+      POSTGRES_USER: c26_fin_dev
+      POSTGRES_PASSWORD: ${FIN_DB_PASSWORD:?Copy .env.example to .env and set FIN_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - click26_fin_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    image: node:22.24.0-bookworm-slim
+    working_dir: /workspace
+    command:
+      - sh
+      - -ec
+      - >-
+        corepack pnpm install --frozen-lockfile --filter @c26/api...
+        && corepack pnpm --filter @c26/api dev
+    environment:
+      NODE_ENV: development
+      API_BIND_HOST: 0.0.0.0
+      PORT: "3001"
+      C26_ENABLE_DEMO_SKELETON: "1"
+      C26_ENABLE_IDENTITY_EXPERIMENT: "0"
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://silo:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-click26-media-dev}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Copy .env.example to .env and set S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Copy .env.example to .env and set S3_SECRET_ACCESS_KEY}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://localhost:9000/click26-media-dev}
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      silo:
+        condition: service_healthy
+    volumes:
+      - .:/workspace
+      - click26_node_modules:/workspace/node_modules
+      - click26_api_node_modules:/workspace/apps/api/node_modules
+      - click26_pg_store_node_modules:/workspace/packages/pg-store/node_modules
+    init: true
+
+volumes:
+  click26_media_data:
+  click26_core_data:
+  click26_fin_data:
+  click26_node_modules:
+  click26_api_node_modules:
+  click26_pg_store_node_modules:

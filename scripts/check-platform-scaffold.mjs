@@ -45,6 +45,8 @@ for (const readme of requiredReadmes) {
   assert.ok(existsSync(readme), `Missing scaffold README: ${readme}`);
 }
 assert.ok(existsSync("infra/PLAN.md"), "The provider-neutral infrastructure plan must exist");
+assert.ok(existsSync("docker-compose.yml"), "The local development Compose file must exist");
+assert.ok(existsSync("render.yaml"), "The explicitly selected Render development Blueprint must exist");
 
 const owners = readFileSync(".github/CODEOWNERS", "utf8");
 for (const rule of [
@@ -162,7 +164,58 @@ assert.ok(workflow.includes("pnpm test:commerce-orders"), "CI must run the Sprin
 assert.ok(!workflow.includes("pnpm test:fin-ledger"), "CI must not run the FIN unit suite twice; pnpm test already includes it");
 assert.ok(workflow.includes("pnpm test:e2e-rejeu"), "CI must run the contract Rejeu suite");
 assert.doesNotMatch(workflow, /^\s*-\s*run:.*(?:terraform apply|kubectl apply|pnpm deploy)\b/im, "Foundation CI must not deploy infrastructure or production");
-assert.equal(existsSync("render.yaml"), false, "No provider-specific deployment manifest may imply an unselected provider");
+
+const renderBlueprint = readFileSync("render.yaml", "utf8");
+assert.match(renderBlueprint, /name:\s*click26-dev-api/, "Render must be explicitly scoped to the dev API");
+assert.match(renderBlueprint, /region:\s*frankfurt/, "Render dev resources must use the selected Frankfurt region");
+assert.match(renderBlueprint, /autoDeployTrigger:\s*off/, "Render dev deploys must remain manual");
+assert.match(renderBlueprint, /healthCheckPath:\s*\/api\/health/, "Render API must use the health route");
+assert.match(renderBlueprint, /name:\s*click26-core-dev[\s\S]*?plan:\s*0\.1c-256mb/, "Core must have its own economical Postgres instance");
+assert.match(renderBlueprint, /name:\s*click26-fin-dev[\s\S]*?plan:\s*0\.1c-256mb/, "FIN must have its own economical Postgres instance");
+assert.equal((renderBlueprint.match(/ipAllowList:\s*\[\]/g) ?? []).length, 2, "Both Render databases must disallow public inbound connections");
+assert.match(renderBlueprint, /C26_ENABLE_DEMO_SKELETON[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the in-memory demo routes disabled");
+for (const key of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
+  assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
+}
+assert.match(renderBlueprint, /- key: S3_REGION\s+value: auto/, "Cloudflare R2 should use the S3 region value auto");
+
+const localCompose = readFileSync("docker-compose.yml", "utf8");
+for (const fragment of [
+  "silo:",
+  "docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z",
+  "127.0.0.1:9000:9000",
+  "127.0.0.1:9001:9001",
+  "click26_media_data",
+  "S3_ENDPOINT:",
+  "S3_REGION:",
+  "S3_BUCKET:",
+  "S3_ACCESS_KEY_ID:",
+  "S3_SECRET_ACCESS_KEY:",
+  "S3_PUBLIC_URL:",
+  "core-postgres:",
+  "fin-postgres:",
+  "127.0.0.1:5433:5432",
+  "127.0.0.1:5434:5432",
+  "click26_core",
+  "click26_fin",
+  "127.0.0.1:3001:3001",
+  "API_BIND_HOST: 0.0.0.0",
+]) {
+  assert.ok(localCompose.includes(fragment), `Local Compose must include ${fragment}`);
+}
+
+const envExample = readFileSync(".env.example", "utf8");
+for (const key of ["S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
+  assert.match(envExample, new RegExp(`^${key}=`, "m"), `.env.example must document ${key}`);
+}
+assert.match(envExample, /^S3_ENDPOINT=http:\/\/silo:9000$/m, "Local S3 must use the private Compose service endpoint");
+assert.match(envExample, /^S3_SECRET_ACCESS_KEY=replace-/m, "The checked-in S3 secret must remain a placeholder");
+
+const gitignore = readFileSync(".gitignore", "utf8");
+assert.match(gitignore, /^\.env$/m, ".env must stay untracked");
+assert.match(gitignore, /^\.env\.\*$/m, "Environment-specific .env files must stay untracked");
+assert.match(gitignore, /^!\.env\.example$/m, "The safe environment template must remain committable");
+
 assert.ok(existsSync(".github/dependabot.yml"), "Dependency update automation must remain configured");
 assert.ok(existsSync(".github/SECURITY.md"), "Public vulnerability reporting instructions must remain available");
 

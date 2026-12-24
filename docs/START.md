@@ -20,7 +20,7 @@
 
 - **الفكرة والرحلات:** موثّقة. 538 وظيفة مسجّلة و255 معيار قبول (88 مريم و167 تاجر ومشترك). هذه وثائق، لا نسبة إنجاز.
 - **الكود:** نماذج ومحاكاة فقط. لا حساب مستخدم، ولا طلب محفوظ في منتج، ولا دفع حقيقي، ولا ربط ناقل.
-- **المعمارية:** Core معياري + FIN مستقلة، PostgreSQL وKafka وKubernetes معتمدة تصميمياً فقط؛ لا مزود أو نشر، وTemporal وIstio غير معتمدين. راجع [ADR-009](architecture/ADR-009.md) و[مراجعة الاستضافة المشروطة](architecture/Hosting-Options.md) و[خطة البنية التحتية](../infra/PLAN.md).
+- **المعمارية والاستضافة:** Core معياري + FIN مستقلة، PostgreSQL وKafka وKubernetes معتمدة تصميمياً. Render Frankfurt ومتغيرات R2 لتهيئة dev فقط في [`render.yaml`](../render.yaml)، وCompose المحلي يتضمن Silo متوافقاً مع S3 في [`docker-compose.yml`](../docker-compose.yml)؛ لا bucket أو مفاتيح R2 أو موارد سحابية مطبقة، ولا تكامل تخزين في API أو اختيار لمزوّد إنتاج. Temporal وIstio غير معتمدين. راجع [ADR-009](architecture/ADR-009.md) و[مراجعة الخيارات](architecture/Hosting-Options.md) و[الخطة](../infra/PLAN.md).
 - **الخطوة التالية:** مرحلة E0 في [الخطة](PLAN.md)، تأمين المستودع قبل أي رفع جديد.
 
 ## قواعد لا نتجاوزها

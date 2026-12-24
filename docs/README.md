@@ -31,7 +31,7 @@
 |حدود الوحدات|[Core-Module-Map](architecture/Core-Module-Map.md) · [Blueprint](architecture/Logical-Architecture-Blueprint.md) · [Master-Plan](architecture/Master-Plan.md)|مرجع تصميم|
 |بنية المستودع|[Platform-Scaffold](architecture/Platform-Scaffold.md) · [Engineering-Readiness](architecture/Engineering-Readiness.md) · [Walking-Skeleton](architecture/Walking-Skeleton.md)|لقطات تاريخية؛ الحالة اليوم في STATUS|
 |الأمن والمفاتيح|[AR-02](architecture/AR-02.md) · [Key-Ownership](architecture/Key-Ownership.md) · [Review-01](architecture/Review-01.md)|تصميم وإفادات؛ AR-01 أرشيف نقاش غير ملزم|
-|الاستضافة ومكان البيانات|[مراجعة خيارات الاستضافة](architecture/Hosting-Options.md)|توصية مشروطة؛ لا مزود أو منطقة أو ميزانية مختارة؛ يلزم التحقق القانوني والتكلفة والتوافر|
+|الاستضافة والتخزين ومكان البيانات|[مراجعة الخيارات](architecture/Hosting-Options.md) و[إعداد البنية](../infra/README.md)|Render Frankfurt ومتغيرات R2 لتهيئة dev فقط؛ Silo محلي؛ لا موارد سحابية مطبقة أو تكامل API، واستضافة الإنتاج ومراجعته القانونية مفتوحتان|
 |خطة البنية التحتية والتشغيل|[infra/PLAN.md](../infra/PLAN.md)|تصميم محايد للمزوّد للتوسع والأعطال والأمن والتعافي والمراقبة؛ لا تنفيذ أو موارد|
 |الذكاء الاصطناعي|[C26-Core-AI](architecture/C26-Core-AI.md)|تصميم|
 

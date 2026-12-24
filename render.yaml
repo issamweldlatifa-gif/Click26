@@ -1,0 +1,56 @@
+# Render Blueprint for development only. Applying/syncing this file creates paid Postgres resources.
+# No production environment or deployment is authorized by this manifest.
+services:
+  - type: web
+    name: click26-dev-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    autoDeployTrigger: off
+    buildCommand: pnpm install --frozen-lockfile --filter @c26/api... && pnpm --filter @c26/api build
+    startCommand: pnpm --filter @c26/api start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: NODE_ENV
+        value: production
+      - key: C26_ENABLE_DEMO_SKELETON
+        value: "0"
+      - key: C26_ENABLE_IDENTITY_EXPERIMENT
+        value: "0"
+      # Set R2 account endpoint, bucket, credentials, and configured public domain at first Blueprint creation.
+      # sync:false keeps account-specific values out of this repository.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
+
+# Render permits one free Postgres per workspace; it expires after 30 days and has no backups.
+# Use the smallest paid plan for each independent, persistent dev database instead.
+databases:
+  - name: click26-core-dev
+    databaseName: click26_core_dev
+    user: c26_core_dev
+    region: frankfurt
+    postgresMajorVersion: "17"
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    ipAllowList: []
+  - name: click26-fin-dev
+    databaseName: click26_fin_dev
+    user: c26_fin_dev
+    region: frankfurt
+    postgresMajorVersion: "17"
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    ipAllowList: []

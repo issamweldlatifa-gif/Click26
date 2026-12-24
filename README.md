@@ -29,9 +29,9 @@ C26 Pay ينسّق ويطابق الدفع داخل المنصة: موش بنك 
 ## أين وصلنا؟
 
 - **خط المعمارية المعتمد تصميمياً:** Core معياري + FIN مستقلة، PostgreSQL، Kafka مع Outbox/Inbox، وKubernetes كهدف تشغيل؛ Temporal وIstio غير معتمدين. راجع [ADR-009](docs/architecture/ADR-009.md). هذه اختيارات تصميم، لا تنفيذ أو نشر.
-- **SAD V1.1 وScaffold:** خمسة مجموعات واجهات وسبعة مجالات خدمات هي خرائط مرجعية، لا عدد عمليات نشر يجب إنشاؤها الآن. المستودع ما زال يحتوي ملفات Scaffold؛ لا مزود أو حساب أو منطقة أو موارد سحابية مختارة.
-- **جرد الأدوات المعتمد:** [docs/functional-inventory.md](docs/functional-inventory.md). يثبت الاحتياجات وتجميع الأدوات، لا اختيار التقنية أو المزوّد ولا الشراء أو التنفيذ.
-- **الاستضافة:** [مراجعة الخيارات والتوصية المشروطة](docs/architecture/Hosting-Options.md) تقارن باريس بالاستضافة التونسية ومتطلبات نقل البيانات؛ لا تختار مزوداً أو منطقة أو ميزانية.
+- **SAD V1.1 وScaffold:** خمسة مجموعات واجهات وسبعة مجالات خدمات هي خرائط مرجعية، لا عدد عمليات نشر يجب إنشاؤها الآن. Render Frankfurt مختار لتهيئة dev فقط؛ لا حساب أو موارد سحابية مطبقة ولا مزوّد إنتاج مختار.
+- **جرد الأدوات المعتمد:** [docs/functional-inventory.md](docs/functional-inventory.md) يوثق الاحتياجات وتجميع الأدوات؛ Render Frankfurt لتهيئة dev قرار محدود منفصل، ولا يجيز الجرد شراءً أو اختيار مزوّد للإنتاج أو تنفيذًا.
+- **الاستضافة:** [مراجعة الخيارات](docs/architecture/Hosting-Options.md) تشرح الخيارات القانونية والتقنية؛ Render Frankfurt مختار لتهيئة dev فقط، بينما اختيار الإنتاج والميزانية مفتوح.
 - **جاهزية الهندسة:** [Engineering Readiness](docs/architecture/Engineering-Readiness.md) و[المخطط المنطقي](docs/architecture/Logical-Architecture-Blueprint.md) يفصلان التصميم المعتمد عن التنفيذ.
 - **أول مسار تجريبي:** [Walking Skeleton](docs/architecture/Walking-Skeleton.md) — API محاكى، بيانات داخل الذاكرة، لا أموال حقيقية.
 - **ابدأ من هنا:** [START](docs/START.md) · [وين وصلنا](docs/STATUS.md) · [القرارات](docs/DECISIONS.md) · [الخطة المقترحة](docs/PLAN.md) · [الأمن](docs/SECURITY.md) · [فهرس الوثائق](docs/README.md).
@@ -45,7 +45,7 @@ C26 Pay ينسّق ويطابق الدفع داخل المنصة: موش بنك 
 |`apps/api/`|نقطة صحة؛ Walking Skeleton اختياري؛ ووحدات هوية/تدقيق تجريبية|مسارات الديمو معطلة افتراضياً؛ الهوية لا تُحمّل إلا بعلم تطوير محلي، وتخزينها/تسليم OTP غير إنتاجي|
 |`packages/checkout/`|حساب تجريبي للتسبقة لكل طرد واختباراته|منطق محلي مستقل، لا معالجة دفع|
 |`services/commerce-orders/` و`services/fin-ledger/`|نماذج مجال واختبارات؛ PostgreSQL منفصل للتجربة|ليست تكاملات أو خدمات إنتاجية؛ تبقى قيود J42 وHOLD قائمة|
-|`infra/`|[خطة محايدة للمزوّد](infra/PLAN.md) ووجهة توثيقية لـKubernetes|لا مزوّد أو موارد أو manifests أو مراقبة أو نسخ/استعادة تشغيلية مختبرة|
+|البنية|[الخطة المحايدة](infra/PLAN.md)، Compose محلي مع مخزن وسائط S3-compatible، و[Render dev Blueprint](render.yaml) مع متغيرات R2|إعدادات فقط؛ لا موارد سحابية مطبقة أو مراقبة أو نسخ/استعادة مختبرة؛ API الحالي غير موصول بقواعد البيانات أو رفع الوسائط|
 |`docs/journeys/`|رحلات الحريف والبائع والمستودع والنقل والنقاط|مرجع احتياج وسيناريوهات؛ القبول والتنفيذ لكل مسار له دليله|
 |`docs/architecture/`|سجل الأنظمة وقرارات ADR وخطة الهندسة|تميّز القرارات المعتمدة عن المقترحات والخدمات غير المنفذة|
 |`docs/prototypes/`|تجارب محلية واختبارات مساندة|نماذج، وليست تلقائياً وحدات تطبيق أو إثبات تشغيل إنتاجي|
@@ -78,8 +78,9 @@ pnpm dev
 - Storefront: `http://localhost:3000`
 - API: `http://localhost:3001/api/health` (`API_PORT` محلياً؛ تستخدم بيئة نشر مستقبلية `PORT` بعد اختيارها)
 - `pnpm test` يشغّل checkout وshared-utils وpg-store ونواة API والهوية والتدقيق وFIN؛ و`pnpm test:commerce-orders` و`pnpm test:e2e-rejeu` مجموعتان منفصلتان. `pnpm test:fin-ledger` تشغيل مركّز ولا تعيده CI لأن مجموعة FIN موجودة في `pnpm test`. اختبارات PostgreSQL (`pnpm test:postgres-stores`) تحتاج قواعد اختبار محلية منفصلة كما في `tests/postgres/README.md`. CI يشغّل أيضاً فحوص الهيكل والحدود والوثائق والتنفيذ والرحلات والبائع واختبارات النماذج والبناء.
-- API يربط `127.0.0.1` محلياً؛ تستخدم بيئة نشر مستقبلية `PORT` بعد اختيارها. Walking Skeleton يتطلب `NODE_ENV=development C26_ENABLE_DEMO_SKELETON=1`؛ ووحدة الهوية تتطلب أيضاً `C26_ENABLE_IDENTITY_EXPERIMENT=1` وتظل تجربة محلية بذاكرة وتسليم OTP وهمي. لا تفعّلها على الإنترنت أو ببيانات حقيقية.
-- لا يوجد ملف نشر خاص بمزوّد في الجذر. مسودة `render.yaml` ظهرت في `d555aa8` وأُزيلت في `0f36940`؛ لم يُختر مزود بديل. اعتماد Kubernetes/Kafka/PostgreSQL في ADR-009 لا ينشئ موارد أو ينشر خدمة.
+- API يربط `127.0.0.1` افتراضياً؛ يمكن لـCompose استخدام `API_BIND_HOST=0.0.0.0` داخل الحاوية مع قصر منفذ المضيف على loopback. Walking Skeleton يتطلب `NODE_ENV=development C26_ENABLE_DEMO_SKELETON=1`؛ ووحدة الهوية تتطلب أيضاً `C26_ENABLE_IDENTITY_EXPERIMENT=1` وتظل تجربة محلية بذاكرة وتسليم OTP وهمي. لا تفعّلها على الإنترنت أو ببيانات حقيقية.
+- لتشغيل الحاويات محلياً: انسخ `.env.example` إلى `.env` واستبدل كلمات مرور القاعدتين ومفتاح/سر مخزن الوسائط بقيم محلية مختلفة، ثم نفّذ `docker compose up`. API على `http://localhost:3001/api/health`؛ قواعد PostgreSQL على 5433 (Core) و5434 (FIN)؛ واجهة S3 المحلية على `http://localhost:9000` ووحدة التحكم على `http://localhost:9001`. API غير موصول بقواعد البيانات أو رفع الوسائط بعد، و`S3_PUBLIC_URL` لا يفعّل وصولاً عاماً وحده. `docker compose down -v` يمحو بيانات التطوير المحفوظة في volumes.
+- [`render.yaml`](render.yaml) يعرّف Render Frankfurt لبيئة dev فقط، مع API مجاني وقاعدتي PostgreSQL منفصلتين بأصغر فئة مدفوعة؛ النشر التلقائي متوقف. متغيرات R2 موجودة بـ`sync: false` كي تُدخل القيم يدوياً دون حفظ الأسرار في الملف. لم يُطبّق Blueprint ولم تُنشأ موارد، ولا يتصل API بقواعد البيانات أو R2 حتى الآن؛ هذا ليس اختياراً لمزوّد إنتاج.
 
 ## مواد مرجعية
 
@@ -87,4 +88,4 @@ pnpm dev
 - [الخطة التقنية المرجعية](docs/reference/03-Spec/01-Technology.md) · [الاكتشاف والتجارة الاجتماعية](docs/reference/03-Spec/02-Discovery-Commerce.md) · [الأسعار والحملات](docs/reference/03-Spec/03-Promotions.md)
 - [خطة Click26 V10.1](docs/reference/01-Plans/Click26-v10-1.pdf)
 
-**قاعدة القراءة:** وجود ملف أو اسم خدمة أو إعداد داخل المستودع لا يثبت امتلاكه أو تشغيله أو اختباره في الإنتاج. Core+FIN وPostgreSQL وKafka وKubernetes اختيارات تصميمية فقط؛ Temporal وIstio غير معتمدين. لا مزود أو منطقة أو تخزين كائني مختار، ولا موارد منشأة؛ تمر قرارات التنفيذ ومفاتيح التشغيل عبر ADR وبوابات الحوكمة.
+**قاعدة القراءة:** وجود ملف أو اسم خدمة أو إعداد داخل المستودع لا يثبت امتلاكه أو تشغيله أو اختباره في الإنتاج. Core+FIN وPostgreSQL وKafka وKubernetes اختيارات تصميمية؛ Render Frankfurt إعداد dev مختار فقط. لا مزوّد أو منطقة إنتاج أو موارد مطبقة؛ Temporal وIstio غير معتمدين. تمر قرارات الإنتاج ومفاتيح التشغيل عبر ADR وبوابات الحوكمة.
