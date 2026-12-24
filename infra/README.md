@@ -24,7 +24,7 @@
 |PostgreSQL|**Supabase · eu-central-1**|مشروع مستقل لكل قاعدة معزولة: `core` أولاً، و`fin` عند خروج المال من HOLD|
 |الوسائط|**Supabase Storage**|bucket للصور عبر واجهة S3 المتوافقة؛ Cloudflare R2 بديل تتغيّر له المتغيّرات فقط|
 
-- **عناوين الاتصال:** التطبيق يستعمل **pooler** Supabase (المنفذ `6543`) في `COMMERCE_DATABASE_URL` و`CATALOG_DATABASE_URL` و`IDENTITY_DATABASE_URL` و`AUDIT_DATABASE_URL`، و**الاتصال المباشر** (`5432`) للترحيلات فقط، لأن الترحيلات تجري في ترانزاكسيون واحد مع قفل advisory.
+- **عنوان اتصال واحد:** مشروع `click26-core-dev` الواحد يحمل مخططات commerce/catalog/identity/audit، فالنشر يضبط **`CORE_DATABASE_URL`** فقط (pooler Supabase، المنفذ `6543`). أي `*_DATABASE_URL` مخصّص يتقدّم عليه، ففصل مخطط لاحقاً يحتاج إعداداً لا كوداً (`core-database-url.js`). الترحيلات تستعمل نفس العنوان؛ إن رفضه الـpooler استعمل مؤقتاً اتصال `5432` المباشر.
 - **الترحيلات يدوية** على Render: من Render Shell بعد ضبط المتغيّرات `pnpm migrate:catalog` ثم `seed:catalog` … وليست `preDeployCommand` كي لا يفشل أوّل نشر بلا قاعدة.
 - **دور `postgres` في Supabase مدير وليس superuser**: يكفي لإنشاء المخططات والأدوار والمنح التي تستعملها ترحيلاتنا، لكنه لا يسمح بعمليات superuser (لا نستخدمها).
 - **الاختبارات تبقى محلية:** مشروع Supabase = قاعدة واحدة، وطوبولوجيا `c26_ci_*` تحتاج أربع قواعد وأدوار اختبار؛ لذلك `pnpm test:postgres-stores` لا تُشغَّل على Supabase.
@@ -63,7 +63,7 @@
 - يحتفظ Blueprint بـFrankfurt وبيئة dev فقط، مع `autoDeployTrigger: off`. إنشاء الموارد لا يحدث إلا إذا راجع المالك Blueprint وطبّقه/زامنه من Render.
 - اخترنا أصغر خطة PostgreSQL مدفوعة (`0.1c-256mb`) لكل قاعدة، مع 1 GB تخزين، لتبقى قاعدتا Core وFIN مستقلتين. تقدير الأسعار الأساسي وقت المراجعة نحو 6 دولارات شهرياً لكل قاعدة (نحو 12 دولاراً للقواعد)، قبل أي تغيّر في الأسعار أو رسوم إضافية؛ API web مجاني وقد يدخل في السكون عند الخمول. لا توجد موافقة شراء أو سقف إنفاق. راجع السعر في [Render Pricing](https://render.com/pricing) قبل التطبيق.
 - مساحة Render الواحدة لا تتيح قاعدتي PostgreSQL مجانيتين معاً؛ الخطة المجانية تسمح بقاعدة واحدة وتنتهي بعد 30 يوماً ولا تشمل نسخاً احتياطية. التفاصيل في [Render Free](https://render.com/docs/free).
-- يربط Blueprint عبر `fromDatabase` عناوين الاتصال الخاصة بـCore (`COMMERCE_DATABASE_URL` و`IDENTITY_DATABASE_URL` و`AUDIT_DATABASE_URL`) وبـFIN (`FIN_LEDGER_DATABASE_URL`) إلى موردَي Render المنفصلين. هذه المراجع لا تنشئ الموارد حتى يُطبّق Blueprint؛ لم تُجرَ ترحيلات أو اختبار اتصال/استعادة على Render. هوية Render تبقى معطلة، وتدفقات Commerce/FIN ليست موصولة بطبقة API الحالية.
+- Blueprint لا ينشئ قواعد بيانات ولا يشير إلى مورد مُدار: `CORE_DATABASE_URL` وحده `sync: false`. `FIN_LEDGER_DATABASE_URL` و`S3_*` يزيدان عند نشر خدمة FIN ومهمة رفع الوسائط. أول نشر من الصفر: [RENDER-FIRST-DEPLOY.md](RENDER-FIRST-DEPLOY.md). هوية Render تبقى معطلة، وتدفقات Commerce/FIN ليست موصولة بطبقة API الحالية.
 - إعداد Compose محلي فقط: منافذ API وPostgreSQL وRustFS مربوطة على `127.0.0.1`. حذف volumes بـ`docker compose down -v` يمحو بيانات التطوير.
 
 ## المعمارية وحدود التنفيذ

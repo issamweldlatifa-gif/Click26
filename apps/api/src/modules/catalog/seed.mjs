@@ -3,7 +3,7 @@
 import { createPool } from '@c26/pg-store';
 import { demoProducts } from './catalog-memory-store.js';
 
-const pool = createPool(process.env.CATALOG_DATABASE_URL || process.env.COMMERCE_DATABASE_URL);
+const pool = createPool(process.env.CATALOG_DATABASE_URL || process.env.COMMERCE_DATABASE_URL || process.env.CORE_DATABASE_URL);
 try {
   for (const product of demoProducts) {
     await pool.query(

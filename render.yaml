@@ -30,38 +30,13 @@ services:
       - key: C26_ENABLE_IDENTITY_EXPERIMENT
         value: "0"
       # ---------------------------------------------------------------------
-      # PostgreSQL lives in Supabase (eu-central-1, one project per isolated DB).
-      # The application connects through the Supabase pooler (port 6543); migrations
-      # use the direct connection (port 5432) and are run manually, not at boot.
-      # Keep identity disabled on this public dev API: its gate already refuses
-      # NODE_ENV=production, and OTP delivery is a stub.
+      # PostgreSQL lives in Supabase (eu-central-1). One project carries the
+      # commerce, catalog, identity and audit schemas, so the first deploy needs a
+      # single value: the pooled connection string (port 6543) of click26-core-dev.
+      # A dedicated *_DATABASE_URL still wins, so splitting a schema out later needs
+      # configuration only. The FIN ledger gets its own project and its own variable
+      # when that service ships; media keys arrive with the upload task.
+      # Never commit these values: sync:false keeps them in the dashboard.
       # ---------------------------------------------------------------------
-      - key: COMMERCE_DATABASE_URL
-        sync: false
-      - key: CATALOG_DATABASE_URL
-        sync: false
-      - key: IDENTITY_DATABASE_URL
-        sync: false
-      - key: AUDIT_DATABASE_URL
-        sync: false
-      - key: FIN_LEDGER_DATABASE_URL
-        sync: false
-      # ---------------------------------------------------------------------
-      # Product media lives in Supabase Storage, exposed through its S3-compatible
-      # endpoint (https://<project-ref>.supabase.co/storage/v1/s3) with keys created
-      # in the Supabase dashboard. Cloudflare R2 stays an alternative: only these
-      # variables change. They are never stored in the repository.
-      # The API does not consume S3_* yet — media upload is a separate task.
-      # ---------------------------------------------------------------------
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_REGION
-        value: eu-central-1
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY_ID
-        sync: false
-      - key: S3_SECRET_ACCESS_KEY
-        sync: false
-      - key: S3_PUBLIC_URL
+      - key: CORE_DATABASE_URL
         sync: false

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { coreDatabaseUrl } from "../core/core-database-url.js";
 import { createIdentityService } from "./identity/identity-domain";
 import type { IdentityStore, IdentityWebauthnAdapter } from "./identity/identity-domain";
 import { createIdentityMemoryStore } from "./identity/identity-memory-store";
@@ -14,10 +15,10 @@ export const IDENTITY_SERVICE = "IDENTITY_SERVICE";
 export const IDENTITY_WEBAUTHN = "IDENTITY_WEBAUTHN";
 
 function createIdentityStore(): IdentityStore {
-  const url = process.env.IDENTITY_DATABASE_URL;
+  const url = coreDatabaseUrl("identity");
   if (url) return createIdentityPostgresStore(url) as IdentityStore;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("IDENTITY_DATABASE_URL is required in production");
+    throw new Error("CORE_DATABASE_URL (or IDENTITY_DATABASE_URL) is required in production");
   }
   return createIdentityMemoryStore();
 }

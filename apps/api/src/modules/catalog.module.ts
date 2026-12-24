@@ -8,6 +8,7 @@ import {
   Param,
   Query,
 } from "@nestjs/common";
+import { coreDatabaseUrl } from "../core/core-database-url.js";
 import { createCatalogService } from "./catalog/catalog-domain.js";
 import type { CatalogListInput, CatalogService } from "./catalog/catalog-domain";
 import { createCatalogMemoryStore } from "./catalog/catalog-memory-store.js";
@@ -21,10 +22,15 @@ import { createCatalogPostgresStore } from "./catalog/catalog-postgres-store.js"
 export const CATALOG_SERVICE = "CATALOG_SERVICE";
 
 function createStore() {
-  const url = process.env.CATALOG_DATABASE_URL || process.env.COMMERCE_DATABASE_URL;
+  const url = coreDatabaseUrl("catalog");
   // A configured database is the source of truth; otherwise the bundled demo
   // catalog keeps browsing available in local demos and on a DB-less deploy.
-  return url ? createCatalogPostgresStore(url) : createCatalogMemoryStore();
+  if (url) return createCatalogPostgresStore(url);
+  // Silent demo data in production would hide a missing connection string.
+  if (process.env.NODE_ENV === "production") {
+    console.warn("[catalog] CORE_DATABASE_URL is not set: serving the five demo products from memory");
+  }
+  return createCatalogMemoryStore();
 }
 
 @Controller("api/catalog")

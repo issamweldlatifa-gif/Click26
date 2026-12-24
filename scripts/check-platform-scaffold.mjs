@@ -178,19 +178,13 @@ assert.ok(!/fromDatabase:/.test(renderBlueprint), "Render must not reference pro
 assert.match(renderBlueprint, /plan:\s*starter/, "The dev API must stay on a plan that does not sleep");
 assert.match(renderBlueprint, /C26_ENABLE_DEMO_SKELETON[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the in-memory demo routes disabled");
 assert.match(renderBlueprint, /C26_ENABLE_IDENTITY_EXPERIMENT[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the identity experiment disabled by default");
-for (const key of [
-  "COMMERCE_DATABASE_URL",
-  "CATALOG_DATABASE_URL",
-  "IDENTITY_DATABASE_URL",
-  "AUDIT_DATABASE_URL",
-  "FIN_LEDGER_DATABASE_URL",
-]) {
-  assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
+// One Supabase project serves the four core schemas, so the Blueprint asks for a
+// single pooled connection string. Committing a value would leak a credential.
+assert.match(renderBlueprint, /- key: CORE_DATABASE_URL\s+sync: false/, "Render must take the core connection string from the dashboard");
+for (const key of ["COMMERCE_DATABASE_URL", "CATALOG_DATABASE_URL", "IDENTITY_DATABASE_URL", "AUDIT_DATABASE_URL"]) {
+  assert.ok(!renderBlueprint.includes(`- key: ${key}`), `Render should not ask for ${key}; CORE_DATABASE_URL covers it`);
 }
-for (const key of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
-  assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
-}
-assert.match(renderBlueprint, /- key: S3_REGION\s+value: eu-central-1/, "Media storage must use the S3 region of the chosen Supabase project");
+assert.ok(!/S3_SECRET_ACCESS_KEY/.test(renderBlueprint), "Media variables arrive with the upload task, not before");
 
 const localCompose = readFileSync("docker-compose.yml", "utf8");
 for (const fragment of [
