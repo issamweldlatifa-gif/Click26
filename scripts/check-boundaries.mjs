@@ -11,7 +11,18 @@ const EXTENSIONS = ['.mjs', '.js', '.ts', '.tsx'];
 const SHARED_PACKAGES = ['packages/pg-store', 'packages/api-contracts', 'packages/shared-utils'];
 // Framework imports an app may use directly. `next/navigation` is here only so a
 // server page can answer a real 404 (`notFound()`) instead of a 200 with a notice.
-const APP_BARE_ALLOWED = new Set(['reflect-metadata', 'rxjs', 'react', '@c26/checkout', 'next/navigation']);
+// `next` (types), `next/link` and `next/image` are the Next.js surface a real
+// storefront needs; anything reaching into `next/dist/**` stays refused.
+const APP_BARE_ALLOWED = new Set([
+  'reflect-metadata',
+  'rxjs',
+  'react',
+  '@c26/checkout',
+  'next',
+  'next/link',
+  'next/image',
+  'next/navigation',
+]);
 const SIGNED_SNAPSHOT_FIXTURE = 'tests/signed-snapshot-price.mjs';
 
 function collectFiles(dir, out) {

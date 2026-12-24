@@ -65,8 +65,14 @@ function isProduct(value: unknown): value is CatalogProduct {
   );
 }
 
-export async function listProducts(limit = 24): Promise<ListResult> {
-  const response = await request(`/api/catalog/products?limit=${limit}`);
+export type ListOptions = { limit?: number; cursor?: string | null; q?: string };
+
+export async function listProducts(options: ListOptions = {}): Promise<ListResult> {
+  const { limit = 24, cursor = null, q = "" } = options;
+  const search = new URLSearchParams({ limit: String(limit) });
+  if (cursor) search.set("cursor", cursor);
+  if (q.trim()) search.set("q", q.trim());
+  const response = await request(`/api/catalog/products?${search.toString()}`);
   if (!response) return { ok: false, reason: "unreachable" };
   if (!response.ok) return { ok: false, reason: "http_error" };
   const body = (await response.json().catch(() => null)) as { items?: unknown; nextCursor?: unknown } | null;
@@ -88,14 +94,7 @@ export async function getProduct(slug: string): Promise<OneResult> {
   return { ok: true, product: body };
 }
 
-// Minor units (millimes) to a readable price. Display only: no arithmetic here.
-export function formatMinor(amountMinor: number, lang: "ar" | "fr" = "ar") {
-  const amount = new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(amountMinor / 1000);
-  return `${amount} ${lang === "fr" ? "DT" : "د.ت"}`;
-}
+export { formatMinor } from "./money";
 
 export function catalogHint() {
   return (process.env.CATALOG_API_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
