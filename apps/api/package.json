@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@c26/pg-store": "workspace:*",
-    "@nestjs/common": "^11",
+    "@nestjs/common": "^12",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
     "@simplewebauthn/server": "14.2.1",
