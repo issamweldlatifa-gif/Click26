@@ -19,13 +19,12 @@ const requiredDirectories = [
   "packages/api-contracts",
   "packages/ui-kit",
   "packages/shared-utils",
-  "infra/terraform",
   "infra/kubernetes",
-  "infra/helm",
-  "infra/istio",
   "tests/e2e-rejeu",
   "docs/archive/walking-skeleton",
 ];
+
+const intentionallyAbsentDirectories = ["infra/terraform", "infra/helm", "infra/istio"];
 
 const requiredReadmes = [
   "apps/README.md",
@@ -39,9 +38,13 @@ const requiredReadmes = [
 for (const directory of requiredDirectories) {
   assert.ok(existsSync(directory) && statSync(directory).isDirectory(), `Missing scaffold directory: ${directory}`);
 }
+for (const directory of intentionallyAbsentDirectories) {
+  assert.equal(existsSync(directory), false, `Unselected infrastructure scaffold must stay absent: ${directory}`);
+}
 for (const readme of requiredReadmes) {
   assert.ok(existsSync(readme), `Missing scaffold README: ${readme}`);
 }
+assert.ok(existsSync("infra/PLAN.md"), "The provider-neutral infrastructure plan must exist");
 
 const owners = readFileSync(".github/CODEOWNERS", "utf8");
 for (const rule of [
@@ -187,4 +190,4 @@ assert.ok(existsSync("apps/api/src/core/runtime.js"), "Walking Skeleton source m
 const e2eReadme = readFileSync("tests/e2e-rejeu/README.md", "utf8");
 assert.match(e2eReadme, /مرشحاً غير مختبر/, "The critical path must remain explicitly untested");
 
-console.log(`Platform/Sprint 2 check passed: ${requiredDirectories.length} scaffold directories, ${requiredReadmes.length} README files, contracts, fixtures, mocks, CODEOWNERS, workspace, and CI.`);
+console.log(`Platform/Sprint 2 check passed: ${requiredDirectories.length} scaffold directories, ${requiredReadmes.length} README files, provider-neutral infrastructure plan, contracts, fixtures, mocks, CODEOWNERS, workspace, and CI.`);

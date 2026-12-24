@@ -1,9 +1,11 @@
-# Infrastructure scaffold
+# البنية التحتية
 
-`infra/` contains documentation-only destinations for future Terraform, Kubernetes, Helm, and Istio work. No cloud provider, region, storage service, account, cluster, or production secret has been selected or created.
+ابدأ من [الخطة التشغيلية المحايدة للمزوّد](PLAN.md)؛ وللمقارنة غير الملزمة بين خيارات الاستضافة راجع [Hosting Options](../docs/architecture/Hosting-Options.md).
 
-There is deliberately no active provider-specific deployment manifest. The earlier Render staging draft was removed because Render has not been selected. This repository change creates no cloud resources and authorizes no deployment.
+`infra/` يحتوي وثائق فقط. خط التصميم في [ADR-009](../docs/architecture/ADR-009.md) يعتمد Kubernetes كهدف تشغيل محمول للتطبيقات المناسبة، وPostgreSQL وKafka كاختيارات معمارية؛ لا يثبت ذلك وجود Cluster أو Broker أو قاعدة أو manifest أو حساب أو مورد سحابي.
 
-Before introducing executable infrastructure, require a provider decision/ADR, a least-privilege identity and secret plan, data-residency and cost review, migration and rollback plan, tested backup/restore, health/observability plan, and explicit release approval. Finance remains isolated; real-money processing remains on HOLD until J42 and the professional/legal gates are closed.
+لا مزوّد أو بلد/منطقة أو حساب أو ميزانية أو خدمة مُدارة/ذاتية مختارة. لا ملفات تنفيذية للبنية أو manifests هنا. لم يُعتمد Terraform أو Helm أو Istio؛ أزيلت مجلداتها التمهيدية الفارغة إلى أن يصدر قرار تنفيذ يختار الأدوات المناسبة. لا يُفهم حذف مسودة Render من الجذر (أضيفت في `d555aa8` وأزيلت في `0f36940`) على أنه اختيار بديل.
 
-`CODEOWNERS` routes review requests for this directory, but GitHub enforces those reviews only if the owner enables the corresponding branch-protection rules.
+قبل أي إنشاء موارد يلزم قرار استضافة مستقل، ومراجعة قانون/مكان البيانات، وهوية بأقل صلاحية وخطة أسرار، ونموذج كلفة، وخطة ترحيل ورجوع، ونسخ واستعادة اختُبرتا، ومراقبة وتنبيه وموافقة إطلاق. **HOLD للأموال الحقيقية وJ42 قائمان**؛ لا يجيز هذا الفهرس شراءً أو نشرًا.
+
+قاعدة `CODEOWNERS` في هذا المسار توجه المراجعة فقط؛ لا تُفرض مراجعات المالك ما لم يفعّل مالك المستودع قواعد الحماية المناسبة في GitHub.

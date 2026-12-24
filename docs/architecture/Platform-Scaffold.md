@@ -1,32 +1,36 @@
 # Platform Scaffold · SAD V1.1
 
-> **لقطة تاريخية.** الحالة الحالية في [STATUS](../STATUS.md) والخطة في [PLAN](../PLAN.md).
+> **لقطة تاريخية للهيكل.** الحالة التنفيذية الفعلية في [STATUS](../STATUS.md) والخطة في [PLAN](../PLAN.md).
 
-**الحالة:** Scaffold تحضيري Phase 0؛ المجلدات وملفات README والفحص البنيوي لا تعني أن خدمة أو مجموعة نشر أو بنية تحتية قد بُنيت أو نُشرت.
+**الحالة:** المجلدات وملفات README وفحوص الهيكل لا تعني أن خدمة أو مجموعة نشر أو بنية تحتية قد بُنيت أو نُشرت.
 
-## مجموعات النشر الخمس المستهدفة
+## مجموعات الواجهات في SAD/Scaffold
 
-| مجموعة النشر | المسارات المستهدفة | ملاحظة |
+|المجموعة|المسارات التخطيطية|ملاحظة|
 |---|---|---|
-| Client Domain (SYS-01) | `apps/client-web/` و`apps/client-mobile/` | مجموعة منطقية واحدة؛ مخرج الويب Edge/CDN وحزم Android/iOS مستقلة. |
-| Seller | `apps/seller-portal/` | مجموعة مستهدفة، لا نشر حالي. |
-| WMS | `apps/wms-app/` | مجموعة مستهدفة، لا نشر حالي. |
-| Point & Transport | `apps/point-transport/` | مجموعة مستهدفة، لا نشر حالي. |
-| HQ | `apps/hq-admin/` | مجموعة مستهدفة، لا نشر حالي. |
+|Client|`apps/client-web/` و`apps/client-mobile/`|مجلدان محتملان ضمن مجموعة واجهة واحدة|
+|Seller|`apps/seller-portal/`|لا نشر حالي|
+|WMS|`apps/wms-app/`|لا نشر حالي|
+|Point & Transport|`apps/point-transport/`|لا نشر حالي|
+|HQ|`apps/hq-admin/`|لا نشر حالي|
 
-## حدود الخدمات الخلفية السبعة
+## حدّا التشغيل المعتمدان تصميمياً
 
-`services/iam-auth/` (IAM/MDM)، `services/commerce-orders/`، `services/fin-ledger/`، `services/wms-core/` (WMS/WES)، `services/tms-point/` (TMS/Point)، `services/media-ai/`، و`services/notify-audit/`. هذه حدود ملكية مستقبلية موثقة، وليست خدمات قابلة للتشغيل؛ لا قواعد بيانات أو Topics أو SDKs أو موصلات أضيفت.
+وفق [ADR-009](ADR-009.md)، التصميم الحالي هو **Core معياري + FIN مستقلة**؛ PostgreSQL مخزن علائقي معتمد؛ Kafka مع Outbox/Inbox معتمدان للأحداث غير المتزامنة؛ وKubernetes هدف تشغيل محمول. هذه اختيارات معمارية، لا دليل تنفيذ.
 
-`services/fin-ledger/policies/` يحجز مكاناً منفصلاً لقواعد الآجال والضرائب المؤجلة عن محرك القيود. لا يحسم هذا المسار J42 ولا يضع معدلات أو سياسات تشغيلية.
+مجالات SAD السبعة (IAM/MDM، Commerce، FIN، WMS/WES، TMS/Point، Media/AI، Notify/Audit) خريطة ملكية ووظائف، وليست سبع عمليات نشر واجبة الآن. لا قواعد بيانات أو Topics أو SDKs أو موصلات إنتاجية أضيفت لمجرد ورودها في الرسم.
 
 ## الحزم والبنية والاختبارات
 
-- `packages/api-contracts/`: بدأ Sprint 0 عقداً منطقياً version 1 للمراجع والأوامر والنتائج والأحداث، مع JSON Schema 2020-12 واختبارات runtime؛ لا يختار ذلك transport أو broker. `packages/ui-kit/` و`packages/shared-utils/` ما زالتا حدوداً وصفية فقط.
-- `infra/terraform/`, `infra/kubernetes/`, `infra/helm/`, `infra/istio/`: أماكن توثيقية فقط؛ لم يُختر مزود سحابي أو تخزين (R2/S3 وغيرهما مفتوح)، ولم تُنشأ بنية.
+- `packages/api-contracts/`: بدأ Sprint 0 عقداً منطقياً version 1 للمراجع والأوامر والنتائج والأحداث، مع JSON Schema 2020-12 واختبارات runtime؛ لا يحدد وحده نقل البيانات.
+- `packages/ui-kit/` و`packages/shared-utils/`: حدود وصفية/Scaffold ما لم يثبت الكود خلاف ذلك.
+- `infra/kubernetes/`: وجهة وثائقية فقط؛ Kubernetes معتمد كهدف معماري، لكن لا manifests أو Cluster أو Namespace هنا.
+- [`infra/PLAN.md`](../../infra/PLAN.md): خطة توسع وأعطال وأمن ونسخ واسترجاع ومراقبة محايدة للمزوّد؛ متطلبات تصميمية لا إعداد نشر.
+- Terraform وHelm وIstio غير معتمدة؛ أزيلت مجلداتها التمهيدية الفارغة، ولا تُنشأ مجدداً قبل قرار تنفيذ يحدد الحاجة والأداة.
+- Kafka وPostgreSQL لا يثبت وجودهما في بيئة تشغيل؛ لم يُختر مزود أو منطقة أو خدمة مُدارة/ذاتية أو حساب أو كلفة أو موقع بيانات.
 - `tests/e2e-rejeu/`: اختبار عقدي Sprint 0 بمُحاكيات لمسار CLI03→CLI08؛ لا يثبت سلوكاً تجارياً أو قبولاً تنفيذياً، ويبقى المسار الكامل غير مختبر.
 
-يظل Microkernel/Plugins/Cells وOutbox/Kafka/Temporal توجهاً معمارياً في SAD V1.1، لا دليلاً على تنفيذ أو تشغيل هذه المكونات. تبقى GOV-INV-01 واختبارات القبول مفتوحة بالتوازي.
+Microkernel/Plugins/Cells وOutbox/Inbox مواضع تصميم وحدود مسؤولية؛ لا دليل إنتاجياً على تطبيقها. **Temporal وIstio غير معتمدين** بهذا التوجيه. تبقى GOV-INV-01 واختبارات القبول مفتوحة بالتوازي.
 
 ## المرجع التجريبي الحالي
 

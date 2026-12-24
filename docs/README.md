@@ -1,6 +1,6 @@
 # فهرس الوثائق
 
-ابدأ من [START](START.md). الوثائق الأصلية بقيت في أماكنها حتى لا تنكسر الروابط والفحوص.
+ابدأ من [START](START.md). أُبقيت وثائق المتطلبات والقرارات الأصلية للتتبع؛ نُظّفت بعض وجهات Scaffold التمهيدية غير المختارة.
 
 ## القاعدة
 
@@ -19,18 +19,20 @@
 
 ## المعمارية
 
-المرجع النظيف الوحيد للحقيقة المعمارية هو هذا الجدول مع [سجل القرارات](DECISIONS.md)؛ عند التعارض يُرجَّح خط الأساس (23 ديسمبر 2026) وتأشيراته في ADR-001/004/005.
+مرجع الحقيقة المعمارية الحالية هو [ADR-009](architecture/ADR-009.md) مع هذا الفهرس و[سجل القرارات](DECISIONS.md). عند التعارض، تُحدّث الوثائق القديمة لتتفق مع قرار 17 ديسمبر 2026؛ أما اعتماد التقنية فلا يثبت التنفيذ أو النشر.
 
 |الموضوع|الوثيقة|الحالة|
 |---|---|---|
 |الوظائف F001–F538|[Systems](architecture/Systems.md)|جرد|
 |الأدوات والتكاملات|[functional-inventory](functional-inventory.md)|جرد معتمد|
 |المال وقرارات المؤسس|[FIN-Flow-Map](architecture/FIN-Flow-Map.md)|معتمد وظيفياً، J42 مفتوح|
-|خط الأساس المعماري (طبقتان)|[ADR-009](architecture/ADR-009.md) · [ADR-005](architecture/ADR-005-ARCH-01-Modular-Core.md)|**معتمد** (23 ديسمبر 2026) — تنفيذ Core+FIN الآن، وتوسّع SAD V1.1 بالقياس|
+|خط الأساس المعماري|[ADR-009](architecture/ADR-009.md) · [ADR-005](architecture/ADR-005-ARCH-01-Modular-Core.md)|**معتمد تصميمياً** (17 ديسمبر 2026): Core + FIN، PostgreSQL، Kafka وKubernetes؛ لا تنفيذ أو نشر مثبت؛ Temporal وIstio غير معتمدين|
 |قرارات سابقة|[001](architecture/ADR-001.md) · [002](architecture/ADR-002.md) · [003](architecture/ADR-003.md) · [004](architecture/ADR-004.md) · [005](architecture/ADR-005-ARCH-01-Modular-Core.md) · [006](architecture/ADR-006-ARCH-02-Core-Module-Map.md) · [008](architecture/ADR-008.md)|معتمدة كأصول؛ ADR-001/004 مؤشّرة بالتناسق مع ADR-009 وتفاصيل مرحلة غير ملزمة|
 |حدود الوحدات|[Core-Module-Map](architecture/Core-Module-Map.md) · [Blueprint](architecture/Logical-Architecture-Blueprint.md) · [Master-Plan](architecture/Master-Plan.md)|مرجع تصميم|
 |بنية المستودع|[Platform-Scaffold](architecture/Platform-Scaffold.md) · [Engineering-Readiness](architecture/Engineering-Readiness.md) · [Walking-Skeleton](architecture/Walking-Skeleton.md)|لقطات تاريخية؛ الحالة اليوم في STATUS|
 |الأمن والمفاتيح|[AR-02](architecture/AR-02.md) · [Key-Ownership](architecture/Key-Ownership.md) · [Review-01](architecture/Review-01.md)|تصميم وإفادات؛ AR-01 أرشيف نقاش غير ملزم|
+|الاستضافة ومكان البيانات|[مراجعة خيارات الاستضافة](architecture/Hosting-Options.md)|توصية مشروطة؛ لا مزود أو منطقة أو ميزانية مختارة؛ يلزم التحقق القانوني والتكلفة والتوافر|
+|خطة البنية التحتية والتشغيل|[infra/PLAN.md](../infra/PLAN.md)|تصميم محايد للمزوّد للتوسع والأعطال والأمن والتعافي والمراقبة؛ لا تنفيذ أو موارد|
 |الذكاء الاصطناعي|[C26-Core-AI](architecture/C26-Core-AI.md)|تصميم|
 
 ## الشركة والمراجع
