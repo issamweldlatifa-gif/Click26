@@ -29,6 +29,7 @@
 - **دور `postgres` في Supabase مدير وليس superuser**: يكفي لإنشاء المخططات والأدوار والمنح التي تستعملها ترحيلاتنا، لكنه لا يسمح بعمليات superuser (لا نستخدمها).
 - **الاختبارات تبقى محلية:** مشروع Supabase = قاعدة واحدة، وطوبولوجيا `c26_ci_*` تحتاج أربع قواعد وأدوار اختبار؛ لذلك `pnpm test:postgres-stores` لا تُشغَّل على Supabase.
 - **المشروعان المنشآن (24 ديسمبر 2026، `eu-central-1`، خطة Free):** `click26-core-dev` (`veqicwhlhhxsxvjbsrme`, host `db.veqicwhlhhxsxvjbsrme.supabase.co`) و`click26-fin-dev` (`sjiqscbrnhvpmkjwbaxo`). كلاهما PostgreSQL 17.12 و`ACTIVE_HEALTHY`. مخطط `catalog` طُبّق على Core مع خمسة منتجات تجريبية وبصمة checksum مطابقة لمشغّل الترحيلات.
+- **الحالة المنشورة (24 ديسمبر 2026، مُتحقَّق منها بالمتصفّح):** `https://click26-dev-storefront.onrender.com` (Next.js) → `https://click26-dev-api.onrender.com/api/catalog/products` (NestJS) → PostgreSQL على Supabase، السلسلة كاملة تخدم بستّة صفوف في `catalog.products` أحدها صف أُضيف خارج الكود. الخدمتان على خطة Free في Frankfurt: ترقدان بعد 15 دقيقة خمول، ولهذا ينتظر المتجر حتى 55 ثانية قبل أن يعلن تعذّر الوصول.
 - **التخزين:** Supabase Storage بواجهته S3 (`https://<ref>.supabase.co/storage/v1/s3`) و`S3_REGION=eu-central-1`؛ bucket ومفاتيح S3 تُنشأ من لوحة Supabase وتُدخل في Render. Cloudflare R2 بديل مكافئ.
 - **كلمات سر المشروعين وُلّدت آلياً عند الإنشاء**: بدّلها من Supabase → Settings → Database → Reset password، وضع الجديدة في Render فقط. لا تُحفظ كلمات السر في المستودع.
 - وحدة الهوية تبقى `0` على Render، وAPI الحالي يخدم الصحة والكتالوج بلا قاعدة عند غياب العناوين.
