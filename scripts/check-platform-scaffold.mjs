@@ -174,6 +174,15 @@ assert.match(renderBlueprint, /name:\s*click26-core-dev[\s\S]*?plan:\s*0\.1c-256
 assert.match(renderBlueprint, /name:\s*click26-fin-dev[\s\S]*?plan:\s*0\.1c-256mb/, "FIN must have its own economical Postgres instance");
 assert.equal((renderBlueprint.match(/ipAllowList:\s*\[\]/g) ?? []).length, 2, "Both Render databases must disallow public inbound connections");
 assert.match(renderBlueprint, /C26_ENABLE_DEMO_SKELETON[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the in-memory demo routes disabled");
+assert.match(renderBlueprint, /C26_ENABLE_IDENTITY_EXPERIMENT[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the identity experiment disabled by default");
+for (const [key, database] of [
+  ["COMMERCE_DATABASE_URL", "click26-core-dev"],
+  ["IDENTITY_DATABASE_URL", "click26-core-dev"],
+  ["AUDIT_DATABASE_URL", "click26-core-dev"],
+  ["FIN_LEDGER_DATABASE_URL", "click26-fin-dev"],
+]) {
+  assert.match(renderBlueprint, new RegExp(`${key}[\\s\\S]*?fromDatabase:[\\s\\S]*?name: ${database}[\\s\\S]*?property: connectionString`), `Render must source ${key} from ${database}`);
+}
 for (const key of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
   assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
 }
@@ -181,11 +190,15 @@ assert.match(renderBlueprint, /- key: S3_REGION\s+value: auto/, "Cloudflare R2 s
 
 const localCompose = readFileSync("docker-compose.yml", "utf8");
 for (const fragment of [
-  "silo:",
-  "docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z",
+  "rustfs:",
+  "docker.io/rustfs/rustfs:1.0.7",
+  "RUSTFS_VOLUMES: /data",
+  "RUSTFS_ACCESS_KEY:",
+  "RUSTFS_SECRET_KEY:",
+  "/health/ready",
   "127.0.0.1:9000:9000",
   "127.0.0.1:9001:9001",
-  "click26_media_data",
+  "click26_rustfs_data",
   "S3_ENDPOINT:",
   "S3_REGION:",
   "S3_BUCKET:",
@@ -200,16 +213,28 @@ for (const fragment of [
   "click26_fin",
   "127.0.0.1:3001:3001",
   "API_BIND_HOST: 0.0.0.0",
+  "--filter @c26/api...",
+  "--filter @c26/commerce-orders...",
+  "--filter @c26/fin-ledger...",
+  "click26_commerce_orders_node_modules",
+  "click26_fin_ledger_node_modules",
 ]) {
   assert.ok(localCompose.includes(fragment), `Local Compose must include ${fragment}`);
 }
+assert.doesNotMatch(localCompose, /silo|pgsty/i, "Local Compose must use the user-selected RustFS, not Silo");
+assert.match(localCompose, /C26_ENABLE_IDENTITY_EXPERIMENT:\s*\$\{C26_ENABLE_IDENTITY_EXPERIMENT:-0\}/, "Local identity experiment must remain opt-in");
+for (const key of ["COMMERCE_DATABASE_URL", "IDENTITY_DATABASE_URL", "AUDIT_DATABASE_URL"]) {
+  assert.match(localCompose, new RegExp(`${key}:.*@core-postgres:5432/click26_core`), `${key} must point to the local Core database`);
+}
+assert.match(localCompose, /FIN_LEDGER_DATABASE_URL:.*@fin-postgres:5432\/click26_fin/, "FIN ledger must point to the separate local FIN database");
 
 const envExample = readFileSync(".env.example", "utf8");
 for (const key of ["S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
   assert.match(envExample, new RegExp(`^${key}=`, "m"), `.env.example must document ${key}`);
 }
-assert.match(envExample, /^S3_ENDPOINT=http:\/\/silo:9000$/m, "Local S3 must use the private Compose service endpoint");
+assert.match(envExample, /^S3_ENDPOINT=http:\/\/rustfs:9000$/m, "Local S3 must use the private RustFS Compose endpoint");
 assert.match(envExample, /^S3_SECRET_ACCESS_KEY=replace-/m, "The checked-in S3 secret must remain a placeholder");
+assert.match(envExample, /^C26_ENABLE_IDENTITY_EXPERIMENT=0$/m, "The local identity experiment must be opt-in by default");
 
 const gitignore = readFileSync(".gitignore", "utf8");
 assert.match(gitignore, /^\.env$/m, ".env must stay untracked");

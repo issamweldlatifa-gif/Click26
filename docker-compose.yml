@@ -1,24 +1,27 @@
 name: click26-dev
 
 services:
-  # PGSTY Silo is a maintained, MinIO-compatible fork; pin its release rather than using :latest.
-  silo:
-    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
-    command: ["server", "/data", "--console-address", ":9001"]
+  # Official RustFS image, pinned to a stable release for repeatable local development.
+  rustfs:
+    image: docker.io/rustfs/rustfs:1.0.7
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?Copy .env.example to .env and set S3_ACCESS_KEY_ID}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?Copy .env.example to .env and set S3_SECRET_ACCESS_KEY}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?Copy .env.example to .env and set S3_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?Copy .env.example to .env and set S3_SECRET_ACCESS_KEY}
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes:
-      - click26_media_data:/data
+      - click26_rustfs_data:/data
     healthcheck:
-      test: ["CMD", "/usr/bin/silo", "healthcheck", "ready"]
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--connect-timeout", "3", "--max-time", "5", "http://127.0.0.1:9000/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 10s
+      start_period: 40s
     restart: unless-stopped
 
   core-postgres:
@@ -64,15 +67,22 @@ services:
       - sh
       - -ec
       - >-
-        corepack pnpm install --frozen-lockfile --filter @c26/api...
+        corepack pnpm install --frozen-lockfile
+        --filter @c26/api...
+        --filter @c26/commerce-orders...
+        --filter @c26/fin-ledger...
         && corepack pnpm --filter @c26/api dev
     environment:
       NODE_ENV: development
       API_BIND_HOST: 0.0.0.0
       PORT: "3001"
       C26_ENABLE_DEMO_SKELETON: "1"
-      C26_ENABLE_IDENTITY_EXPERIMENT: "0"
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://silo:9000}
+      C26_ENABLE_IDENTITY_EXPERIMENT: ${C26_ENABLE_IDENTITY_EXPERIMENT:-0}
+      COMMERCE_DATABASE_URL: "postgresql://c26_core_dev:${CORE_DB_PASSWORD:?Set CORE_DB_PASSWORD in .env}@core-postgres:5432/click26_core"
+      IDENTITY_DATABASE_URL: "postgresql://c26_core_dev:${CORE_DB_PASSWORD:?Set CORE_DB_PASSWORD in .env}@core-postgres:5432/click26_core"
+      AUDIT_DATABASE_URL: "postgresql://c26_core_dev:${CORE_DB_PASSWORD:?Set CORE_DB_PASSWORD in .env}@core-postgres:5432/click26_core"
+      FIN_LEDGER_DATABASE_URL: "postgresql://c26_fin_dev:${FIN_DB_PASSWORD:?Set FIN_DB_PASSWORD in .env}@fin-postgres:5432/click26_fin"
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://rustfs:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-click26-media-dev}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Copy .env.example to .env and set S3_ACCESS_KEY_ID}
@@ -81,19 +91,27 @@ services:
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:
-      silo:
+      core-postgres:
+        condition: service_healthy
+      fin-postgres:
+        condition: service_healthy
+      rustfs:
         condition: service_healthy
     volumes:
       - .:/workspace
       - click26_node_modules:/workspace/node_modules
       - click26_api_node_modules:/workspace/apps/api/node_modules
       - click26_pg_store_node_modules:/workspace/packages/pg-store/node_modules
+      - click26_commerce_orders_node_modules:/workspace/services/commerce-orders/node_modules
+      - click26_fin_ledger_node_modules:/workspace/services/fin-ledger/node_modules
     init: true
 
 volumes:
-  click26_media_data:
+  click26_rustfs_data:
   click26_core_data:
   click26_fin_data:
   click26_node_modules:
   click26_api_node_modules:
   click26_pg_store_node_modules:
+  click26_commerce_orders_node_modules:
+  click26_fin_ledger_node_modules:

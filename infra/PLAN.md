@@ -2,7 +2,7 @@
 
 **الحالة:** خطة تصميمية محايدة للمزوّد، وليست وصفاً لبنية منشورة أو تفويضاً بالشراء أو النشر.
 
-خط الأساس في [ADR-009](../docs/architecture/ADR-009.md) هو Core معياري وFIN مستقلة، PostgreSQL، Kafka مع Outbox/Inbox، وKubernetes كهدف تشغيل للتطبيقات المناسبة. هذه اختيارات تصميمية وليست بنية قائمة. بتوجيه المستخدم اختير **Render في Frankfurt لتهيئة dev فقط**، موثقة في [`render.yaml`](../render.yaml)، مع [Compose محلي](../docker-compose.yml) ومخزن S3-compatible محلي عبر PGSTY Silo. أضيفت أسماء متغيرات Cloudflare R2 إلى Blueprint دون حساب أو bucket أو مفاتيح أو تكامل API. لا حساب Render أو موارد منشأة، ولا مزوّد/منطقة/ميزانية إنتاجية مختارة. هذه الخطة تبقى محايدة للمزوّد خارج نطاق dev المحدد. لا يُفترض تشغيل PostgreSQL أو Kafka داخل Kubernetes. Terraform وHelm وIstio ليست أدوات معتمدة، ومجلداتها التمهيدية حُذفت.
+خط الأساس في [ADR-009](../docs/architecture/ADR-009.md) هو Core معياري وFIN مستقلة، PostgreSQL، Kafka مع Outbox/Inbox، وKubernetes كهدف تشغيل للتطبيقات المناسبة. هذه اختيارات تصميمية وليست بنية قائمة. بتوجيه المستخدم اختير **Render في Frankfurt لتهيئة dev فقط**، موثقة في [`render.yaml`](../render.yaml)، مع [Compose محلي](../docker-compose.yml) ومخزن RustFS S3-compatible محلي بوضع single-disk للتطوير. أضيفت أسماء متغيرات Cloudflare R2 إلى Blueprint دون حساب أو bucket أو مفاتيح أو تكامل تخزين في API. لا حساب Render أو موارد منشأة، ولا مزوّد/منطقة/ميزانية إنتاجية مختارة. هذه الخطة تبقى محايدة للمزوّد خارج نطاق dev المحدد. لا يُفترض تشغيل PostgreSQL أو Kafka داخل Kubernetes. Terraform وHelm وIstio ليست أدوات معتمدة، ومجلداتها التمهيدية حُذفت.
 
 **قيود نافذة:** لا بيانات شخصية حقيقية أو تداول مالي أو صرف أو ربط دفع إنتاجي. تظل J42 وHOLD وبوابات القانون والأمن والقبول قائمة. الخطة لا تغلقها ولا تتجاوزها.
 

@@ -20,6 +20,24 @@ services:
         value: "0"
       - key: C26_ENABLE_IDENTITY_EXPERIMENT
         value: "0"
+      # Render injects private connection strings from the two database resources below.
+      # Identity stays disabled on this public dev API until a separate security decision.
+      - key: COMMERCE_DATABASE_URL
+        fromDatabase:
+          name: click26-core-dev
+          property: connectionString
+      - key: IDENTITY_DATABASE_URL
+        fromDatabase:
+          name: click26-core-dev
+          property: connectionString
+      - key: AUDIT_DATABASE_URL
+        fromDatabase:
+          name: click26-core-dev
+          property: connectionString
+      - key: FIN_LEDGER_DATABASE_URL
+        fromDatabase:
+          name: click26-fin-dev
+          property: connectionString
       # Set R2 account endpoint, bucket, credentials, and configured public domain at first Blueprint creation.
       # sync:false keeps account-specific values out of this repository.
       - key: S3_ENDPOINT
