@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { requireReferenceAdminCredentials } from '../test-utils/admin-credentials';
 import { describe, expect, test } from 'vitest';
 import request from 'supertest';
 import { app } from '../src/server';
@@ -48,7 +49,7 @@ describe('Stories showcase — settings come from the dashboard', () => {
   });
 
   test('super admin authenticates', async () => {
-    const login = await admin.post('/api/admin/auth/login').send({ email: 'admin@ayrovi.tn', password: 'AyroviBeta2026!' });
+    const login = await admin.post('/api/admin/auth/login').send(requireReferenceAdminCredentials());
     expect(login.status).toBe(200);
     csrf = login.body.data.csrfToken;
   });

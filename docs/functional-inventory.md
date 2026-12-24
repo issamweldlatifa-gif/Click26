@@ -54,7 +54,7 @@
 |---|---|---|
 |أساس التطبيق|TypeScript، NestJS، pnpm/Turborepo؛ وNext.js للويب؛ Expo/React Native للهاتف بعد القياس|اتجاهات/قرارات موثقة في ADR-001؛ لا تثبت وحدها نشر التطبيقات. `ADR-004` يضبط إنتاجاً غير منفذ وغير مختبر.|
 |البيانات والمهام|PostgreSQL، Prisma، Redis-compatible، BullMQ، pgvector|مراجع أو خيارات تصميم؛ لا قاعدة إنتاج أو Redis مثبتة في سجل الأصول.|
-|الاستضافة والنطاقات|Render/`render.yaml` للـstaging؛ AWS RDS كبديل؛ Cloudflare DNS/WAF|`render.yaml` وصف إعداد، لا إثبات نشر إنتاجي؛ بقية الأسماء خيارات مدونة لا عقود أو مشتريات.|
+|الاستضافة والنطاقات|Render ظهر في مسودة staging قديمة حُذفت؛ AWS RDS وCloudflare DNS/WAF أسماء مرشحة في الوثائق|لا مزود أو حساب أو منطقة مختار؛ الأسماء خيارات مدونة وليست عقوداً أو مشتريات أو نشرًا.|
 |الوسائط والرسائل|S3/CloudFront/Sharp، Mux أو Cloudflare Stream، SES أو Resend، FCM/APNs، WhatsApp Cloud، SMS تونسي|خيارات محتملة؛ غير مفعلة/غير مختارة في سجل الأصول.|
 |المراقبة والبحث والذكاء|Sentry/OpenTelemetry، PostHog/Matomo، Typesense/OpenSearch، SigLIP/OpenCLIP، FastAPI/PyTorch|مقترحات أو دراسات مشروطة؛ لا خدمة أو مزود AI مختار.|
 

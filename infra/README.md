@@ -1,7 +1,9 @@
-# Infrastructure · SAD V1.1
+# Infrastructure scaffold
 
-هذا Scaffold يحدد مكان ملفات البنية المستقبلية فقط. لا حساب سحابي أو مورد أو شبكة أو عنقود أو سر إنتاجي أُنشئ.
+`infra/` contains documentation-only destinations for future Terraform, Kubernetes, Helm, and Istio work. No cloud provider, region, storage service, account, cluster, or production secret has been selected or created.
 
-- لا اختيار لمزود سحابي أو تخزين كائني (R2/S3 وغيرهما مفتوح).
-- أي تنفيذ Terraform/Kubernetes/Helm/Istio يحتاج مراجعة أمنية وخطة رجوع واعتماداً منفصلاً.
-- مراجعة `@issamweldlatifa-gif` مطلوبة في CODEOWNERS؛ تفعيلها إلزامياً ينتظر Branch Protection ومراجعات GitHub.
+There is deliberately no active provider-specific deployment manifest. The earlier Render staging draft was removed because Render has not been selected. This repository change creates no cloud resources and authorizes no deployment.
+
+Before introducing executable infrastructure, require a provider decision/ADR, a least-privilege identity and secret plan, data-residency and cost review, migration and rollback plan, tested backup/restore, health/observability plan, and explicit release approval. Finance remains isolated; real-money processing remains on HOLD until J42 and the professional/legal gates are closed.
+
+`CODEOWNERS` routes review requests for this directory, but GitHub enforces those reviews only if the owner enables the corresponding branch-protection rules.

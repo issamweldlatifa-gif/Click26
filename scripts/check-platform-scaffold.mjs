@@ -45,20 +45,30 @@ for (const readme of requiredReadmes) {
 
 const owners = readFileSync(".github/CODEOWNERS", "utf8");
 for (const rule of [
+  "/.github/workflows/ @issamweldlatifa-gif",
+  "/apps/api/src/modules/identity/ @issamweldlatifa-gif",
+  "/apps/api/src/modules/audit/ @issamweldlatifa-gif",
+  "/services/commerce-orders/ @issamweldlatifa-gif",
   "/services/fin-ledger/ @issamweldlatifa-gif",
+  "/tests/postgres/ @issamweldlatifa-gif",
   "/infra/ @issamweldlatifa-gif",
   "/packages/api-contracts/ @issamweldlatifa-gif",
+  "/packages/shared-utils/ @issamweldlatifa-gif",
+  "/pnpm-lock.yaml @issamweldlatifa-gif",
 ]) {
   assert.ok(owners.split(/\r?\n/).some((line) => line.trim() === rule), `Missing CODEOWNERS rule: ${rule}`);
 }
-assert.match(owners, /Enforcement requires GitHub branch protection/i, "CODEOWNERS enforcement caveat must remain documented");
+assert.match(owners, /branch\s+protection\s+explicitly\s+requires\s+CODEOWNER\s+reviews/i, "CODEOWNERS enforcement caveat must remain documented");
 
 const workspace = readFileSync("pnpm-workspace.yaml", "utf8");
 assert.match(workspace, /^\s*-\s*services\/\*\s*$/m, "pnpm workspace must include services/*");
 assert.match(workspace, /^\s*-\s*packages\/\*\s*$/m, "pnpm workspace must include packages/*");
 
 const rootPackage = JSON.parse(readFileSync("package.json", "utf8"));
+assert.equal(rootPackage.packageManager, "pnpm@10.34.10", "The tested pnpm version must stay exact and documented");
+assert.equal(rootPackage.engines?.node, ">=22 <23", "The repository Node line must match .nvmrc and CI");
 assert.equal(rootPackage.scripts["check:platform"], "node scripts/check-platform-scaffold.mjs");
+assert.equal(rootPackage.scripts["check:docs"], "node scripts/check-docs.mjs");
 assert.equal(rootPackage.scripts["test:e2e-rejeu"], "node --test tests/e2e-rejeu/*.test.mjs");
 assert.equal(rootPackage.scripts["test:commerce-orders"], "node --test services/commerce-orders/test/*.test.mjs");
 assert.equal(rootPackage.scripts["test:fin-ledger"], "node --test services/fin-ledger/test/*.test.mjs");
@@ -144,10 +154,32 @@ for (const path of [
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
 assert.ok(workflow.includes("pnpm check:platform"), "CI must run the platform scaffold check");
+assert.ok(workflow.includes("pnpm check:docs"), "CI must run local Markdown/link validation");
 assert.ok(workflow.includes("pnpm test:commerce-orders"), "CI must run the Sprint 1 commerce-orders suite");
-assert.ok(workflow.includes("pnpm test:fin-ledger"), "CI must run the Sprint 2 FIN Ledger suite");
+assert.ok(!workflow.includes("pnpm test:fin-ledger"), "CI must not run the FIN unit suite twice; pnpm test already includes it");
 assert.ok(workflow.includes("pnpm test:e2e-rejeu"), "CI must run the contract Rejeu suite");
 assert.doesNotMatch(workflow, /^\s*-\s*run:.*(?:terraform apply|kubectl apply|pnpm deploy)\b/im, "Foundation CI must not deploy infrastructure or production");
+assert.equal(existsSync("render.yaml"), false, "No provider-specific deployment manifest may imply an unselected provider");
+assert.ok(existsSync(".github/dependabot.yml"), "Dependency update automation must remain configured");
+assert.ok(existsSync(".github/SECURITY.md"), "Public vulnerability reporting instructions must remain available");
+
+for (const workflowPath of [".github/workflows/ci.yml", ".github/workflows/finance-postgres.yml"]) {
+  const contents = readFileSync(workflowPath, "utf8");
+  for (const action of ["actions/checkout", "pnpm/action-setup", "actions/setup-node"]) {
+    assert.match(contents, new RegExp(`uses: ${action}@[0-9a-f]{40}`), `${workflowPath} must pin ${action} to a full commit SHA`);
+  }
+  assert.match(contents, /persist-credentials:\s*false/, `${workflowPath} must not persist the checkout token`);
+}
+
+const apiMain = readFileSync("apps/api/src/main.ts", "utf8");
+assert.match(apiMain, /isIdentityExperimentEnabled\(\)\s*\?\s*\(await import\("\.\/modules\/identity\.module"\)\)\.IdentityModule\s*:\s*undefined/, "IdentityModule must be dynamically imported only behind the local experiment flag");
+assert.doesNotMatch(apiMain, /import\s*\{\s*IdentityModule\s*\}\s*from/, "IdentityModule must not be evaluated by a static import when its experiment is disabled");
+for (const path of [
+  "apps/api/src/core/server-config.js",
+  "apps/api/src/core/server-config.test.js",
+]) {
+  assert.ok(existsSync(path), `Missing API server configuration guard: ${path}`);
+}
 
 const skeletonIndex = readFileSync("docs/archive/walking-skeleton/README.md", "utf8");
 assert.ok(skeletonIndex.includes("apps/api/src/core/"), "Walking Skeleton index must point to the original source");

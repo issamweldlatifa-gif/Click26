@@ -1,5 +1,16 @@
-# Draft owners for sensitive paths. Enforcement requires GitHub branch protection
-# with required CODEOWNER reviews; this file alone does not enforce review rules.
-/services/fin-ledger/ @issamweldlatifa-gif
+# Review routing only. Branch protection explicitly requires CODEOWNER reviews for enforcement.
+/.github/workflows/ @issamweldlatifa-gif
+/.github/CODEOWNERS @issamweldlatifa-gif
 /infra/ @issamweldlatifa-gif
+/apps/api/src/modules/identity/ @issamweldlatifa-gif
+/apps/api/src/modules/audit/ @issamweldlatifa-gif
 /packages/api-contracts/ @issamweldlatifa-gif
+/packages/shared-utils/ @issamweldlatifa-gif
+/services/commerce-orders/ @issamweldlatifa-gif
+/services/fin-ledger/ @issamweldlatifa-gif
+/tests/postgres/ @issamweldlatifa-gif
+/package.json @issamweldlatifa-gif
+/pnpm-lock.yaml @issamweldlatifa-gif
+/pnpm-workspace.yaml @issamweldlatifa-gif
+/.npmrc @issamweldlatifa-gif
+/.nvmrc @issamweldlatifa-gif

@@ -6,13 +6,15 @@
  * ne change QU'À la publication. Les brouillons n'y apparaissent jamais.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { requireReferenceAdminCredentials } from '../test-utils/admin-credentials';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, db } from '../src/server';
 
-const suffix = Date.now().toString(36);
+const suffix = randomUUID();
 const tomorrow = new Date(Date.now() + 24 * 3600e3).toISOString();
 const yesterday = new Date(Date.now() - 24 * 3600e3).toISOString();
 const twoDaysAgo = new Date(Date.now() - 48 * 3600e3).toISOString();
@@ -25,13 +27,13 @@ describe('Hero — brouillons, aperçu et publication (Admin)', () => {
   const uploadedFiles: string[] = [];
 
   beforeAll(async () => {
-    const login = await admin.post('/api/admin/auth/login').send({ email: 'admin@ayrovi.tn', password: 'AyroviBeta2026!' });
+    const login = await admin.post('/api/admin/auth/login').send(requireReferenceAdminCredentials());
     expect(login.status).toBe(200);
     csrf = login.body.data.csrfToken as string;
 
     // Compte sans droit d'écriture sur le contenu (commandes uniquement).
-    const email = `hero-orders-${suffix}@test.ayrovi.tn`;
-    const password = 'HeroOrders2026!x';
+    const email = `hero-orders-${suffix}@example.invalid`;
+    const password = randomUUID();
     const created = await admin.post('/api/admin/users').set('x-csrf-token', csrf)
       .send({ name: 'Hero orders', email, password, role: 'ORDER_MANAGER' });
     expect(created.status, JSON.stringify(created.body)).toBe(201);

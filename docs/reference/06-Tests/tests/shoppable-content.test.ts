@@ -8,6 +8,7 @@
  *  • la migration est additive : les lignes existantes sont `normal`.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { requireReferenceAdminCredentials } from '../test-utils/admin-credentials';
 import request from 'supertest';
 import { app, db } from '../src/server';
 import {
@@ -75,7 +76,7 @@ describe('parcours serveur — admin + lecture publique', () => {
   const PAST = '2026-01-01T00:00:00.000Z';
 
   beforeAll(async () => {
-    const login = await admin.post('/api/admin/auth/login').send({ email: 'admin@ayrovi.tn', password: 'AyroviBeta2026!' });
+    const login = await admin.post('/api/admin/auth/login').send(requireReferenceAdminCredentials());
     expect(login.status).toBe(200);
     csrf = login.body.data.csrfToken;
     const now = new Date().toISOString();

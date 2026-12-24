@@ -12,10 +12,11 @@ import {
   Param,
   Post,
 } from "@nestjs/common";
+import type { Type } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { apiBindHost, isDemoSkeletonEnabled } from "./core/demo-gate";
+import { isDemoSkeletonEnabled, isIdentityExperimentEnabled } from "./core/demo-gate";
+import { apiBindHost, apiPort } from "./core/server-config";
 import { createDemoCore, SkeletonError } from "./core/runtime";
-import { IdentityModule } from "./modules/identity.module";
 import { CatalogModule } from "./modules/catalog.module";
 import { OrdersModule } from "./modules/orders.module";
 import { InventoryModule } from "./modules/inventory.module";
@@ -111,12 +112,29 @@ class WalkingSkeletonController {
   }
 }
 
-@Module({ imports: [IdentityModule, CatalogModule, OrdersModule, InventoryModule, WarehouseModule, TransportPointsModule, NotificationsModule], controllers: [Health, WalkingSkeletonController] })
-class AppModule {}
+function createAppModule(identityModule?: Type) {
+  const appImports: Type[] = [
+    CatalogModule,
+    OrdersModule,
+    InventoryModule,
+    WarehouseModule,
+    TransportPointsModule,
+    NotificationsModule,
+  ];
+  if (identityModule) appImports.unshift(identityModule);
+
+  @Module({ imports: appImports, controllers: [Health, WalkingSkeletonController] })
+  class AppModule {}
+  return AppModule;
+}
 
 async function main() {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(Number(process.env.PORT || process.env.API_PORT || 3001), apiBindHost());
+  const identityModule = isIdentityExperimentEnabled()
+    ? (await import("./modules/identity.module")).IdentityModule
+    : undefined;
+  const app = await NestFactory.create(createAppModule(identityModule));
+  app.enableShutdownHooks();
+  await app.listen(apiPort(), apiBindHost());
 }
 
 void main();
