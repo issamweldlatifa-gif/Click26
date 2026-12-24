@@ -4,19 +4,21 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc",
-    "test": "node --test src/core/*.test.js",
+    "test": "node --test src/core/*.test.js src/modules/identity/*.test.js",
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@c26/pg-store": "workspace:*",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
+    "@simplewebauthn/server": "14.2.1",
     "reflect-metadata": "^0.2",
     "rxjs": "^7"
   },
   "devDependencies": {
-    "typescript": "^5.9",
+    "@types/node": "^22",
     "tsx": "^4",
-    "@types/node": "^22"
+    "typescript": "^5.9"
   }
 }

@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E1-05 · نموذج بصري v1 — Click26</title>
+<style>
+:root{
+  --c-brand:#1B77F2;
+  --c-primary:#1455B2;
+  --c-ink:#18314B;
+  --c-surface:#EDF5FF;
+  --c-white:#FFFFFF;
+  --c-error:#B3261E; /* حالة مشتقة موثقة: خطأ */
+  --c-line:color-mix(in srgb, var(--c-ink) 16%, var(--c-white));
+  --c-muted:color-mix(in srgb, var(--c-ink) 62%, var(--c-white));
+  --c-disabled-bg:color-mix(in srgb, var(--c-ink) 10%, var(--c-white));
+  --c-disabled-fg:color-mix(in srgb, var(--c-ink) 38%, var(--c-white));
+  --s1:4px; --s2:8px; --s3:16px; --s4:24px; --s5:32px;
+  --r-cta:999px; --r-control:12px; --r-card:16px; --r-sheet:32px; --r-media:0;
+  --touch:44px; --control-h:48px; --content-max:1280px;
+  --lh-body:1.4; --lh-body-ar:1.55; --lh-head:1.18; --lh-head-ar:1.42;
+  --font-stack:"Zalando Sans","Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:var(--font-stack); font-weight:500; font-size:16px;
+  line-height:var(--lh-body); color:var(--c-ink); background:var(--c-white);
+}
+:lang(ar) body{line-height:var(--lh-body-ar)}
+h1,h2,h3{margin:0; font-weight:650; line-height:var(--lh-head)}
+:lang(ar) h1,:lang(ar) h2,:lang(ar) h3{line-height:var(--lh-head-ar)}
+p{margin:0}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--c-brand); outline-offset:2px}
+.wrap{max-width:var(--content-max); margin-inline:auto; padding-inline:var(--s3)}
+@media(min-width:768px){.wrap{padding-inline:var(--s4)}}
+
+/* شريط إعلان النموذج */
+.m-banner{
+  background:var(--c-primary); color:var(--c-white); text-align:center;
+  font-size:13px; font-weight:600; padding:var(--s2) var(--s3);
+}
+
+/* ترويسة الموقع العينة */
+.site-head{position:sticky; top:0; z-index:10; background:var(--c-white); border-bottom:1px solid var(--c-line)}
+.site-head__in{display:flex; align-items:center; gap:var(--s4); min-height:64px}
+.wordmark{font-size:22px; font-weight:750; color:var(--c-primary); letter-spacing:0; text-decoration:none}
+.site-nav{display:flex; gap:var(--s4); margin-inline-start:auto}
+.site-nav a{color:var(--c-ink); text-decoration:none; font-size:15px}
+.site-nav a:hover{color:var(--c-brand)}
+.head-actions{display:flex; align-items:center; gap:var(--s2)}
+@media(max-width:640px){.site-nav{display:none}}
+
+/* أزرار */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
+  min-height:var(--control-h); min-width:var(--touch); padding:10px 22px;
+  border-radius:var(--r-control); border:1px solid transparent;
+  font-size:16px; font-weight:650; line-height:1.2; cursor:pointer; text-decoration:none;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+.btn-primary{background:var(--c-brand); color:var(--c-white); border-radius:var(--r-cta)}
+.btn-primary:hover{background:var(--c-primary)}
+.btn-secondary{background:var(--c-white); color:var(--c-primary); border-color:var(--c-line)}
+.btn-secondary:hover{border-color:var(--c-brand); color:var(--c-brand)}
+.btn-ghost{background:transparent; color:var(--c-primary)}
+.btn-ghost:hover{background:var(--c-surface)}
+.btn-danger{background:var(--c-error); color:var(--c-white)}
+.btn-danger:hover{background:color-mix(in srgb, var(--c-error) 82%, var(--c-ink))}
+.btn[disabled]{background:var(--c-disabled-bg); color:var(--c-disabled-fg); border-color:var(--c-line); cursor:not-allowed}
+.btn-icon{
+  width:var(--touch); height:var(--touch); min-height:var(--touch); padding:0;
+  border-radius:var(--r-cta); background:transparent; color:var(--c-ink); position:relative;
+}
+.btn-icon:hover{background:var(--c-surface)}
+.cart-count{
+  position:absolute; top:2px; inset-inline-end:2px; min-width:18px; height:18px;
+  padding:0 4px; border-radius:var(--r-cta); background:var(--c-brand); color:var(--c-white);
+  font-size:11px; font-weight:700; line-height:18px; text-align:center;
+}
+.btn .ic{flex:none}
+
+/* أيقونات */
+.ic{display:inline-block; vertical-align:middle; flex:none}
+[dir="rtl"] .flip{transform:scaleX(-1)}
+@keyframes c26spin{to{transform:rotate(360deg)}}
+.spin{animation:c26spin 1s linear infinite; transform-origin:center}
+@keyframes c26pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pulse{animation:c26pulse 1.4s ease-in-out infinite}
+
+/* Hero العينة */
+.hero{background:var(--c-surface); border-bottom:1px solid var(--c-line)}
+.hero__in{display:grid; gap:var(--s5); padding-block:var(--s5)}
+@media(min-width:900px){.hero__in{grid-template-columns:1.1fr .9fr; align-items:center; padding-block:48px}}
+.eyebrow{font-size:13px; font-weight:700; color:var(--c-primary)}
+.hero h1{font-size:clamp(40px,6vw,64px); font-weight:750; margin-top:var(--s2)}
+.hero__sub{margin-top:var(--s3); font-size:18px; color:var(--c-muted); max-width:52ch}
+.hero__cta{display:flex; flex-wrap:wrap; gap:var(--s3); margin-top:var(--s4)}
+.hero-media{
+  border-radius:var(--r-media); min-height:260px; display:grid; place-items:center; text-align:center;
+  padding:var(--s4); color:var(--c-primary);
+  background:linear-gradient(135deg, var(--c-brand), var(--c-primary));
+}
+.hero-media .ph{color:var(--c-white)}
+.hero-media .ph .ic{opacity:.9}
+.hero-media p{margin-top:var(--s2); font-size:14px; font-weight:600}
+
+/* بحث وتصفية (ظاهرية فقط) */
+.shop-tools{display:flex; flex-wrap:wrap; gap:var(--s3); align-items:flex-end; margin-top:var(--s5)}
+.field{display:flex; flex-direction:column; gap:var(--s1); flex:1 1 220px}
+.field label{font-size:14px; font-weight:650}
+.input,.select,.textarea{
+  width:100%; min-height:var(--control-h); padding:10px 14px;
+  border:1px solid var(--c-line); border-radius:var(--r-control);
+  background:var(--c-white); color:var(--c-ink); font:inherit; font-size:16px;
+}
+.textarea{min-height:96px; resize:vertical}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--c-brand); outline:2px solid var(--c-brand); outline-offset:1px}
+.input[aria-invalid="true"],.textarea[aria-invalid="true"]{border-color:var(--c-error)}
+.field-err{display:flex; align-items:center; gap:var(--s1); color:var(--c-error); font-size:13px; font-weight:600}
+.select-wrap{position:relative}
+.select{appearance:none; padding-inline-end:40px}
+.select-wrap .ic{position:absolute; top:50%; inset-inline-end:12px; transform:translateY(-50%); pointer-events:none; color:var(--c-muted)}
+
+/* بطاقات المنتجات (بيانات وهمية) */
+.section{padding-block:var(--s5)}
+.section-head{max-width:42rem}
+.section-head .eyebrow{letter-spacing:0}
+.section-head h2{font-size:clamp(22px,3vw,26px); margin-top:var(--s1)}
+.section-head p{margin-top:var(--s2); color:var(--c-muted); font-size:15px}
+.fake-note{
+  display:inline-flex; align-items:center; gap:var(--s1); margin-top:var(--s3);
+  background:var(--c-surface); color:var(--c-primary); border:1px dashed var(--c-brand);
+  border-radius:var(--r-cta); padding:4px 12px; font-size:13px; font-weight:650;
+}
+.prod-grid{display:grid; gap:var(--s4); grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); margin-top:var(--s4)}
+.prod-card{
+  border:1px solid var(--c-line); border-radius:var(--r-card); background:var(--c-white);
+  overflow:hidden; display:flex; flex-direction:column;
+}
+.prod-media{
+  border-radius:0; aspect-ratio:4/3; display:grid; place-items:center; color:var(--c-primary);
+  background:linear-gradient(150deg, var(--c-surface), color-mix(in srgb, var(--c-brand) 22%, var(--c-white)));
+}
+.prod-body{padding:var(--s3); display:flex; flex-direction:column; gap:var(--s2); flex:1}
+.prod-cat{font-size:13px; font-weight:600; color:var(--c-muted)}
+.prod-name{font-size:15px; font-weight:650; line-height:1.4}
+:lang(ar) .prod-name{line-height:1.55}
+.prod-foot{margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:var(--s2)}
+.badge{
+  display:inline-flex; align-items:center; gap:4px; border-radius:var(--r-cta);
+  padding:3px 10px; font-size:12px; font-weight:700; line-height:1.4; border:1px solid var(--c-line);
+  background:var(--c-white); color:var(--c-ink); width:max-content;
+}
+.badge-new{background:var(--c-surface); border-color:var(--c-brand); color:var(--c-primary)}
+.badge-promo{background:var(--c-white); border-color:var(--c-error); color:var(--c-error)}
+.price{display:inline-flex; align-items:baseline; gap:6px; font-weight:600}
+.price .amt{font-size:18px; font-weight:650; color:var(--c-ink)}
+.price .cur{font-size:13px; color:var(--c-muted); font-weight:600}
+.price-old{font-size:14px; color:var(--c-muted); text-decoration:line-through}
+
+/* أقسام نظام التصميم */
+.ds-block{border-top:1px solid var(--c-line); padding-block:var(--s5)}
+.ds-title{font-size:clamp(22px,3vw,26px)}
+.ds-sub{margin-top:var(--s2); color:var(--c-muted); max-width:72ch}
+.sw-grid{display:grid; gap:var(--s3); grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); margin-top:var(--s4)}
+.sw{border:1px solid var(--c-line); border-radius:var(--r-card); overflow:hidden; background:var(--c-white)}
+.sw-color{height:72px}
+.sw-meta{padding:var(--s2) var(--s3); font-size:13px}
+.sw-meta b{display:block; font-size:14px}
+.sw-meta code{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:var(--c-muted)}
+.sw-focus{height:72px; display:grid; place-items:center; background:var(--c-white)}
+.sw-focus span{border:2px solid var(--c-brand); border-radius:var(--r-control); padding:4px 12px; font-size:13px; font-weight:650}
+
+.type-rows{margin-top:var(--s4); display:flex; flex-direction:column; gap:var(--s4)}
+.type-row{display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s3); border-bottom:1px dashed var(--c-line); padding-bottom:var(--s3)}
+.type-spec{font-size:12px; color:var(--c-muted); font-weight:600; min-width:150px}
+.t-hero{font-size:clamp(40px,6vw,64px); font-weight:750}
+.t-page{font-size:clamp(28px,4vw,36px); font-weight:700}
+.t-section{font-size:clamp(22px,3vw,26px); font-weight:650}
+.t-product{font-size:15px; font-weight:500}
+.t-body{font-size:16px; font-weight:500}
+
+.space-rows{margin-top:var(--s4); display:flex; flex-direction:column; gap:var(--s2)}
+.space-row{display:flex; align-items:center; gap:var(--s3); font-size:13px; font-weight:600}
+.space-bar{height:16px; background:var(--c-brand); border-radius:4px}
+.rad-row{display:flex; flex-wrap:wrap; gap:var(--s3); margin-top:var(--s4)}
+.rad-demo{
+  width:120px; height:88px; border:1px solid var(--c-primary); background:var(--c-surface);
+  display:grid; place-items:center; font-size:12px; font-weight:700; color:var(--c-primary); text-align:center; padding:var(--s1);
+}
+.chips{display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s4)}
+.chip{border:1px solid var(--c-line); border-radius:var(--r-cta); padding:6px 14px; font-size:13px; font-weight:650; background:var(--c-white)}
+.chip code{font-family:ui-monospace,Menlo,Consolas,monospace; color:var(--c-primary)}
+
+.comp-row{display:flex; flex-wrap:wrap; gap:var(--s3); align-items:center; margin-top:var(--s4)}
+.divider{height:1px; background:var(--c-line); margin-block:var(--s4)}
+.form-grid{display:grid; gap:var(--s3); grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); margin-top:var(--s4)}
+.sheet-demo{
+  margin-top:var(--s4); border:1px solid var(--c-line); border-radius:var(--r-sheet);
+  background:var(--c-surface); padding:var(--s4); max-width:520px;
+}
+.sheet-demo p{color:var(--c-muted); font-size:14px}
+
+.state-box{
+  border:1px solid var(--c-line); border-radius:var(--r-card); background:var(--c-white);
+  padding:var(--s5) var(--s4); text-align:center; display:flex; flex-direction:column; align-items:center; gap:var(--s2);
+}
+.state-ic{
+  width:56px; height:56px; border-radius:var(--r-cta); display:grid; place-items:center;
+  background:var(--c-surface); color:var(--c-primary); border:1px solid var(--c-line);
+}
+.state-ic.err{background:color-mix(in srgb, var(--c-error) 10%, var(--c-white)); color:var(--c-error); border-color:color-mix(in srgb, var(--c-error) 35%, var(--c-white))}
+.state-box h3{font-size:16px}
+.state-box p{color:var(--c-muted); font-size:14px; max-width:38ch}
+.states-grid{display:grid; gap:var(--s3); grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); margin-top:var(--s4)}
+.skel{border-radius:var(--r-card); border:1px solid var(--c-line); padding:var(--s3); background:var(--c-white)}
+.skel-bar{height:14px; border-radius:6px; background:var(--c-surface); margin-bottom:var(--s2)}
+.skel-media{height:110px; border-radius:var(--r-media); background:var(--c-surface); margin-bottom:var(--s3)}
+
+.icons-row{display:flex; flex-wrap:wrap; gap:var(--s3); margin-top:var(--s4)}
+.icon-cell{
+  width:96px; border:1px solid var(--c-line); border-radius:var(--r-card); background:var(--c-white);
+  padding:var(--s3) var(--s1); display:flex; flex-direction:column; align-items:center; gap:var(--s2);
+}
+.icon-cell span{font-size:12px; font-weight:600; color:var(--c-muted); text-align:center}
+.dark-note{
+  margin-top:var(--s4); border:1px dashed var(--c-primary); border-radius:var(--r-card);
+  background:var(--c-surface); color:var(--c-primary); padding:var(--s3) var(--s4);
+  font-weight:650; font-size:15px;
+}
+.site-foot{background:var(--c-ink); color:var(--c-surface)}
+.site-foot__in{padding-block:var(--s5); display:flex; flex-wrap:wrap; gap:var(--s4); align-items:center}
+.site-foot .wordmark{color:var(--c-white)}
+.site-foot p{font-size:13px; color:color-mix(in srgb, var(--c-surface) 75%, var(--c-white))}
+.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<div class="m-banner" data-i18n="banner">E1-05 · نموذج بصري v1 · AR/FR · مرجع ayrovi_beta1 (جرد المرحلة 1) · بانتظار اعتماد صريح قبل أي تنفيذ · B-06 مفتوح</div>
+
+<header class="site-head">
+  <div class="wrap site-head__in">
+    <a class="wordmark" href="#" onclick="return false">Click26</a>
+    <nav class="site-nav" aria-label="Club26">
+      <a href="#" onclick="return false" data-i18n="navHome">الرئيسية</a>
+      <a href="#" onclick="return false" data-i18n="navProducts">المنتجات</a>
+      <a href="#" onclick="return false" data-i18n="navOffers">العروض</a>
+      <a href="#" onclick="return false" data-i18n="navContact">تواصل</a>
+    </nav>
+    <div class="head-actions">
+      <button class="btn btn-icon" type="button" data-i18n-aria="cartAria" aria-label="سلة التسوق">
+        <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 8h16v13H4V8ZM8 9V6a4 4 0 0 1 8 0v3"/></svg>
+        <span class="cart-count" aria-hidden="true">2</span>
+      </button>
+      <button class="btn btn-secondary" type="button" id="langToggle" aria-label="التبديل إلى الفرنسية">Français</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- صفحة رئيسية عينة -->
+  <section class="hero">
+    <div class="wrap hero__in">
+      <div>
+        <span class="badge badge-new" data-i18n="sampleTag">صفحة رئيسية — عينة</span>
+        <p class="eyebrow" style="margin-top:16px" data-i18n="heroEyebrow">تسوّق بثقة. في كل نقرة</p>
+        <h1 data-i18n="heroTitle">كل ما تحتاجه، بثقة</h1>
+        <p class="hero__sub" data-i18n="heroSub">نموذج بصري لصفحة رئيسية عيّنة بنظام تصميم Click26 الأزرق. البيانات وهمية للعرض فقط.</p>
+        <div class="hero__cta">
+          <a class="btn btn-primary" href="#" onclick="return false"><span data-i18n="heroCta1">تسوّق الآن</span>
+            <svg class="ic flip" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg></a>
+          <a class="btn btn-secondary" href="#" onclick="return false" data-i18n="heroCta2">اكتشف المجموعة</a>
+        </div>
+      </div>
+      <div class="hero-media" role="img" aria-label="صورة بديلة">
+        <div class="ph">
+          <svg class="ic" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg>
+          <p data-i18n="heroMedia">مساحة صورة بديلة — بلا وسائط حقيقية</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" style="padding-top:0">
+    <form class="shop-tools" onsubmit="return false" role="search">
+      <div class="field">
+        <label for="q" data-i18n="searchLabel">بحث المنتجات</label>
+        <input class="input" id="q" type="search" data-i18n-ph="searchPh" placeholder="ابحث عن منتج…">
+      </div>
+      <div class="field" style="flex:0 1 220px">
+        <label for="cat" data-i18n="catAll">كل الفئات</label>
+        <div class="select-wrap">
+          <select class="select" id="cat">
+            <option data-i18n="catAll">كل الفئات</option>
+            <option data-i18n="catElec">إلكترونيات</option>
+            <option data-i18n="catFashion">أزياء</option>
+            <option data-i18n="catAccess">إكسسوارات</option>
+          </select>
+          <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit">
+        <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+        <span data-i18n="searchBtn">بحث</span>
+      </button>
+    </form>
+
+    <div class="section-head" style="margin-top:32px">
+      <h2 data-i18n="productsTitle">منتجات مميزة</h2>
+      <span class="fake-note">
+        <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="7" r="0.85" fill="currentColor" stroke="none"/><path d="M10 11h2v6M10 17h4"/></svg>
+        <span data-i18n="fakeNote">بيانات وهمية معلَنة — للعرض البصري فقط</span>
+      </span>
+    </div>
+
+    <div class="prod-grid">
+      <article class="prod-card">
+        <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+        <div class="prod-body">
+          <span class="badge badge-promo">-25%</span>
+          <span class="prod-cat" data-i18n="catElec">إلكترونيات</span>
+          <h3 class="prod-name" data-i18n="p1n">سماعات لاسلكية</h3>
+          <div class="prod-foot">
+            <span class="price"><span class="price-old"><bdi dir="ltr">199</bdi></span><bdi dir="ltr" class="amt">149</bdi><span class="cur">DT</span></span>
+            <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="prod-card">
+        <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+        <div class="prod-body">
+          <span class="badge badge-new" data-i18n="badgeNew">جديد</span>
+          <span class="prod-cat" data-i18n="catFashion">أزياء</span>
+          <h3 class="prod-name" data-i18n="p2n">حذاء رياضي</h3>
+          <div class="prod-foot">
+            <span class="price"><bdi dir="ltr" class="amt">279</bdi><span class="cur">DT</span></span>
+            <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="prod-card">
+        <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+        <div class="prod-body">
+          <span class="prod-cat" data-i18n="catElec">إلكترونيات</span>
+          <h3 class="prod-name" data-i18n="p3n">ساعة ذكية</h3>
+          <div class="prod-foot">
+            <span class="price"><bdi dir="ltr" class="amt">349</bdi><span class="cur">DT</span></span>
+            <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="prod-card">
+        <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+        <div class="prod-body">
+          <span class="prod-cat" data-i18n="catAccess">إكسسوارات</span>
+          <h3 class="prod-name" data-i18n="p4n">حقيبة ظهر</h3>
+          <div class="prod-foot">
+            <span class="price"><span class="price-old"><bdi dir="ltr">159</bdi></span><bdi dir="ltr" class="amt">119</bdi><span class="cur">DT</span></span>
+            <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="prod-card">
+        <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+        <div class="prod-body">
+          <span class="prod-cat" data-i18n="catAccess">إكسسوارات</span>
+          <h3 class="prod-name" data-i18n="p5n">نظارات شمسية</h3>
+          <div class="prod-foot">
+            <span class="price"><bdi dir="ltr" class="amt">89</bdi><span class="cur">DT</span></span>
+            <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="prod-card">
+        <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+        <div class="prod-body">
+          <span class="badge badge-new" data-i18n="badgeNew">جديد</span>
+          <span class="prod-cat" data-i18n="catFashion">أزياء</span>
+          <h3 class="prod-name" data-i18n="p6n">قميص قطني</h3>
+          <div class="prod-foot">
+            <span class="price"><bdi dir="ltr" class="amt">59</bdi><span class="cur">DT</span></span>
+            <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- نظام التصميم -->
+  <div class="wrap">
+    <section class="ds-block">
+      <h2 class="ds-title" data-i18n="dsTitle">نظام التصميم</h2>
+      <p class="ds-sub" data-i18n="dsSub">إعادة تعبير عن القيم من c26.tokens.json ودليل الهوية — لا نسخ لأي ملف CSS. الأيقونات من رسوم editorial الموجودة للمفاهيم نفسها.</p>
+
+      <h3 style="margin-top:32px;font-size:18px" data-i18n="colorsTitle">الألوان</h3>
+      <p class="ds-sub" data-i18n="colorsNote">خمسة ألوان هوية فقط من c26.tokens.json؛ الباقي حالات مشتقة موثّقة (معطّل، تركيز، خطأ).</p>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-color" style="background:#1B77F2"></div><div class="sw-meta"><b data-i18n="cBrandN">أزرق العلامة</b><code dir="ltr">#1B77F2</code></div></div>
+        <div class="sw"><div class="sw-color" style="background:#1455B2"></div><div class="sw-meta"><b data-i18n="cPrimaryN">الأزرق الأساسي</b><code dir="ltr">#1455B2</code></div></div>
+        <div class="sw"><div class="sw-color" style="background:#18314B"></div><div class="sw-meta"><b data-i18n="cInkN">الحبر</b><code dir="ltr">#18314B</code></div></div>
+        <div class="sw"><div class="sw-color" style="background:#EDF5FF"></div><div class="sw-meta"><b data-i18n="cSurfaceN">السطح</b><code dir="ltr">#EDF5FF</code></div></div>
+        <div class="sw"><div class="sw-color" style="background:#FFFFFF;border-bottom:1px solid #18314B22"></div><div class="sw-meta"><b data-i18n="cWhiteN">الأبيض</b><code dir="ltr">#FFFFFF</code></div></div>
+        <div class="sw"><div class="sw-color" style="background:#B3261E"></div><div class="sw-meta"><b data-i18n="cErrorN">حالة خطأ (مشتقة)</b><code dir="ltr">#B3261E</code></div></div>
+        <div class="sw"><div class="sw-color" style="background:color-mix(in srgb,#18314B 10%,#FFFFFF)"></div><div class="sw-meta"><b data-i18n="cDisabledN">حالة معطّل (مشتقة)</b><code dir="ltr">ink 10%</code></div></div>
+        <div class="sw"><div class="sw-focus"><span data-i18n="cFocusN">حلقة تركيز مرئية (مشتقة)</span></div><div class="sw-meta"><b data-i18n="cFocusN2">تركيز</b><code dir="ltr">2px #1B77F2</code></div></div>
+      </div>
+
+      <h3 style="margin-top:40px;font-size:18px" data-i18n="typeTitle">الخطوط والسلّم الطباعي</h3>
+      <p class="ds-sub" data-i18n="typeNote">Zalando Sans للاتيني والأرقام وNoto Sans Arabic للعربية، بترتيب بدائل النظام. لا ملفات خطوط منسوخة في هذا النموذج.</p>
+      <div class="type-rows">
+        <div class="type-row"><span class="type-spec" dir="ltr">Hero · 40–64 / 750</span><span class="t-hero" data-i18n="sHero">تسوّق بثقة. في كل نقرة</span></div>
+        <div class="type-row"><span class="type-spec" dir="ltr">Page · 28–36 / 700</span><span class="t-page" data-i18n="sPage">عنوان صفحة رئيسية</span></div>
+        <div class="type-row"><span class="type-spec" dir="ltr">Section · 22–26 / 650</span><span class="t-section" data-i18n="sSection">عنوان قسم</span></div>
+        <div class="type-row"><span class="type-spec" dir="ltr">Product · 15 / 500</span><span class="t-product" data-i18n="sProduct">اسم منتج تجريبي</span></div>
+        <div class="type-row"><span class="type-spec" dir="ltr">Body · 16 / 500</span><span class="t-body" data-i18n="sBody">نص أساسي لقراءة مريحة في العربية والفرنسية.</span></div>
+      </div>
+
+      <h3 style="margin-top:40px;font-size:18px" data-i18n="spacingTitle">المسافات والهندسة</h3>
+      <p class="ds-sub" data-i18n="spacingNote">مسافات 4–8–16–24–32 · هدف لمس أدنى 44 · ارتفاع تحكم 48 · عرض محتوى أقصى 1280.</p>
+      <div class="space-rows">
+        <div class="space-row"><span dir="ltr">4</span><span class="space-bar" style="width:4px"></span></div>
+        <div class="space-row"><span dir="ltr">8</span><span class="space-bar" style="width:8px"></span></div>
+        <div class="space-row"><span dir="ltr">16</span><span class="space-bar" style="width:16px"></span></div>
+        <div class="space-row"><span dir="ltr">24</span><span class="space-bar" style="width:24px"></span></div>
+        <div class="space-row"><span dir="ltr">32</span><span class="space-bar" style="width:32px"></span></div>
+      </div>
+      <div class="rad-row">
+        <div class="rad-demo" style="border-radius:999px" data-i18n="radCta">كبسولة CTA · 999</div>
+        <div class="rad-demo" style="border-radius:12px" data-i18n="radControl">تحكم · 12</div>
+        <div class="rad-demo" style="border-radius:16px" data-i18n="radCard">بطاقة · 16</div>
+        <div class="rad-demo" style="border-radius:32px" data-i18n="radSheet">ورقة · 32</div>
+        <div class="rad-demo" style="border-radius:0" data-i18n="radMedia">وسائط · 0</div>
+      </div>
+      <div class="chips">
+        <span class="chip"><code dir="ltr">minTouch 44</code></span>
+        <span class="chip"><code dir="ltr">controlHeight 48</code></span>
+        <span class="chip"><code dir="ltr">contentMax 1280</code></span>
+        <span class="chip"><code dir="ltr">icon 24 / 1.5</code></span>
+      </div>
+      <div class="sheet-demo">
+        <h3 style="font-size:16px" data-i18n="radSheetT">سطح ورقة (نصف قطر 32)</h3>
+        <p data-i18n="radSheetS">مثال على نصف قطر الورقة لألواح سفلية أو حوارات كبيرة.</p>
+      </div>
+    </section>
+
+    <section class="ds-block">
+      <h3 class="ds-title" style="font-size:22px" data-i18n="buttonsTitle">الأزرار</h3>
+      <div class="comp-row">
+        <button class="btn btn-primary" type="button" data-i18n="btnPrimary">أساسي</button>
+        <button class="btn btn-secondary" type="button" data-i18n="btnSecondary">ثانوي</button>
+        <button class="btn btn-ghost" type="button" data-i18n="btnGhost">شبحي</button>
+        <button class="btn btn-danger" type="button" data-i18n="btnDanger">خطر</button>
+        <button class="btn btn-primary" type="button" disabled data-i18n="btnDisabled">معطّل</button>
+        <button class="btn btn-icon" type="button" data-i18n-aria="cartAria" aria-label="سلة التسوق">
+          <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 8h16v13H4V8ZM8 9V6a4 4 0 0 1 8 0v3"/></svg>
+        </button>
+        <button class="btn btn-icon" type="button" data-i18n-aria="closeAria" aria-label="إغلاق">
+          <svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+      <h3 style="font-size:22px" data-i18n="fieldsTitle">الحقول</h3>
+      <form class="form-grid" onsubmit="return false">
+        <div class="field">
+          <label for="f-name" data-i18n="fName">الاسم الكامل</label>
+          <input class="input" id="f-name" type="text" data-i18n-ph="phName" placeholder="مثال الاسم">
+        </div>
+        <div class="field">
+          <label for="f-mail" data-i18n="fEmail">البريد الإلكتروني</label>
+          <input class="input" id="f-mail" type="email" aria-invalid="true" dir="ltr" placeholder="name@example.com">
+          <span class="field-err">
+            <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3 22 21H2L12 3ZM12 9v5"/><circle cx="12" cy="17.5" r="0.85" fill="currentColor" stroke="none"/></svg>
+            <span data-i18n="fErrorTxt">يُرجى إدخال بريد إلكتروني صحيح.</span>
+          </span>
+        </div>
+        <div class="field">
+          <label for="f-city" data-i18n="fCity">المدينة</label>
+          <div class="select-wrap">
+            <select class="select" id="f-city">
+              <option data-i18n="cityTunis">تونس</option>
+              <option data-i18n="citySfax">صفاقس</option>
+              <option data-i18n="citySousse">سوسة</option>
+            </select>
+            <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-msg" data-i18n="fMsg">رسالتك</label>
+          <textarea class="textarea" id="f-msg" data-i18n-ph="phMsg" placeholder="اكتب رسالتك…"></textarea>
+        </div>
+      </form>
+
+      <div class="divider"></div>
+      <h3 style="font-size:22px" data-i18n="badgesTitle">الشارات والسعر</h3>
+      <div class="comp-row">
+        <span class="badge badge-new" data-i18n="badgeNew">جديد</span>
+        <span class="badge badge-promo">-25%</span>
+        <span class="badge" data-i18n="bStd">قياسي</span>
+        <span class="price"><span class="price-old"><bdi dir="ltr">199</bdi></span><bdi dir="ltr" class="amt">149</bdi><span class="cur">DT</span></span>
+      </div>
+      <p class="ds-sub" data-i18n="priceCaption">سعر بعملة DT وأرقام معزولة الاتجاه (bdi).</p>
+
+      <div class="divider"></div>
+      <h3 style="font-size:22px" data-i18n="cardTitle">بطاقة منتج</h3>
+      <div style="max-width:320px;margin-top:16px">
+        <article class="prod-card">
+          <div class="prod-media"><svg class="ic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg></div>
+          <div class="prod-body">
+            <span class="badge badge-new" data-i18n="badgeNew">جديد</span>
+            <span class="prod-cat" data-i18n="catElec">إلكترونيات</span>
+            <h3 class="prod-name" data-i18n="p1n">سماعات لاسلكية</h3>
+            <div class="prod-foot">
+              <span class="price"><bdi dir="ltr" class="amt">149</bdi><span class="cur">DT</span></span>
+              <button class="btn btn-primary" type="button" style="min-height:44px;padding:8px 16px" data-i18n="addCart">أضف إلى السلة</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-head">
+        <p class="eyebrow" data-i18n="shEyebrow">قسم عيّنة</p>
+        <h2 data-i18n="shTitle">عنوان قسم عيّنة</h2>
+        <p data-i18n="shSub">نص توضيحي قصير تحت العنوان.</p>
+      </div>
+
+      <div class="divider"></div>
+      <h3 style="font-size:22px" data-i18n="statesTitle">الحالات</h3>
+      <div class="states-grid">
+        <div class="state-box">
+          <span class="state-ic"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></span>
+          <h3 data-i18n="emptyT">لا نتائج بعد</h3>
+          <p data-i18n="emptyS">جرّب توسيع بحثك أو تصفّح الفئات.</p>
+          <button class="btn btn-secondary" type="button" data-i18n="emptyBtn">تصفّح الكل</button>
+        </div>
+        <div class="state-box">
+          <span class="state-ic err"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3 22 21H2L12 3ZM12 9v5"/><circle cx="12" cy="17.5" r="0.85" fill="currentColor" stroke="none"/></svg></span>
+          <h3 data-i18n="errorT">حدث خطأ ما</h3>
+          <p data-i18n="errorS">تعذّر عرض المحتوى الآن. حاول مجدداً.</p>
+          <button class="btn btn-ghost" type="button" data-i18n="errorBtn">إعادة المحاولة</button>
+        </div>
+        <div class="skel pulse" role="status" data-i18n-aria="skelLabel" aria-label="هيكل تحميل">
+          <div class="skel-media"></div>
+          <div class="skel-bar" style="width:70%"></div>
+          <div class="skel-bar" style="width:45%"></div>
+          <div class="skel-bar" style="width:30%"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <h3 style="font-size:22px" data-i18n="iconsTitle">الأيقونات (رسوم editorial)</h3>
+      <p class="ds-sub" data-i18n="iconsNote">رسوم من glyphs.json بشبكة 24 وسماكة 1.5. الاتجاهية فقط تنعكس في RTL.</p>
+      <div class="icons-row">
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span data-i18n="iClose">إغلاق</span></div>
+        <div class="icon-cell"><svg class="ic flip" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M10 5l-7 7 7 7M3 12h18"/></svg><span data-i18n="iBack">رجوع</span></div>
+        <div class="icon-cell"><svg class="ic flip" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span data-i18n="iChevR">التالي</span></div>
+        <div class="icon-cell"><svg class="ic flip" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span data-i18n="iChevL">السابق</span></div>
+        <div class="icon-cell"><svg class="ic flip" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg><span data-i18n="iArrow">متابعة</span></div>
+        <div class="icon-cell"><svg class="ic flip" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m8 3-5 5 5 5M3 8h11a6 6 0 0 1 0 12h-3"/></svg><span data-i18n="iUndo">تراجع</span></div>
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span data-i18n="iSearch">بحث</span></div>
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h18"/></svg><span data-i18n="iMenu">قائمة</span></div>
+        <div class="icon-cell"><svg class="ic spin" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/></svg><span data-i18n="iLoader">تحميل</span></div>
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span data-i18n="iCheck">تم</span></div>
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3 22 21H2L12 3ZM12 9v5"/><circle cx="12" cy="17.5" r="0.85" fill="currentColor" stroke="none"/></svg><span data-i18n="iAlert">تنبيه</span></div>
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 9v9M3 7.5l9 4.5 9-4.5M7.5 5.25l9 4.5"/></svg><span data-i18n="iCube">منتج</span></div>
+        <div class="icon-cell"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 8h16v13H4V8ZM8 9V6a4 4 0 0 1 8 0v3"/></svg><span data-i18n="iBag">سلة</span></div>
+      </div>
+
+      <div class="dark-note" data-i18n="darkNote">الوضع الداكن: قرار لاحق — اللوحة الزرقاء فاتحة فقط في هذه النسخة.</div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap site-foot__in">
+    <span class="wordmark">Click26</span>
+    <p data-i18n="footFake">كل الأسعار والمنتجات في هذه الصفحة عيّنة وهمية للعرض فقط.</p>
+    <p data-i18n="footNote">Click26 — نموذج بصري v1 بانتظار الاعتماد الصريح. B-06 مفتوح.</p>
+  </div>
+</footer>
+
+<script>
+var T = {
+  ar: {
+    banner: "E1-05 · نموذج بصري v1 · AR/FR · مرجع ayrovi_beta1 (جرد المرحلة 1) · بانتظار اعتماد صريح قبل أي تنفيذ · B-06 مفتوح",
+    navHome: "الرئيسية", navProducts: "المنتجات", navOffers: "العروض", navContact: "تواصل",
+    cartAria: "سلة التسوق", closeAria: "إغلاق", skelLabel: "هيكل تحميل",
+    sampleTag: "صفحة رئيسية — عيّنة",
+    heroEyebrow: "تسوّق بثقة. في كل نقرة",
+    heroTitle: "كل ما تحتاجه، بثقة",
+    heroSub: "نموذج بصري لصفحة رئيسية عيّنة بنظام تصميم Click26 الأزرق. البيانات وهمية للعرض فقط.",
+    heroCta1: "تسوّق الآن", heroCta2: "اكتشف المجموعة",
+    heroMedia: "مساحة صورة بديلة — بلا وسائط حقيقية",
+    searchLabel: "بحث المنتجات", searchPh: "ابحث عن منتج…", searchBtn: "بحث",
+    catAll: "كل الفئات", catElec: "إلكترونيات", catFashion: "أزياء", catAccess: "إكسسوارات",
+    productsTitle: "منتجات مميزة",
+    fakeNote: "بيانات وهمية معلَنة — للعرض البصري فقط",
+    addCart: "أضف إلى السلة", badgeNew: "جديد",
+    p1n: "سماعات لاسلكية", p2n: "حذاء رياضي", p3n: "ساعة ذكية", p4n: "حقيبة ظهر", p5n: "نظارات شمسية", p6n: "قميص قطني",
+    dsTitle: "نظام التصميم",
+    dsSub: "إعادة تعبير عن القيم من c26.tokens.json ودليل الهوية — لا نسخ لأي ملف CSS. الأيقونات من رسوم editorial الموجودة للمفاهيم نفسها.",
+    colorsTitle: "الألوان",
+    colorsNote: "خمسة ألوان هوية فقط من c26.tokens.json؛ الباقي حالات مشتقة موثّقة (معطّل، تركيز، خطأ).",
+    cBrandN: "أزرق العلامة", cPrimaryN: "الأزرق الأساسي", cInkN: "الحبر", cSurfaceN: "السطح", cWhiteN: "الأبيض",
+    cErrorN: "حالة خطأ (مشتقة)", cDisabledN: "حالة معطّل (مشتقة)", cFocusN: "حلقة تركيز مرئية (مشتقة)", cFocusN2: "تركيز",
+    typeTitle: "الخطوط والسلّم الطباعي",
+    typeNote: "Zalando Sans للاتيني والأرقام وNoto Sans Arabic للعربية، بترتيب بدائل النظام. لا ملفات خطوط منسوخة في هذا النموذج.",
+    sHero: "تسوّق بثقة. في كل نقرة", sPage: "عنوان صفحة رئيسية", sSection: "عنوان قسم", sProduct: "اسم منتج تجريبي",
+    sBody: "نص أساسي لقراءة مريحة في العربية والفرنسية.",
+    spacingTitle: "المسافات والهندسة",
+    spacingNote: "مسافات 4–8–16–24–32 · هدف لمس أدنى 44 · ارتفاع تحكم 48 · عرض محتوى أقصى 1280.",
+    radCta: "كبسولة CTA · 999", radControl: "تحكم · 12", radCard: "بطاقة · 16", radSheet: "ورقة · 32", radMedia: "وسائط · 0",
+    radSheetT: "سطح ورقة (نصف قطر 32)", radSheetS: "مثال على نصف قطر الورقة لألواح سفلية أو حوارات كبيرة.",
+    buttonsTitle: "الأزرار", btnPrimary: "أساسي", btnSecondary: "ثانوي", btnGhost: "شبحي", btnDanger: "خطر", btnDisabled: "معطّل",
+    fieldsTitle: "الحقول", fName: "الاسم الكامل", fEmail: "البريد الإلكتروني", fMsg: "رسالتك", fCity: "المدينة",
+    fErrorTxt: "يُرجى إدخال بريد إلكتروني صحيح.", phName: "مثال الاسم", phMsg: "اكتب رسالتك…",
+    cityTunis: "تونس", citySfax: "صفاقس", citySousse: "سوسة",
+    badgesTitle: "الشارات والسعر", bStd: "قياسي",
+    priceCaption: "سعر بعملة DT وأرقام معزولة الاتجاه (bdi).",
+    cardTitle: "بطاقة منتج",
+    shEyebrow: "قسم عيّنة", shTitle: "عنوان قسم عيّنة", shSub: "نص توضيحي قصير تحت العنوان.",
+    statesTitle: "الحالات",
+    emptyT: "لا نتائج بعد", emptyS: "جرّب توسيع بحثك أو تصفّح الفئات.", emptyBtn: "تصفّح الكل",
+    errorT: "حدث خطأ ما", errorS: "تعذّر عرض المحتوى الآن. حاول مجدداً.", errorBtn: "إعادة المحاولة",
+    iconsTitle: "الأيقونات (رسوم editorial)",
+    iconsNote: "رسوم من glyphs.json بشبكة 24 وسماكة 1.5. الاتجاهية فقط تنعكس في RTL.",
+    iClose: "إغلاق", iBack: "رجوع", iChevR: "التالي", iChevL: "السابق", iArrow: "متابعة", iUndo: "تراجع",
+    iSearch: "بحث", iMenu: "قائمة", iLoader: "تحميل", iCheck: "تم", iAlert: "تنبيه", iCube: "منتج", iBag: "سلة",
+    darkNote: "الوضع الداكن: قرار لاحق — اللوحة الزرقاء فاتحة فقط في هذه النسخة.",
+    footFake: "كل الأسعار والمنتجات في هذه الصفحة عيّنة وهمية للعرض فقط.",
+    footNote: "Click26 — نموذج بصري v1 بانتظار الاعتماد الصريح. B-06 مفتوح."
+  },
+  fr: {
+    banner: "E1-05 · Maquette visuelle v1 · AR/FR · Référence ayrovi_beta1 (inventaire phase 1) · En attente d\u2019approbation explicite avant toute mise en œuvre · B-06 ouvert",
+    navHome: "Accueil", navProducts: "Produits", navOffers: "Offres", navContact: "Contact",
+    cartAria: "Panier", closeAria: "Fermer", skelLabel: "Squelette de chargement",
+    sampleTag: "Page d\u2019accueil — exemple",
+    heroEyebrow: "Achetez en toute confiance",
+    heroTitle: "Tout ce qu\u2019il vous faut, en confiance",
+    heroSub: "Maquette visuelle d\u2019une page d\u2019accueil type avec le système de design bleu Click26. Données fictives de démonstration.",
+    heroCta1: "Acheter maintenant", heroCta2: "Découvrir la collection",
+    heroMedia: "Emplacement visuel provisoire — aucun média réel",
+    searchLabel: "Recherche produits", searchPh: "Rechercher un produit…", searchBtn: "Rechercher",
+    catAll: "Toutes les catégories", catElec: "Électronique", catFashion: "Mode", catAccess: "Accessoires",
+    productsTitle: "Produits en vedette",
+    fakeNote: "Données fictives déclarées — démonstration visuelle uniquement",
+    addCart: "Ajouter au panier", badgeNew: "Nouveau",
+    p1n: "Écouteurs sans fil", p2n: "Chaussures de sport", p3n: "Montre connectée", p4n: "Sac à dos", p5n: "Lunettes de soleil", p6n: "T-shirt en coton",
+    dsTitle: "Système de design",
+    dsSub: "Ré-expression des valeurs de c26.tokens.json et du guide de marque — aucune copie de fichier CSS. Icônes issues des glyphes éditoriaux existants pour les mêmes concepts.",
+    colorsTitle: "Couleurs",
+    colorsNote: "Cinq couleurs d\u2019identité issues de c26.tokens.json uniquement ; le reste = états dérivés documentés (désactivé, focus, erreur).",
+    cBrandN: "Bleu de marque", cPrimaryN: "Bleu principal", cInkN: "Encre", cSurfaceN: "Surface", cWhiteN: "Blanc",
+    cErrorN: "État d\u2019erreur (dérivé)", cDisabledN: "État désactivé (dérivé)", cFocusN: "Anneau de focus visible (dérivé)", cFocusN2: "Focus",
+    typeTitle: "Polices et échelle typographique",
+    typeNote: "Zalando Sans (latin/chiffres) et Noto Sans Arabic (arabe), avec repli système. Aucun fichier de police copié dans cette maquette.",
+    sHero: "Achetez en toute confiance", sPage: "Titre de page principale", sSection: "Titre de section", sProduct: "Nom de produit fictif",
+    sBody: "Texte courant, lecture confortable en arabe comme en français.",
+    spacingTitle: "Espacements et géométrie",
+    spacingNote: "Espacements 4–8–16–24–32 · cible tactile min. 44 · hauteur de contrôle 48 · contenu max. 1280.",
+    radCta: "Capsule CTA · 999", radControl: "Contrôle · 12", radCard: "Carte · 16", radSheet: "Feuille · 32", radMedia: "Média · 0",
+    radSheetT: "Surface feuille (rayon 32)", radSheetS: "Exemple du rayon feuille pour panneaux inférieurs ou grandes boîtes de dialogue.",
+    buttonsTitle: "Boutons", btnPrimary: "Primaire", btnSecondary: "Secondaire", btnGhost: "Fantôme", btnDanger: "Danger", btnDisabled: "Désactivé",
+    fieldsTitle: "Champs", fName: "Nom complet", fEmail: "Adresse e-mail", fMsg: "Votre message", fCity: "Ville",
+    fErrorTxt: "Veuillez saisir une adresse e-mail valide.", phName: "Nom d\u2019exemple", phMsg: "Écrivez votre message…",
+    cityTunis: "Tunis", citySfax: "Sfax", citySousse: "Sousse",
+    badgesTitle: "Badges et prix", bStd: "Standard",
+    priceCaption: "Prix en DT, chiffres isolés directionnellement (bdi).",
+    cardTitle: "Carte produit",
+    shEyebrow: "Section d\u2019exemple", shTitle: "Titre de section d\u2019exemple", shSub: "Court texte explicatif sous le titre.",
+    statesTitle: "États",
+    emptyT: "Aucun résultat pour le moment", emptyS: "Élargissez votre recherche ou parcourez les catégories.", emptyBtn: "Tout parcourir",
+    errorT: "Une erreur est survenue", errorS: "Le contenu est momentanément indisponible. Réessayez.", errorBtn: "Réessayer",
+    iconsTitle: "Icônes (glyphes éditoriaux)",
+    iconsNote: "Glyphes de glyphs.json, grille 24, trait 1.5. Seules les directionnelles se retournent en RTL.",
+    iClose: "Fermer", iBack: "Retour", iChevR: "Suivant", iChevL: "Précédent", iArrow: "Continuer", iUndo: "Annuler",
+    iSearch: "Recherche", iMenu: "Menu", iLoader: "Chargement", iCheck: "Terminé", iAlert: "Alerte", iCube: "Produit", iBag: "Panier",
+    darkNote: "Mode sombre : décision ultérieure — palette bleue claire uniquement dans cette version.",
+    footFake: "Tous les prix et produits de cette page sont fictifs, pour démonstration uniquement.",
+    footNote: "Click26 — maquette visuelle v1 en attente d\u2019approbation explicite. B-06 ouvert."
+  }
+};
+
+function applyLang(lang) {
+  var d = T[lang] || T.ar;
+  document.documentElement.lang = (lang === "ar" ? "ar" : "fr");
+  document.documentElement.dir = (lang === "ar" ? "rtl" : "ltr");
+  document.querySelectorAll("[data-i18n]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n");
+    if (d[k] != null) el.textContent = d[k];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n-ph");
+    if (d[k] != null) el.setAttribute("placeholder", d[k]);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n-aria");
+    if (d[k] != null) el.setAttribute("aria-label", d[k]);
+  });
+  var t = document.getElementById("langToggle");
+  t.textContent = (lang === "ar") ? "Français" : "العربية";
+  t.setAttribute("aria-label", (lang === "ar") ? "التبديل إلى الفرنسية" : "Passer à l\u2019arabe");
+}
+
+document.getElementById("langToggle").addEventListener("click", function () {
+  applyLang(document.documentElement.lang === "ar" ? "fr" : "ar");
+});
+applyLang("ar");
+</script>
+</body>
+</html>

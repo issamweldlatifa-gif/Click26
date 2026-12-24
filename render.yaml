@@ -4,13 +4,13 @@ services:
     name: click26-storefront-staging
     runtime: node
     autoDeployTrigger: "off"
-    buildCommand: npx -y pnpm@10.15.1 install --frozen-lockfile && npx -y pnpm@10.15.1 --filter @c26/storefront build
-    startCommand: npx -y pnpm@10.15.1 --filter @c26/storefront start
+    buildCommand: npx -y pnpm@10.34.10 install --frozen-lockfile && npx -y pnpm@10.34.10 --filter @c26/storefront build
+    startCommand: npx -y pnpm@10.34.10 --filter @c26/storefront start
     healthCheckPath: /
   - type: web
     name: click26-api-staging
     runtime: node
     autoDeployTrigger: "off"
-    buildCommand: npx -y pnpm@10.15.1 install --frozen-lockfile && npx -y pnpm@10.15.1 --filter @c26/api build
+    buildCommand: npx -y pnpm@10.34.10 install --frozen-lockfile && npx -y pnpm@10.34.10 --filter @c26/api build
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /api/health

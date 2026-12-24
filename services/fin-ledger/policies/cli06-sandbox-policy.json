@@ -1,0 +1,50 @@
+{
+  "policyVersion": "cli06-sandbox-v1",
+  "executionMode": "SYNTHETIC_SANDBOX",
+  "currencyCode": "TND",
+  "fractionalDigits": 3,
+  "realMoneyEnabled": false,
+  "externalProvidersEnabled": false,
+  "automatedSettlementEnabled": false,
+  "topUp": {
+    "createsIntentOnly": true,
+    "autoCreditBalance": false
+  },
+  "paymentReference": {
+    "expiryPolicy": "CALLER_SUPPLIED",
+    "businessDurationDecision": "UNRESOLVED",
+    "invalidateOnOrderSnapshotChange": true
+  },
+  "voucher": {
+    "initialStatus": "INACTIVE",
+    "activationRequiresSyntheticEvidence": true,
+    "allowPartialRedemption": true,
+    "retainSurplusOnSameVoucher": true,
+    "allowCashOut": false,
+    "allowBalanceTransfer": false,
+    "scope": "CLICK26_ONLY"
+  },
+  "splitPayment": {
+    "requireExplicitSupplementSelection": true,
+    "requireExactMatch": true,
+    "automaticFallback": false,
+    "unknownRequiresReconciliation": true
+  },
+  "refundWorkflow": {
+    "statuses": ["REQUESTED", "VERIFIED", "AUTHORIZED", "SETTLED", "FAILED"],
+    "transitions": {
+      "REQUESTED": ["VERIFIED", "FAILED"],
+      "VERIFIED": ["AUTHORIZED", "FAILED"],
+      "AUTHORIZED": ["SETTLED", "FAILED"],
+      "SETTLED": [],
+      "FAILED": []
+    },
+    "cashDisbursementEnabled": false,
+    "settlementMode": "SYNTHETIC_STATUS_ONLY"
+  },
+  "journal": {
+    "syntheticMovementEventsEnabled": true,
+    "formalAccountingPostingsEnabled": false,
+    "chartOfAccountsEnabled": false
+  }
+}

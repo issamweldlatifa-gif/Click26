@@ -1,0 +1,40 @@
+# فهرس الوثائق
+
+ابدأ من [START](START.md). الوثائق الأصلية بقيت في أماكنها حتى لا تنكسر الروابط والفحوص.
+
+## القاعدة
+
+[STATUS](STATUS.md) الحالة · [DECISIONS](DECISIONS.md) القرارات · [PLAN](PLAN.md) الخطة · [SECURITY](SECURITY.md) الأمن · [Governance](Governance.md) قواعد العمل · [Execution](Execution.md) تنفيذ قرارات الأمن D01–D07 · [Traceability](Traceability.md) ربط القرار بالاختبار
+
+## الرحلات
+
+|الموضوع|المرجع الأول|يكمّله|
+|---|---|---|
+|مريم، الحريف|[Maryam](journeys/Maryam.md)|[CJ-00](journeys/CJ-00.md) · [CJ-01](journeys/CJ-01.md) · [CJ-02](journeys/CJ-02.md) · [خريطة الخدمة](journeys/Maryam-Service-Map.md) · [إغلاق المراجعة](journeys/Maryam-Closeout.md) · [التجربة](journeys/Validation.md) · [الاجتماعي](journeys/Social-Commerce.md)|
+|أنيس، التاجر|[SJ-00-Decision](journeys/seller/SJ-00-Decision.md)|[SJ-00](journeys/seller/SJ-00.md) · [SJ-01](journeys/seller/SJ-01.md) · [SJ-02](journeys/seller/SJ-02.md) · [SJ-03](journeys/seller/SJ-03.md) · [SJ-04](journeys/seller/SJ-04.md) · [الأسعار](journeys/seller/Pricing.md) · [النادي](journeys/seller/Seller-Club.md) · [العدة](journeys/seller/Inbound.md) · [القبول](journeys/seller/Acceptance.md)|
+|المستودع|[WJ-00](journeys/WJ-00.md)|[التدفقات](journeys/WJ-Flux.md) · [القيادة](journeys/WJ-Pilotage.md) · [Core-WH](journeys/seller/Core-WH.md)|
+|النقطة|[C26-Point](journeys/seller/C26-Point.md)|قرارات POINT في [FIN](architecture/FIN-Flow-Map.md)|
+|الرجوع ورد المال|[Refund-Plan](journeys/seller/Refund-Plan.md)|PAY-D01 في [FIN](architecture/FIN-Flow-Map.md)|
+|الفجوات J01–J42|[Gaps](journeys/Gaps.md)||
+
+## المعمارية
+
+المرجع النظيف الوحيد للحقيقة المعمارية هو هذا الجدول مع [سجل القرارات](DECISIONS.md)؛ عند التعارض يُرجَّح خط الأساس (23 ديسمبر 2026) وتأشيراته في ADR-001/004/005.
+
+|الموضوع|الوثيقة|الحالة|
+|---|---|---|
+|الوظائف F001–F538|[Systems](architecture/Systems.md)|جرد|
+|الأدوات والتكاملات|[functional-inventory](functional-inventory.md)|جرد معتمد|
+|المال وقرارات المؤسس|[FIN-Flow-Map](architecture/FIN-Flow-Map.md)|معتمد وظيفياً، J42 مفتوح|
+|خط الأساس المعماري (طبقتان)|[ADR-009](architecture/ADR-009.md) · [ADR-005](architecture/ADR-005-ARCH-01-Modular-Core.md)|**معتمد** (23 ديسمبر 2026) — تنفيذ Core+FIN الآن، وتوسّع SAD V1.1 بالقياس|
+|قرارات سابقة|[001](architecture/ADR-001.md) · [002](architecture/ADR-002.md) · [003](architecture/ADR-003.md) · [004](architecture/ADR-004.md) · [005](architecture/ADR-005-ARCH-01-Modular-Core.md) · [006](architecture/ADR-006-ARCH-02-Core-Module-Map.md) · [008](architecture/ADR-008.md)|معتمدة كأصول؛ ADR-001/004 مؤشّرة بالتناسق مع ADR-009 وتفاصيل مرحلة غير ملزمة|
+|حدود الوحدات|[Core-Module-Map](architecture/Core-Module-Map.md) · [Blueprint](architecture/Logical-Architecture-Blueprint.md) · [Master-Plan](architecture/Master-Plan.md)|مرجع تصميم|
+|بنية المستودع|[Platform-Scaffold](architecture/Platform-Scaffold.md) · [Engineering-Readiness](architecture/Engineering-Readiness.md) · [Walking-Skeleton](architecture/Walking-Skeleton.md)|لقطات تاريخية؛ الحالة اليوم في STATUS|
+|الأمن والمفاتيح|[AR-02](architecture/AR-02.md) · [Key-Ownership](architecture/Key-Ownership.md) · [Review-01](architecture/Review-01.md)|تصميم وإفادات؛ AR-01 أرشيف نقاش غير ملزم|
+|الذكاء الاصطناعي|[C26-Core-AI](architecture/C26-Core-AI.md)|تصميم|
+
+## الشركة والمراجع
+
+[المؤسس](strategy/Founder.md) · [الإطلاق](strategy/Launch.md) · [الموظفون](strategy/Workforce.md) · [الأصول الرقمية](strategy/Digital-Assets.md) · [الدفع](strategy/payments/Review.md) · [القانون](legal/README.md) · [النماذج الأولية](prototypes/README.md) · [المراجع القديمة، للقراءة فقط](reference/README.md) · [أرشيف START](archive/START-history-v145.md)
+
+مسار الدفع التجريبي: [اختبارات PostgreSQL](../tests/postgres/README.md) · [تشخيص الحجز](../tests/PAYMENT-HOLD-DIAGNOSIS.md) · [مراجعة البيانات القديمة، مقترح لا يُشغّل](../tests/postgres/RECONCILIATION.md)

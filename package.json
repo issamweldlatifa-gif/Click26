@@ -1,16 +1,27 @@
 {
   "private": true,
   "name": "click26",
-  "packageManager": "pnpm@10.15.1",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
-    "test": "node --test packages/checkout/*.test.mjs apps/api/src/core/*.test.js",
+    "test": "node --test packages/checkout/*.test.mjs packages/shared-utils/*.test.mjs packages/pg-store/*.test.mjs apps/api/src/core/*.test.js apps/api/src/modules/identity/*.test.js apps/api/src/modules/audit/*.test.js services/fin-ledger/test/*.test.mjs",
     "test:e2e-rejeu": "node --test tests/e2e-rejeu/*.test.mjs",
     "test:commerce-orders": "node --test services/commerce-orders/test/*.test.mjs",
-    "check:platform": "node scripts/check-platform-scaffold.mjs"
+    "test:fin-ledger": "node --test services/fin-ledger/test/*.test.mjs",
+    "check:platform": "node scripts/check-platform-scaffold.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "migrate:commerce": "node services/commerce-orders/src/migrate.mjs",
+    "migrate:fin-ledger": "node services/fin-ledger/src/migrate.mjs",
+    "migrate:identity": "node apps/api/src/modules/identity/migrate.mjs",
+    "migrate:audit": "node apps/api/src/modules/audit/migrate.mjs",
+    "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0"
+  },
+  "dependencies": {
+    "@c26/pg-store": "workspace:*",
+    "pg": "^8.23.1"
   }
 }

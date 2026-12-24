@@ -12,16 +12,20 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - run: test "pnpm@$(pnpm -v)" = "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:platform
+      - run: pnpm check:boundaries
       - run: node scripts/check-execution.mjs
       - run: node scripts/check-journey.mjs
       - run: node scripts/check-seller.mjs
+      - run: node scripts/check-traceability.mjs
       - run: node --test docs/prototypes/logistics/recovery.test.mjs
       - run: node --test docs/prototypes/cases/*.test.mjs
       - run: node --test docs/prototypes/warehouse/*.test.mjs
       - run: pnpm test
       - run: pnpm test:commerce-orders
+      - run: pnpm test:fin-ledger
       - run: pnpm test:e2e-rejeu
       - run: pnpm build
       - run: cd docs/reference && sha256sum -c SHA256SUMS

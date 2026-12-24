@@ -15,6 +15,13 @@ import {
 import { NestFactory } from "@nestjs/core";
 import { apiBindHost, isDemoSkeletonEnabled } from "./core/demo-gate";
 import { createDemoCore, SkeletonError } from "./core/runtime";
+import { IdentityModule } from "./modules/identity.module";
+import { CatalogModule } from "./modules/catalog.module";
+import { OrdersModule } from "./modules/orders.module";
+import { InventoryModule } from "./modules/inventory.module";
+import { WarehouseModule } from "./modules/warehouse.module";
+import { TransportPointsModule } from "./modules/transport-points.module";
+import { NotificationsModule } from "./modules/notifications.module";
 
 const demoCore = createDemoCore();
 
@@ -104,11 +111,11 @@ class WalkingSkeletonController {
   }
 }
 
-@Module({ controllers: [Health, WalkingSkeletonController] })
-class App {}
+@Module({ imports: [IdentityModule, CatalogModule, OrdersModule, InventoryModule, WarehouseModule, TransportPointsModule, NotificationsModule], controllers: [Health, WalkingSkeletonController] })
+class AppModule {}
 
 async function main() {
-  const app = await NestFactory.create(App);
+  const app = await NestFactory.create(AppModule);
   await app.listen(Number(process.env.PORT || process.env.API_PORT || 3001), apiBindHost());
 }
 

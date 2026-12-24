@@ -1,0 +1,57 @@
+name: Financial PostgreSQL tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      C26_ALLOW_DISPOSABLE_POSTGRES_SETUP: '1'
+      PG_TEST_ADMIN_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/postgres
+      COMMERCE_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_commerce
+      FIN_LEDGER_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_fin
+      IDENTITY_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_identity
+      AUDIT_MIGRATION_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/c26_ci_audit
+      COMMERCE_ORDERS_DATABASE_URL: postgresql://c26_commerce_orders:local_test_only_c26_commerce_orders@127.0.0.1:5432/c26_ci_commerce
+      COMMERCE_RECEIPTS_DATABASE_URL: postgresql://c26_commerce_receipts:local_test_only_c26_commerce_receipts@127.0.0.1:5432/c26_ci_commerce
+      COMMERCE_INBOX_DATABASE_URL: postgresql://c26_commerce_inbox:local_test_only_c26_commerce_inbox@127.0.0.1:5432/c26_ci_commerce
+      FIN_LEDGER_DATABASE_URL: postgresql://c26_fin_app:local_test_only_c26_fin_app@127.0.0.1:5432/c26_ci_fin
+      FIN_DECIDER_DATABASE_URL: postgresql://c26_fin_decider:local_test_only_c26_fin_decider@127.0.0.1:5432/c26_ci_fin
+      FIN_DELIVERY_DATABASE_URL: postgresql://c26_fin_delivery:local_test_only_c26_fin_delivery@127.0.0.1:5432/c26_ci_fin
+      IDENTITY_DATABASE_URL: postgresql://c26_identity_app:local_test_only_c26_identity_app@127.0.0.1:5432/c26_ci_identity
+      AUDIT_DATABASE_URL: postgresql://c26_audit_app:local_test_only_c26_audit_app@127.0.0.1:5432/c26_ci_audit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Ties this log to one commit, clock and toolchain.
+      - run: |
+          git log -1 --format='commit %H%ncommitted %cI'
+          echo "clock $(date -u +%FT%TZ)"; echo "node $(node -v)"; echo "pnpm $(pnpm -v)"
+          test "pnpm@$(pnpm -v)" = "$(node -p 'require("./package.json").packageManager')"
+          psql "$PG_TEST_ADMIN_URL" -Atc 'SHOW server_version'
+      - run: node tests/postgres/provision.mjs
+      - run: COMMERCE_DATABASE_URL="$COMMERCE_MIGRATION_DATABASE_URL" pnpm migrate:commerce
+      - run: FIN_LEDGER_DATABASE_URL="$FIN_LEDGER_MIGRATION_DATABASE_URL" pnpm migrate:fin-ledger
+      - run: IDENTITY_DATABASE_URL="$IDENTITY_MIGRATION_DATABASE_URL" pnpm migrate:identity
+      - run: AUDIT_DATABASE_URL="$AUDIT_MIGRATION_DATABASE_URL" pnpm migrate:audit
+      - run: node tests/postgres/grant-runtime.mjs
+      - run: pnpm test:postgres-stores
