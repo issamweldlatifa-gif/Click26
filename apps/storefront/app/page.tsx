@@ -23,7 +23,12 @@ export default function Demo() {
           <img src="/logo.jpg" width="44" height="44" alt="" />
           Click26
         </strong>
-        <button onClick={() => lang(!fr)}>{fr ? "العربية" : "Français"}</button>
+        <nav>
+          <a className="chip" href="/products">
+            {t("الكتالوج", "Catalogue")}
+          </a>
+          <button onClick={() => lang(!fr)}>{fr ? "العربية" : "Français"}</button>
+        </nav>
       </header>
       <small>
         {t("مختبر الشراء  /  تجربة تفاعلية", "LAB ACHAT  /  SIMULATION")}

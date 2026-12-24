@@ -14,6 +14,12 @@ services:
     buildCommand: pnpm install --frozen-lockfile --filter @c26/api... && pnpm --filter @c26/api build
     startCommand: pnpm --filter @c26/api start
     healthCheckPath: /api/health
+    # Migrations run in the deploy's own environment, before traffic moves, so the
+    # schema is never behind the code. Both scripts are idempotent and refuse an
+    # unknown or rewritten migration. The audit schema is migrated separately:
+    # its second migration grants to the c26_audit_app role, which a hosted
+    # project does not have yet.
+    preDeployCommand: pnpm migrate:catalog && pnpm migrate:commerce && pnpm migrate:identity
     envVars:
       - key: NODE_VERSION
         value: 22.24.0

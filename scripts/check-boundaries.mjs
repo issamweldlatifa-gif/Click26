@@ -9,7 +9,9 @@ const ROOT_DIRS = ['apps', 'services', 'packages', 'tests', 'scripts', 'docs/pro
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.next']);
 const EXTENSIONS = ['.mjs', '.js', '.ts', '.tsx'];
 const SHARED_PACKAGES = ['packages/pg-store', 'packages/api-contracts', 'packages/shared-utils'];
-const APP_BARE_ALLOWED = new Set(['reflect-metadata', 'rxjs', 'react', '@c26/checkout']);
+// Framework imports an app may use directly. `next/navigation` is here only so a
+// server page can answer a real 404 (`notFound()`) instead of a 200 with a notice.
+const APP_BARE_ALLOWED = new Set(['reflect-metadata', 'rxjs', 'react', '@c26/checkout', 'next/navigation']);
 const SIGNED_SNAPSHOT_FIXTURE = 'tests/signed-snapshot-price.mjs';
 
 function collectFiles(dir, out) {

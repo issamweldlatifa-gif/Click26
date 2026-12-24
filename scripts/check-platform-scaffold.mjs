@@ -170,6 +170,7 @@ assert.match(renderBlueprint, /name:\s*click26-dev-api/, "Render must be explici
 assert.match(renderBlueprint, /region:\s*frankfurt/, "Render dev resources must use the selected Frankfurt region");
 assert.match(renderBlueprint, /autoDeployTrigger:\s*off/, "Render dev deploys must remain manual");
 assert.match(renderBlueprint, /healthCheckPath:\s*\/api\/health/, "Render API must use the health route");
+assert.match(renderBlueprint, /preDeployCommand: .*migrate:catalog/, "Migrations must run in the deploy environment before traffic");
 // Owner decision 2026-12-24: Render is compute only; PostgreSQL is hosted by
 // Supabase and the connection strings are entered in the dashboard.
 assert.ok(!/^databases:/m.test(renderBlueprint), "Render must not provision databases; PostgreSQL is hosted by Supabase");
