@@ -27,6 +27,8 @@ const FILES = [
   ['08-deploy-units', 'docs/architecture/Deploy-Units.md', 'وحدات النشر والمشغّل'],
   ['09-legal-agenda', 'docs/legal/README.md', 'سجل الاستشارة القانونية'],
   ['10-decisions', 'docs/DECISIONS.md', 'سجل القرارات المفتوحة'],
+  ['11-company-policies', 'docs/legal/Company-Policies.md', 'سياسات الشركة وسياسات الخدمة'],
+  ['12-contract-templates', 'docs/legal/Contract-Templates.md', 'نماذج العقود (تاجر · حريف · نقل · نقطة · كشك · عمل)'],
 ];
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

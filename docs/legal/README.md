@@ -82,3 +82,4 @@
 
 - **دوسي رفع HOLD عن المال:** [FIN-HOLD-Dossier.md](FIN-HOLD-Dossier.md) — قالب قرار وبوابات (18 بوابة · 12 قرار · 10 متطلبات تقنية). لا يرفع HOLD ولا يغيّر كوداً؛ النسخة المعبّأة تبقى خارج المستودع.
 - **حزمة العرض للمختصين:** `node scripts/export-dossier.mjs` يبني HTML قابل للطباعة إلى PDF في `exports/FIN-HOLD-Dossier/` (مع النسخ الأصلية)، ثم `zip -qr exports/FIN-HOLD-Dossier.zip exports/FIN-HOLD-Dossier`. المخرجات غير متتبَّعة في git.
+- **السياسات ونماذج العقود (مسودات):** [Company-Policies.md](Company-Policies.md) · [Contract-Templates.md](Contract-Templates.md). تحتاج تأشير المالك ومراجعة محامٍ/محاسب قبل أي نفاذ أو توقيع.
