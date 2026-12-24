@@ -2,6 +2,13 @@
 
 نقطة الدخول [src/main.ts](src/main.ts) (NestJS/TypeScript). في التشغيل الافتراضي لا تُحمّل وحدة الهوية التجريبية؛ يبقى المسار العام الأساسي `GET /api/health` بصيغة `demo`، ولا يوجد API تجاري أو مالي إنتاجي.
 
+## الكتالوج (قراءة عامة)
+
+- `GET /api/catalog/products?limit=&cursor=&q=` — صفحة منتجات `ACTIVE` فقط، الأحدث أولاً، ترقيم بمؤشر غير شفاف (keyset على `created_at` و`id`).
+- `GET /api/catalog/products/:slug` — منتج واحد أو `404`.
+- لا مصادقة: التصفّح بلا حساب. الشكل العام لا يُرجع `seller_ref` ولا `status`، والأسعار تبقى بالمليم (`amountMinor` + `currency`) بلا تنسيق أو إعادة حساب في الخادم.
+- المصدر: `CATALOG_DATABASE_URL` (أو `COMMERCE_DATABASE_URL`) عبر مخطط `catalog`؛ بلا رابط قاعدة تُخدم خمسة منتجات تجريبية من الذاكرة كي يبقى التصفّح متاحاً. الكتابة (إنشاء منتج وتسعيره) ليست في هذه الوحدة.
+
 ## أعلام التجارب
 
 - `/api/skeleton/orders`: يتطلب الشرطين معاً `NODE_ENV=development` و`C26_ENABLE_DEMO_SKELETON=1`.

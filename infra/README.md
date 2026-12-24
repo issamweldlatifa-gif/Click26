@@ -22,10 +22,12 @@
 - ترحيلات التطوير **يدوية** وليست عند كل بدء تشغيل. بعد `docker compose up -d` يمكن تشغيلها من جذر المستودع:
 
   ```sh
+  docker compose exec api corepack pnpm migrate:catalog
   docker compose exec api corepack pnpm migrate:commerce
   docker compose exec api corepack pnpm migrate:identity
   docker compose exec api corepack pnpm migrate:audit
   docker compose exec api corepack pnpm migrate:fin-ledger
+  docker compose exec api corepack pnpm seed:catalog   # خمسة منتجات تجريبية (idempotent)
   ```
 
 - **دور `c26_audit_app` قبل ترحيل Audit:** الترحيل `audit/002` ينفّذ `GRANT USAGE ON SEQUENCE audit.audit_events_seq_seq TO c26_audit_app`، وPostgreSQL يرفض منحاً لدور غير موجود، فيفشل `pnpm migrate:audit` على قاعدة جديدة بـ`role "c26_audit_app" does not exist`. لهذا يوفّر [`packages/pg-store/provision-dev-roles.mjs`](../packages/pg-store/provision-dev-roles.mjs) خطوة تطوير صغيرة تنشئ الدور `NOLOGIN` بلا كلمة سر ولا صلاحيات؛ ترحيل الـAudit وحده يمنحه، ويبقى مستخدم التطوير (المالك) هو من يتصل. خدمة `api` في Compose تشغّلها تلقائياً قبل `pnpm dev`؛ خارج Compose شغّلها يدوياً قبل ترحيل Audit:

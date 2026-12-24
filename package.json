@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build --concurrency=1",
-    "test": "node --test packages/checkout/*.test.mjs packages/shared-utils/*.test.mjs packages/pg-store/*.test.mjs apps/api/src/core/*.test.js apps/api/src/modules/identity/*.test.js apps/api/src/modules/audit/*.test.js services/fin-ledger/test/*.test.mjs",
+    "test": "node --test packages/checkout/*.test.mjs packages/shared-utils/*.test.mjs packages/pg-store/*.test.mjs apps/api/src/core/*.test.js apps/api/src/modules/identity/*.test.js apps/api/src/modules/audit/*.test.js apps/api/src/modules/catalog/*.test.js services/fin-ledger/test/*.test.mjs",
     "test:e2e-rejeu": "node --test tests/e2e-rejeu/*.test.mjs",
     "test:commerce-orders": "node --test services/commerce-orders/test/*.test.mjs",
     "test:fin-ledger": "node --test services/fin-ledger/test/*.test.mjs",
@@ -20,7 +20,9 @@
     "migrate:identity": "node apps/api/src/modules/identity/migrate.mjs",
     "migrate:audit": "node apps/api/src/modules/audit/migrate.mjs",
     "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs",
-    "provision:dev-roles": "node packages/pg-store/provision-dev-roles.mjs"
+    "provision:dev-roles": "node packages/pg-store/provision-dev-roles.mjs",
+    "migrate:catalog": "node apps/api/src/modules/catalog/migrate.mjs",
+    "seed:catalog": "node apps/api/src/modules/catalog/seed.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0"
