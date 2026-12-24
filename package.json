@@ -22,7 +22,7 @@
     "test:postgres-stores": "node --test --test-concurrency=1 tests/postgres/*.test.mjs"
   },
   "devDependencies": {
-    "turbo": "^2.5.0"
+    "turbo": "^2.11.17"
   },
   "dependencies": {
     "@c26/pg-store": "workspace:*",
