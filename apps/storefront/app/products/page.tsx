@@ -61,6 +61,11 @@ export default async function Products() {
             الخدمة المنشورة.
           </p>
           <p className="note">السبب: <bdi dir="ltr">{result.reason}</bdi></p>
+          <p className="note">
+            إذا كانت خدمة الـAPI على خطة مجانية، فهي ترقد بعد 15 دقيقة خمول وأول طلب ياخذ حتى دقيقة.
+            أعد تحميل الصفحة بعد شويّة؛ كان الخطأ يتعاود، تحقّق من <bdi dir="ltr">CATALOG_API_URL</bdi> في
+            خدمة المتجر.
+          </p>
         </article>
       )}
 
