@@ -22,13 +22,15 @@
 |---|---|---|
 |Compute (API، وبعدها worker)|**Render · Frankfurt**|`Starter` (بلا سكون)، النشر اليدوي، و`render.yaml` ما ينشئش قواعد بيانات|
 |PostgreSQL|**Supabase · eu-central-1**|مشروع مستقل لكل قاعدة معزولة: `core` أولاً، و`fin` عند خروج المال من HOLD|
-|الوسائط|**Cloudflare R2**|bucket خاص + نطاق عام للصور؛ المفاتيح في لوحة Render فقط|
+|الوسائط|**Supabase Storage**|bucket للصور عبر واجهة S3 المتوافقة؛ Cloudflare R2 بديل تتغيّر له المتغيّرات فقط|
 
 - **عناوين الاتصال:** التطبيق يستعمل **pooler** Supabase (المنفذ `6543`) في `COMMERCE_DATABASE_URL` و`CATALOG_DATABASE_URL` و`IDENTITY_DATABASE_URL` و`AUDIT_DATABASE_URL`، و**الاتصال المباشر** (`5432`) للترحيلات فقط، لأن الترحيلات تجري في ترانزاكسيون واحد مع قفل advisory.
 - **الترحيلات يدوية** على Render: من Render Shell بعد ضبط المتغيّرات `pnpm migrate:catalog` ثم `seed:catalog` … وليست `preDeployCommand` كي لا يفشل أوّل نشر بلا قاعدة.
 - **دور `postgres` في Supabase مدير وليس superuser**: يكفي لإنشاء المخططات والأدوار والمنح التي تستعملها ترحيلاتنا، لكنه لا يسمح بعمليات superuser (لا نستخدمها).
 - **الاختبارات تبقى محلية:** مشروع Supabase = قاعدة واحدة، وطوبولوجيا `c26_ci_*` تحتاج أربع قواعد وأدوار اختبار؛ لذلك `pnpm test:postgres-stores` لا تُشغَّل على Supabase.
-- **مشروع Supabase الحالي موقوف وفي `us-east-1`**: لا يُستخدم لمعطيات حريفين ولا للإنتاج؛ المطلوب مشروع في `eu-central-1` (Frankfurt) عند التنفيذ.
+- **المشروعان المنشآن (24 ديسمبر 2026، `eu-central-1`، خطة Free):** `click26-core-dev` (`veqicwhlhhxsxvjbsrme`, host `db.veqicwhlhhxsxvjbsrme.supabase.co`) و`click26-fin-dev` (`sjiqscbrnhvpmkjwbaxo`). كلاهما PostgreSQL 17.12 و`ACTIVE_HEALTHY`. مخطط `catalog` طُبّق على Core مع خمسة منتجات تجريبية وبصمة checksum مطابقة لمشغّل الترحيلات.
+- **التخزين:** Supabase Storage بواجهته S3 (`https://<ref>.supabase.co/storage/v1/s3`) و`S3_REGION=eu-central-1`؛ bucket ومفاتيح S3 تُنشأ من لوحة Supabase وتُدخل في Render. Cloudflare R2 بديل مكافئ.
+- **كلمات سر المشروعين وُلّدت آلياً عند الإنشاء**: بدّلها من Supabase → Settings → Database → Reset password، وضع الجديدة في Render فقط. لا تُحفظ كلمات السر في المستودع.
 - وحدة الهوية تبقى `0` على Render، وAPI الحالي يخدم الصحة والكتالوج بلا قاعدة عند غياب العناوين.
 
 ## اتصال قواعد البيانات ووحدة Identity محلياً

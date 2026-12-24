@@ -189,7 +189,7 @@ for (const key of [
 for (const key of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
   assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
 }
-assert.match(renderBlueprint, /- key: S3_REGION\s+value: auto/, "Cloudflare R2 should use the S3 region value auto");
+assert.match(renderBlueprint, /- key: S3_REGION\s+value: eu-central-1/, "Media storage must use the S3 region of the chosen Supabase project");
 
 const localCompose = readFileSync("docker-compose.yml", "utf8");
 for (const fragment of [
