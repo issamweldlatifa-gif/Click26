@@ -84,6 +84,29 @@ test('OTP challenge replacement invalidates the previous and attempts are counte
   assert.notEqual(consumed.consumedAt, null);
 });
 
+test('concurrent OTP challenge consumption succeeds exactly once', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  const challenge = {
+    id: `otp-${suffix()}`,
+    accountId: account.id,
+    codeHash: `hash-${suffix()}`,
+    purpose: 'enrollment',
+    attempts: 0,
+    expiresAt: at + 60 * 1000,
+    consumedAt: null,
+    createdAt: at,
+  };
+  await store.replaceOtpChallenge(account.id, at, challenge);
+
+  const outcomes = await Promise.all([
+    store.consumeOtpChallenge(challenge.id, at + 1000),
+    store.consumeOtpChallenge(challenge.id, at + 2000),
+  ]);
+  assert.deepEqual(outcomes.sort(), [false, true]);
+  assert.notEqual((await store.findLatestOtpChallenge(account.id)).consumedAt, null);
+});
+
 test('session token hash is stored and the session is revocable', async () => {
   const account = await createAccount();
   const at = nowMs();
@@ -139,10 +162,34 @@ test('passkey credential: duplicate rejected, account listing, counter update', 
   assert.equal(fetched.id, credential.id);
   assert.equal(Buffer.from(fetched.publicKey).toString('utf8'), credential.publicKey.toString('utf8'));
 
-  await store.updatePasskeyCredentialCounter(credential.id, 7, at + 5000);
+  assert.equal(await store.updatePasskeyCredentialCounter(credential.id, 7, at + 5000), true);
   const updated = await store.getPasskeyCredentialByCredentialId(credential.credentialId);
   assert.equal(updated.counter, 7);
   assert.equal(updated.lastUsedAt, at + 5000);
+});
+
+test('concurrent passkey counter updates never overwrite a higher counter', async () => {
+  const account = await createAccount();
+  const at = nowMs();
+  const credential = {
+    id: `pk-${suffix()}`,
+    accountId: account.id,
+    credentialId: `cred-${suffix()}`,
+    publicKey: Buffer.from(`public-key-${suffix()}`),
+    counter: 1,
+    transports: ['internal'],
+    aaguid: null,
+    createdAt: at,
+    lastUsedAt: null,
+  };
+  await store.insertPasskeyCredential(credential);
+
+  await Promise.all([
+    store.updatePasskeyCredentialCounter(credential.id, 3, at + 3000),
+    store.updatePasskeyCredentialCounter(credential.id, 2, at + 2000),
+  ]);
+  const updated = await store.getPasskeyCredentialByCredentialId(credential.credentialId);
+  assert.equal(updated.counter, 3);
 });
 
 test('passkey challenge is consumed exactly once and enrollment flag is set', async () => {

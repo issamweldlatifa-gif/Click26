@@ -114,7 +114,7 @@ export interface IdentityStore {
   insertPasskeyCredential(credential: PasskeyCredential): Promise<void>;
   listPasskeyCredentials(accountId: string): Promise<PasskeyCredential[]>;
   getPasskeyCredentialByCredentialId(credentialId: string): Promise<PasskeyCredential | null>;
-  updatePasskeyCredentialCounter(id: string, counter: number, lastUsedAtMs: number): Promise<void>;
+  updatePasskeyCredentialCounter(id: string, counter: number, lastUsedAtMs: number): Promise<boolean>;
   markPasskeyEnrolled(accountId: string, atMs: number): Promise<void>;
   insertPasskeyChallenge(challenge: PasskeyChallenge): Promise<void>;
   getPasskeyChallenge(id: string): Promise<PasskeyChallenge | null>;

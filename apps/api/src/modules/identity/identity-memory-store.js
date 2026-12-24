@@ -107,10 +107,13 @@ export function createIdentityMemoryStore() {
     },
     async updatePasskeyCredentialCounter(id, counter, lastUsedAtMs) {
       const credential = passkeyCredentials.get(id);
-      if (credential) {
-        credential.counter = counter;
-        credential.lastUsedAt = lastUsedAtMs;
-      }
+      if (!credential) return false;
+      // WebAuthn counters are monotonic when supported; allow repeated zero for
+      // authenticators that do not implement a signature counter.
+      if (!(counter > credential.counter || (credential.counter === 0 && counter === 0))) return false;
+      credential.counter = counter;
+      credential.lastUsedAt = lastUsedAtMs;
+      return true;
     },
     async markPasskeyEnrolled(accountId, atMs) {
       const account = accountsById.get(accountId);

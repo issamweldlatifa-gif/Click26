@@ -281,10 +281,12 @@ export function createIdentityPostgresStore(connectionStringOrPool) {
       return credentialRow(rows[0]);
     },
     async updatePasskeyCredentialCounter(id, counter, lastUsedAtMs) {
-      await pool.query(
-        'UPDATE identity.passkey_credentials SET counter = $2, last_used_at = $3 WHERE id = $1',
+      const { rowCount } = await pool.query(
+        'UPDATE identity.passkey_credentials SET counter = $2, last_used_at = $3 '
+          + 'WHERE id = $1 AND (counter < $2 OR (counter = 0 AND $2 = 0))',
         [id, counter, iso(lastUsedAtMs)],
       );
+      return rowCount > 0;
     },
     async markPasskeyEnrolled(accountId, atMs) {
       await pool.query(

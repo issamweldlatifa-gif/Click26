@@ -58,7 +58,28 @@ function makeFakeWebauthn() {
   };
 }
 
-function makeService(passkeyConfig) {
+function makeConcurrentCounterWebauthn() {
+  const adapter = makeFakeWebauthn();
+  let arrivals = 0;
+  let release;
+  const bothVerified = new Promise((resolve) => { release = resolve; });
+  return {
+    ...adapter,
+    async verifyAuthenticationResponse({ response }) {
+      arrivals += 1;
+      if (arrivals === 2) release();
+      await bothVerified;
+      return {
+        verified: true,
+        credentialId: response.id,
+        newCounter: response.newCounter,
+        userVerified: true,
+      };
+    },
+  };
+}
+
+function makeService(passkeyConfig, webauthn = makeFakeWebauthn()) {
   let now = 1700000000000;
   const clock = {
     now: () => now,
@@ -78,7 +99,7 @@ function makeService(passkeyConfig) {
     clock,
     delivery,
     pepper: "test-pepper",
-    webauthn: makeFakeWebauthn(),
+    webauthn,
     passkeyConfig,
   });
   return { service, store, clock, deliveries };
@@ -227,6 +248,32 @@ test("counter regression is rejected with no session and no counter update", asy
   const ok = await ctx.service.startPasskeyAuthentication(PHONE);
   const login = await ctx.service.finishPasskeyAuthentication({ id: "cred-1", newCounter: 6 }, ok.challengeId);
   assert.equal(login.accountId, account.id);
+});
+
+test("concurrent passkey verification cannot regress the stored counter", async () => {
+  const ctx = makeService(undefined, makeConcurrentCounterWebauthn());
+  const token = await bootstrapSession(ctx);
+  await enroll(ctx, token, "cred-concurrent", { counter: 1 });
+
+  const first = await ctx.service.startPasskeyAuthentication(PHONE);
+  const second = await ctx.service.startPasskeyAuthentication(PHONE);
+  const outcomes = await Promise.allSettled([
+    ctx.service.finishPasskeyAuthentication(
+      { id: "cred-concurrent", newCounter: 3 },
+      first.challengeId,
+    ),
+    ctx.service.finishPasskeyAuthentication(
+      { id: "cred-concurrent", newCounter: 2 },
+      second.challengeId,
+    ),
+  ]);
+
+  assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1);
+  const rejected = outcomes.find((outcome) => outcome.status === "rejected");
+  assert.equal(rejected.reason.code, "PASSKEY_COUNTER_REGRESSION");
+  const account = await ctx.store.findAccountByPhone(PHONE);
+  const [credential] = await ctx.store.listPasskeyCredentials(account.id);
+  assert.equal(credential.counter, 3);
 });
 
 test("unknown phone gets the generic options shape and verification is rejected", async () => {

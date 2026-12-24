@@ -159,7 +159,10 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       await store.recordOtpFailure(challenge.id, at, cfg.maxAttempts);
       fail('OTP_INVALID');
     }
-    await store.consumeOtpChallenge(challenge.id, at);
+    // The read above is only a pre-check. The store's atomic consume is the
+    // single-use decision under concurrency; never issue a session if another
+    // verifier consumed this challenge first.
+    if (!(await store.consumeOtpChallenge(challenge.id, at))) fail('OTP_INVALID');
     return issueSession(account.id, at, 'otp');
   }
 
@@ -355,10 +358,12 @@ export function createIdentityService({ store, clock, random, delivery, pepper, 
       fail('PASSKEY_VERIFICATION_FAILED');
     }
     const newCounter = result.newCounter ?? 0;
+    if (!Number.isSafeInteger(newCounter) || newCounter < 0) fail('PASSKEY_VERIFICATION_FAILED');
     // A stored counter above zero that does not increase means a cloned
-    // authenticator: refuse and leave the stored counter untouched.
+    // authenticator: refuse and leave the stored counter untouched. The store
+    // repeats this check atomically so concurrent verifications cannot regress it.
     if (credential.counter > 0 && newCounter <= credential.counter) fail('PASSKEY_COUNTER_REGRESSION');
-    await store.updatePasskeyCredentialCounter(credential.id, newCounter, at);
+    if (!(await store.updatePasskeyCredentialCounter(credential.id, newCounter, at))) fail('PASSKEY_COUNTER_REGRESSION');
     return issueSession(challenge.accountId, at, 'passkey');
   }
 

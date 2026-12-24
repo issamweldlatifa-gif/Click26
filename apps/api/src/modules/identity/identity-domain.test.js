@@ -59,6 +59,24 @@ test("OTP happy path: hash-only storage, single use, session issued", async () =
   assert.equal(auth.accountId, account.id);
 });
 
+test("concurrent verification of one OTP issues exactly one session", async () => {
+  const { service, deliveries } = makeService();
+  await service.requestOtp(PHONE);
+  const { code } = deliveries[0];
+
+  const outcomes = await Promise.allSettled([
+    service.verifyOtp(PHONE, code),
+    service.verifyOtp(PHONE, code),
+  ]);
+  const fulfilled = outcomes.filter((outcome) => outcome.status === "fulfilled");
+  const rejected = outcomes.filter((outcome) => outcome.status === "rejected");
+
+  assert.equal(fulfilled.length, 1);
+  assert.equal(typeof fulfilled[0].value.token, "string");
+  assert.equal(rejected.length, 1);
+  assert.equal(rejected[0].reason.code, "OTP_INVALID");
+});
+
 test("wrong codes count attempts; correct code still works before the limit", async () => {
   const { service, deliveries } = makeService();
   await service.requestOtp(PHONE);
