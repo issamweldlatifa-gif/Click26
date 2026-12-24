@@ -16,6 +16,21 @@
 - في Render، `S3_ENDPOINT` و`S3_BUCKET` و`S3_ACCESS_KEY_ID` و`S3_SECRET_ACCESS_KEY` و`S3_PUBLIC_URL` مُعرّفة بـ`sync: false` حتى لا تُحفظ قيم الحساب أو الأسرار في Blueprint. يطلب Render قيمها عند إنشاء Blueprint أول مرة فقط؛ إذا كان المورد موجوداً بالفعل فأدخل المتغيرات يدوياً من لوحة الخدمة. `S3_REGION` مضبوط على `auto` لـR2. لا توجد بيانات R2 فعلية في المستودع.
 - **حد التكامل:** المتغيرات ومخزن التطوير مهيآن، لكن API الحالي لا يقرأ `S3_*` ولا يرفع/يعرض الوسائط عبرهما بعد؛ وحدة تخزين الوسائط وربطها بالتطبيق عمل منفصل.
 
+## المزوّدون المعتمدون (قرار المؤسس · 24 ديسمبر 2026)
+
+|الطبقة|المزوّد|الإعداد|
+|---|---|---|
+|Compute (API، وبعدها worker)|**Render · Frankfurt**|`Starter` (بلا سكون)، النشر اليدوي، و`render.yaml` ما ينشئش قواعد بيانات|
+|PostgreSQL|**Supabase · eu-central-1**|مشروع مستقل لكل قاعدة معزولة: `core` أولاً، و`fin` عند خروج المال من HOLD|
+|الوسائط|**Cloudflare R2**|bucket خاص + نطاق عام للصور؛ المفاتيح في لوحة Render فقط|
+
+- **عناوين الاتصال:** التطبيق يستعمل **pooler** Supabase (المنفذ `6543`) في `COMMERCE_DATABASE_URL` و`CATALOG_DATABASE_URL` و`IDENTITY_DATABASE_URL` و`AUDIT_DATABASE_URL`، و**الاتصال المباشر** (`5432`) للترحيلات فقط، لأن الترحيلات تجري في ترانزاكسيون واحد مع قفل advisory.
+- **الترحيلات يدوية** على Render: من Render Shell بعد ضبط المتغيّرات `pnpm migrate:catalog` ثم `seed:catalog` … وليست `preDeployCommand` كي لا يفشل أوّل نشر بلا قاعدة.
+- **دور `postgres` في Supabase مدير وليس superuser**: يكفي لإنشاء المخططات والأدوار والمنح التي تستعملها ترحيلاتنا، لكنه لا يسمح بعمليات superuser (لا نستخدمها).
+- **الاختبارات تبقى محلية:** مشروع Supabase = قاعدة واحدة، وطوبولوجيا `c26_ci_*` تحتاج أربع قواعد وأدوار اختبار؛ لذلك `pnpm test:postgres-stores` لا تُشغَّل على Supabase.
+- **مشروع Supabase الحالي موقوف وفي `us-east-1`**: لا يُستخدم لمعطيات حريفين ولا للإنتاج؛ المطلوب مشروع في `eu-central-1` (Frankfurt) عند التنفيذ.
+- وحدة الهوية تبقى `0` على Render، وAPI الحالي يخدم الصحة والكتالوج بلا قاعدة عند غياب العناوين.
+
 ## اتصال قواعد البيانات ووحدة Identity محلياً
 
 - في Compose: `COMMERCE_DATABASE_URL` و`IDENTITY_DATABASE_URL` و`AUDIT_DATABASE_URL` تشير إلى قاعدة Core المحلية؛ `FIN_LEDGER_DATABASE_URL` يشير إلى قاعدة FIN المنفصلة. Identity/Audit يملكان محولات PostgreSQL بالفعل، لكن يُستخدمان في API فقط عند تفعيل تجربة الهوية. Commerce وFIN لهما مخططات وترحيلات مستقلة؛ وجود URL وحده لا يدمج خدماتهما في API.

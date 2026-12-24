@@ -1,11 +1,14 @@
-# Render Blueprint for development only. Applying/syncing this file creates paid Postgres resources.
-# No production environment or deployment is authorized by this manifest.
+# Click26 · Render Blueprint — compute only (development first, no production authorization).
+# Owner decision 2026-12-24: Render hosts the API/worker in Frankfurt, Supabase hosts
+# PostgreSQL, Cloudflare R2 hosts media. This file therefore creates NO databases:
+# every *_DATABASE_URL is entered from the Supabase project (sync:false keeps it out of git).
 services:
   - type: web
     name: click26-dev-api
     runtime: node
     region: frankfurt
-    plan: free
+    # Starter stays awake; the free instance sleeps after 15 idle minutes.
+    plan: starter
     branch: main
     autoDeployTrigger: off
     buildCommand: pnpm install --frozen-lockfile --filter @c26/api... && pnpm --filter @c26/api build
@@ -20,26 +23,28 @@ services:
         value: "0"
       - key: C26_ENABLE_IDENTITY_EXPERIMENT
         value: "0"
-      # Render injects private connection strings from the two database resources below.
-      # Identity stays disabled on this public dev API until a separate security decision.
+      # ---------------------------------------------------------------------
+      # PostgreSQL lives in Supabase (eu-central-1, one project per isolated DB).
+      # The application connects through the Supabase pooler (port 6543); migrations
+      # use the direct connection (port 5432) and are run manually, not at boot.
+      # Keep identity disabled on this public dev API: its gate already refuses
+      # NODE_ENV=production, and OTP delivery is a stub.
+      # ---------------------------------------------------------------------
       - key: COMMERCE_DATABASE_URL
-        fromDatabase:
-          name: click26-core-dev
-          property: connectionString
+        sync: false
+      - key: CATALOG_DATABASE_URL
+        sync: false
       - key: IDENTITY_DATABASE_URL
-        fromDatabase:
-          name: click26-core-dev
-          property: connectionString
+        sync: false
       - key: AUDIT_DATABASE_URL
-        fromDatabase:
-          name: click26-core-dev
-          property: connectionString
+        sync: false
       - key: FIN_LEDGER_DATABASE_URL
-        fromDatabase:
-          name: click26-fin-dev
-          property: connectionString
-      # Set R2 account endpoint, bucket, credentials, and configured public domain at first Blueprint creation.
-      # sync:false keeps account-specific values out of this repository.
+        sync: false
+      # ---------------------------------------------------------------------
+      # Cloudflare R2 for product media. Account-specific values are never stored
+      # in this repository; enter them in the dashboard at first creation.
+      # The API does not consume S3_* yet — media upload is a separate task.
+      # ---------------------------------------------------------------------
       - key: S3_ENDPOINT
         sync: false
       - key: S3_REGION
@@ -52,23 +57,3 @@ services:
         sync: false
       - key: S3_PUBLIC_URL
         sync: false
-
-# Render permits one free Postgres per workspace; it expires after 30 days and has no backups.
-# Use the smallest paid plan for each independent, persistent dev database instead.
-databases:
-  - name: click26-core-dev
-    databaseName: click26_core_dev
-    user: c26_core_dev
-    region: frankfurt
-    postgresMajorVersion: "17"
-    plan: 0.1c-256mb
-    diskSizeGB: 1
-    ipAllowList: []
-  - name: click26-fin-dev
-    databaseName: click26_fin_dev
-    user: c26_fin_dev
-    region: frankfurt
-    postgresMajorVersion: "17"
-    plan: 0.1c-256mb
-    diskSizeGB: 1
-    ipAllowList: []

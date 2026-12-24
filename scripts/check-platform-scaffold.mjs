@@ -170,18 +170,21 @@ assert.match(renderBlueprint, /name:\s*click26-dev-api/, "Render must be explici
 assert.match(renderBlueprint, /region:\s*frankfurt/, "Render dev resources must use the selected Frankfurt region");
 assert.match(renderBlueprint, /autoDeployTrigger:\s*off/, "Render dev deploys must remain manual");
 assert.match(renderBlueprint, /healthCheckPath:\s*\/api\/health/, "Render API must use the health route");
-assert.match(renderBlueprint, /name:\s*click26-core-dev[\s\S]*?plan:\s*0\.1c-256mb/, "Core must have its own economical Postgres instance");
-assert.match(renderBlueprint, /name:\s*click26-fin-dev[\s\S]*?plan:\s*0\.1c-256mb/, "FIN must have its own economical Postgres instance");
-assert.equal((renderBlueprint.match(/ipAllowList:\s*\[\]/g) ?? []).length, 2, "Both Render databases must disallow public inbound connections");
+// Owner decision 2026-12-24: Render is compute only; PostgreSQL is hosted by
+// Supabase and the connection strings are entered in the dashboard.
+assert.ok(!/^databases:/m.test(renderBlueprint), "Render must not provision databases; PostgreSQL is hosted by Supabase");
+assert.ok(!/fromDatabase:/.test(renderBlueprint), "Render must not reference provider-managed databases");
+assert.match(renderBlueprint, /plan:\s*starter/, "The dev API must stay on a plan that does not sleep");
 assert.match(renderBlueprint, /C26_ENABLE_DEMO_SKELETON[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the in-memory demo routes disabled");
 assert.match(renderBlueprint, /C26_ENABLE_IDENTITY_EXPERIMENT[\s\S]*?value:\s*["']?0/, "Cloud dev must keep the identity experiment disabled by default");
-for (const [key, database] of [
-  ["COMMERCE_DATABASE_URL", "click26-core-dev"],
-  ["IDENTITY_DATABASE_URL", "click26-core-dev"],
-  ["AUDIT_DATABASE_URL", "click26-core-dev"],
-  ["FIN_LEDGER_DATABASE_URL", "click26-fin-dev"],
+for (const key of [
+  "COMMERCE_DATABASE_URL",
+  "CATALOG_DATABASE_URL",
+  "IDENTITY_DATABASE_URL",
+  "AUDIT_DATABASE_URL",
+  "FIN_LEDGER_DATABASE_URL",
 ]) {
-  assert.match(renderBlueprint, new RegExp(`${key}[\\s\\S]*?fromDatabase:[\\s\\S]*?name: ${database}[\\s\\S]*?property: connectionString`), `Render must source ${key} from ${database}`);
+  assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
 }
 for (const key of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"]) {
   assert.match(renderBlueprint, new RegExp(`- key: ${key}\\s+sync: false`), `Render must keep ${key} out of the committed Blueprint`);
