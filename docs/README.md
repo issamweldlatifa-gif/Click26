@@ -39,6 +39,6 @@
 
 ## الشركة والمراجع
 
-[المؤسس](strategy/Founder.md) · [الإطلاق](strategy/Launch.md) · [الموظفون](strategy/Workforce.md) · [الأصول الرقمية](strategy/Digital-Assets.md) · [الدفع](strategy/payments/Review.md) · [القانون](legal/README.md) · [النماذج الأولية](prototypes/README.md) · [المراجع القديمة، للقراءة فقط](reference/README.md) · [أرشيف START](archive/START-history-v145.md)
+[المؤسس](strategy/Founder.md) · [المداخيل](strategy/Revenue.md) · [الإطلاق](strategy/Launch.md) · [الموظفون](strategy/Workforce.md) · [الأصول الرقمية](strategy/Digital-Assets.md) · [الدفع](strategy/payments/Review.md) · [القانون](legal/README.md) · [النماذج الأولية](prototypes/README.md) · [المراجع القديمة، للقراءة فقط](reference/README.md) · [أرشيف START](archive/START-history-v145.md)
 
 مسار الدفع التجريبي: [اختبارات PostgreSQL](../tests/postgres/README.md) · [تشخيص الحجز](../tests/PAYMENT-HOLD-DIAGNOSIS.md) · [مراجعة البيانات القديمة، مقترح لا يُشغّل](../tests/postgres/RECONCILIATION.md)
