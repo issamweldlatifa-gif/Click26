@@ -136,12 +136,8 @@ export function Footer() {
             <Link href="/" className="footer-logo" aria-label="Click26 — accueil">
               <Image src="/logo-26-active.png" width={44} height={44} alt="" />
             </Link>
-            <p>
-              {t(
-                "متجر تونسي: توصيل كل المحافظات، والدفع عند الاستلام.",
-                "Boutique tunisienne : livraison dans tous les gouvernorats, paiement à la livraison.",
-              )}
-            </p>
+            {/* الجملة التعريفية تحت الشعار تنحّات (قرار المؤسس، 26 ديسمبر
+                2026): الشعار وحدو، وتحته الأيقونات الاجتماعية مباشرة. */}
             <div className="footer-socials">
               {socials.map((social) => (
                 <a key={social.label} href="#" aria-label={social.label} title={social.label}>

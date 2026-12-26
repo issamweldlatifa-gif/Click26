@@ -888,17 +888,12 @@ label.radio input {
   border-radius: 12px;
 }
 
-.footer-brand p {
-  margin: 14px 0 16px;
-  max-width: 32ch;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: var(--fs-small);
-  line-height: 1.6;
-}
-
+/* الجملة التعريفية تحت الشعار تنحّات بقرار المؤسس (26 ديسمبر 2026):
+   الشعار وحدو وتحته الأيقونات الاجتماعية بمسافة 16px. */
 .footer-socials {
   display: flex;
   gap: 10px;
+  margin-top: 16px;
 }
 
 .footer-socials a {
