@@ -46,6 +46,27 @@ Next.js App Router، بلا مكتبات UI خارجية، خطوط عربية/�
 `docs/PLAN.md` (E2-01) يطلب موافقة المؤسس على نماذج الشاشات قبل البرمجة. المؤسس طلب في 2026-12-24 البدء
 بموقع حريف حقيقي، فهذه الشاشات هي **مرجع العمل** اللي يتعرض للموافقة، مو تصميم نهائي معتمد.
 العربي والفرنسي موجودين في كل شاشة من البداية.
+**تجديد المؤسس في 2026-12-26:** ما تتولّد حتى صفحة أخرى دون موافقته وإشرافه على التصميم — معاينة/نموذج أولاً،
+قرار مكتوب ثانياً، بناء ثالثاً. (التفصيل في [`docs/architecture/Storefront-Build-Order.md`](../../docs/architecture/Storefront-Build-Order.md) §0-2 و§5.)
+
+## استراتيجية الموبايل (قرار المؤسس، 2026-12-26)
+
+المبدأ مستوحى من ملاحظة SHEIN (موقع الموبايل في المتصفح بنفس تصميم التطبيق)، ومسجّل كاملاً في
+[`docs/architecture/Storefront-Build-Order.md`](../../docs/architecture/Storefront-Build-Order.md) §7:
+
+- **المتصفح على الهاتف = نفس لغة التطبيق:** Mobile-first، واجهة بيضاء، شريط سفلي واحد، هوية واحدة من
+  [`design/identity.json`](design/identity.json) → `app/generated/brand.css`. الهدف: مستعمل يجي من رابط يلقى
+  نفس التجربة اللي باش يلقاها في التطبيق.
+- **التطبيق المستقبلي Android/iOS حقيقي ومنفصل** (مو غلاف PWA)، يُبنى لاحقاً على نفس الـ Design System
+  والـ API — الـ stack متاعو قرار لاحق مستقل.
+- **الـ stack الحالي ثابت:** Next.js 16 + React 19 (SSR/prerender + قراءة الكتالوج من السيرفر + SEO لصفحات
+  المنتجات). ما نبدّلوش لـ React+Vite SPA — ‏`Vite` أداة بناء برك، وReact وحدو ما يعطي PWA.
+- **مرشّحات Mobile Web توّا** (تُطبَّق شاشة بشاشة وبموافقة المؤسس، مو جملة واحدة): طبقة PWA
+  (`manifest` بـ `standalone` + Service Worker للـ App Shell/الصور، بلا تكييش أسعار)، أداء (صور
+  AVIF/WebP responsive، Skeleton، قوائم Virtualized)، وCSS موبايل (`dvh/svh`، ‏safe-area، Container
+  Queries، View Transitions، Popover)، مع بقاء أهداف اللمس ≥44px و`prefers-reduced-motion`.
+- **القيود ما تتبدّلش:** خلاص عند التسليم فقط، بلا حساب توّا، والطلب محليّ (`recorded`) حتى M6 — راجع
+  §«الحدود» فوق و§7.3 في وثيقة ترتيب البناء.
 
 ## التشغيل
 
