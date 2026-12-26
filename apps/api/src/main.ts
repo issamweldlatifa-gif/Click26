@@ -7,17 +7,20 @@ import {
   ForbiddenException,
   Get,
   Headers,
+  Inject,
   Module,
   NotFoundException,
   Param,
   Post,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import type { Type } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { isDemoSkeletonEnabled, isIdentityExperimentEnabled } from "./core/demo-gate";
 import { apiBindHost, apiPort } from "./core/server-config";
 import { createDemoCore, SkeletonError } from "./core/runtime";
-import { CatalogModule } from "./modules/catalog.module";
+import { CatalogModule, CATALOG_SERVICE } from "./modules/catalog.module";
+import type { CatalogService } from "./modules/catalog/catalog-domain";
 import { OrdersModule } from "./modules/orders.module";
 import { InventoryModule } from "./modules/inventory.module";
 import { WarehouseModule } from "./modules/warehouse.module";
@@ -28,8 +31,23 @@ const demoCore = createDemoCore();
 
 @Controller("api")
 class Health {
+  constructor(@Inject(CATALOG_SERVICE) private readonly catalog: CatalogService) {}
+
   @Get("health") status() {
+    // Liveness: the process is up. Payload unchanged for existing callers.
     return { service: "Click26", status: "ok", mode: "demo" };
+  }
+
+  @Get("ready")
+  async ready() {
+    // Readiness: the catalog database answers a real ping. A dead database
+    // returns 503 instead of a healthy-looking lie.
+    try {
+      await this.catalog.ping();
+    } catch {
+      throw new ServiceUnavailableException({ status: "error", checks: { database: "down" } });
+    }
+    return { status: "ok", checks: { database: "up" } };
   }
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import type { CatalogProduct } from "../../lib/catalog";
@@ -25,9 +26,16 @@ export function ProductView({ product }: { product: CatalogProduct }) {
       <div className="detail">
         <div className="detail-media">
           {product.imageUrl ? (
-            <img src={product.imageUrl} alt="" width="720" height="520" />
+            <Image
+              src={product.imageUrl}
+              alt={lang === "fr" ? product.name.fr : product.name.ar}
+              width={720}
+              height={520}
+              priority
+              sizes="(max-width: 900px) 100vw, 720px"
+            />
           ) : (
-            <img src="/logo.jpg" alt="" width="720" height="520" />
+            <Image src="/logo.jpg" alt="" width={720} height={520} priority sizes="(max-width: 900px) 100vw, 720px" />
           )}
         </div>
 

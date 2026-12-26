@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -73,7 +74,7 @@ export function BottomBar() {
               (outline) ; active, le logo « 26 » inversé blanc sur bleu
               la remplace — le logo ne devient jamais noir. */}
           <NavIcon name="home" />
-          <img className="bar-logo-img bar-logo-img--active" src="/logo-26-active.png" width="28" height="28" alt="" />
+          <Image className="bar-logo-img bar-logo-img--active" src="/logo-26-active.png" width={28} height={28} alt="" />
         </span>
       </Link>
 

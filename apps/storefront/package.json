@@ -4,21 +4,24 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
+    "lint": "eslint .",
     "start": "next start",
     "brand:build": "node scripts/build-brand.mjs",
     "brand:check": "node scripts/build-brand.mjs --check",
     "prebuild": "node scripts/build-brand.mjs --check"
   },
   "dependencies": {
+    "@c26/checkout": "workspace:*",
     "next": "^16.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "@c26/checkout": "workspace:*"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "typescript": "^5.9"
   }
 }

@@ -32,6 +32,8 @@ type CartValue = {
   setQty: (slug: string, qty: number) => void;
   remove: (slug: string) => void;
   clear: () => void;
+  // استبدال كامل (تسعير الخروج الموثّق من السيرفر يعيد بناء السلة)
+  replaceAll: (lines: CartLine[]) => void;
 };
 
 const CartContext = createContext<CartValue | null>(null);
@@ -62,19 +64,30 @@ const LANG_KEY = "c26.lang";
 const CART_KEY = "c26.cart";
 const FAV_KEY = "c26.favorites";
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("fr");
+export function StoreProvider({
+  children,
+  initialLang = "fr",
+}: {
+  children: React.ReactNode;
+  initialLang?: Lang;
+}) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favReady, setFavReady] = useState(false);
 
   // Restore after mount so the server-rendered markup and the first client render
-  // agree (localStorage is not available during SSR).
+  // agree (localStorage is not available during SSR). This one-time external
+  // restore is the sanctioned exception to set-state-in-effect: the values
+  // cannot be known during SSR, and reading them during render would mismatch.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
+      // الكوكي (من السيرفر) يكسب؛ الـ localStorage احتياطي لما قبل الكوكي.
+      const hasLangCookie = /(?:^|;\s*)c26\.lang=(ar|fr)/.test(document.cookie);
       const storedLang = window.localStorage.getItem(LANG_KEY);
-      if (storedLang === "ar" || storedLang === "fr") setLangState(storedLang);
+      if (!hasLangCookie && (storedLang === "ar" || storedLang === "fr")) setLangState(storedLang);
       const storedCart = window.localStorage.getItem(CART_KEY);
       if (storedCart) {
         const parsed = JSON.parse(storedCart) as unknown;
@@ -113,6 +126,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
     setFavReady(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     const root = document.documentElement;
@@ -128,6 +142,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* ignore */
     }
+    // الكوكي هو اللي يقراه السيرفر في الزيارة الجاية (بلا وميض لغة)
+    document.cookie = `c26.lang=${next}; path=/; max-age=31536000; samesite=lax`;
   }, []);
 
   const persist = useCallback((next: CartLine[]) => {
@@ -163,6 +179,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ),
       remove: (slug) => persist(lines.filter((line) => line.slug !== slug)),
       clear: () => persist([]),
+      replaceAll: (next) => persist(next.map((line) => ({ ...line, qty: Math.min(99, Math.max(1, line.qty)) }))),
     };
   }, [lines, persist, ready]);
 

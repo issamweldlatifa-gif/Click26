@@ -44,6 +44,12 @@ export function createCatalogPostgresStore(connectionStringOrPool) {
       ]);
       return result.rows.map(row);
     },
+    async ping() {
+      await pool.query('SELECT 1');
+    },
+    async close() {
+      await pool.end();
+    },
     async findBySlug(slug) {
       const result = await pool.query(
         `SELECT id, slug, name_ar, name_fr, description_ar, description_fr,

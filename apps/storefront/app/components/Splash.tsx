@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Script from "next/script";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // Splash — même méthode que le modèle de la vidéo (Temu) :
 // le logo seul paraît au centre sur fond blanc, puis un disque bleu
@@ -31,6 +32,42 @@ const OUT_MS = 500; // fondu sortant (aucun glissement)
 
 const GATE_SCRIPT = `try{var k='c26.splashSeenAt';var t=parseInt(window.localStorage.getItem(k)||'',10);var now=Date.now();var fresh=!isNaN(t)&&now-t>=0&&now-t<86400000;document.documentElement.dataset.splash=fresh?'skip':'show';}catch(e){document.documentElement.dataset.splash='show';}`;
 
+// Gate lu comme un magasin externe : le script beforeInteractive a posé
+// data-splash avant l'hydratation ; le snapshot serveur garde le rendu
+// « show » côté SSR, puis le client bascule sur la vraie valeur.
+const subscribeNever = () => () => undefined;
+
+function getGateSnapshot(): string {
+  const gate = document.documentElement.dataset.splash;
+  if (gate) return gate;
+  // Secours si le script n'a pas tourné : même règle, lue en direct.
+  try {
+    const seen = parseInt(window.localStorage.getItem(SEEN_KEY) || "", 10);
+    const fresh = !isNaN(seen) && Date.now() - seen >= 0 && Date.now() - seen < MAX_AGE_MS;
+    return fresh ? "skip" : "show";
+  } catch {
+    return "show";
+  }
+}
+
+function getGateServerSnapshot(): string {
+  return "show";
+}
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getReducedMotionServerSnapshot(): boolean {
+  return false;
+}
+
 export function Splash() {
   const [phase, setPhase] = useState<Phase>("show");
   const [done, setDone] = useState(false);
@@ -46,30 +83,15 @@ export function Splash() {
     timers.current.push(window.setTimeout(() => setDone(true), OUT_MS));
   }, []);
 
+  const gate = useSyncExternalStore(subscribeNever, getGateSnapshot, getGateServerSnapshot);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  );
+
   useEffect(() => {
-    const gate = document.documentElement.dataset.splash;
-    if (gate === "skip") {
-      setDone(true);
-      return;
-    }
-    if (gate === undefined) {
-      // Le script de gate n'a pas tourné (bloqué) : même règle, en secours.
-      let fresh = false;
-      try {
-        const seen = parseInt(window.localStorage.getItem(SEEN_KEY) || "", 10);
-        fresh = !isNaN(seen) && Date.now() - seen >= 0 && Date.now() - seen < MAX_AGE_MS;
-      } catch {
-        fresh = false;
-      }
-      if (fresh) {
-        setDone(true);
-        return;
-      }
-    }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDone(true);
-      return;
-    }
+    if (gate === "skip" || reducedMotion) return;
     // Visite reconnue comme « nouvelle » : on la marque dès maintenant,
     // pour que les prochaines entrées (< 24 h) sautent le splash.
     try {
@@ -88,9 +110,9 @@ export function Splash() {
       owned.forEach((timer) => window.clearTimeout(timer));
       window.removeEventListener("keydown", onKey);
     };
-  }, [finish]);
+  }, [finish, gate, reducedMotion]);
 
-  if (done) return null;
+  if (done || gate === "skip" || reducedMotion) return null;
 
   return (
     <>
@@ -106,8 +128,7 @@ export function Splash() {
       >
         <span className="splash-iconwrap">
           <span className="splash-water" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo local, pas d'optimisation requise */}
-          <img className="splash-logo" src="/splash-logo.png" alt="" width={112} height={112} />
+          <Image className="splash-logo" src="/splash-logo.png" alt="" width={112} height={112} priority />
         </span>
       </div>
     </>

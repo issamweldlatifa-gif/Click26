@@ -90,11 +90,12 @@ export function LensView() {
   };
 
   useEffect(() => {
+    // بدء الكاميرا نظام خارجي يُزامن مرة واحدة عند الدخول؛
+    // الحالات تتحدث عند وصول الستريم/أحداث الفيديو لا تزامنياً.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void startCamera();
     return stopStream;
-    // مرة واحدة عند الدخول
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [startCamera, stopStream]);
 
   // ملء الشاشة كيف النموذج (يغطي شريط المتصفح): الطلب الأساسي
   // يصير من تكة أيقونة الـ lens في صفحة البحث، وهنا محاولة

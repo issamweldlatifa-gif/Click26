@@ -13,7 +13,7 @@ services:
     autoDeployTrigger: off
     buildCommand: pnpm install --frozen-lockfile --filter @c26/api... && pnpm --filter @c26/api build
     startCommand: pnpm --filter @c26/api start
-    healthCheckPath: /api/health
+    healthCheckPath: /api/ready
     # Migrations run in the deploy's own environment, before traffic moves, so the
     # schema is never behind the code. Both scripts are idempotent and refuse an
     # unknown or rewritten migration. The audit schema is migrated separately:
@@ -39,4 +39,25 @@ services:
       # Never commit these values: sync:false keeps them in the dashboard.
       # ---------------------------------------------------------------------
       - key: CORE_DATABASE_URL
+        sync: false
+  # Storefront (codified 2026-12-26 review): same blueprint discipline as the
+  # API — Starter stays awake, deploys are manual (autoDeployTrigger off) so a
+  # branch is only published on purpose. CATALOG_API_URL points at the API
+  # service above; the storefront reads the catalog server-side only.
+  - type: web
+    name: click26-dev-storefront
+    runtime: node
+    region: frankfurt
+    plan: starter
+    branch: main
+    autoDeployTrigger: off
+    buildCommand: pnpm install --frozen-lockfile --filter @c26/storefront... && pnpm --filter @c26/storefront build
+    startCommand: pnpm --filter @c26/storefront start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: NODE_ENV
+        value: production
+      - key: CATALOG_API_URL
         sync: false

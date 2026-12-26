@@ -26,10 +26,10 @@ export type OneResult =
   | { ok: false; reason: "missing" | "unreachable" | "http_error" | "bad_payload" };
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:3001";
-// A free Render instance spins down and needs ~50 s to wake. Failing after a few
-// seconds would show an empty catalogue on the first visit of the day, so the
-// server waits long enough for a cold start instead.
-const TIMEOUT_MS = 55000;
+// The API runs on a Starter plan that stays awake (render.yaml), so no cold
+// start is expected; 15 s is ample headroom without hanging a page on a dead
+// API. (The timeout was 55 s when the API slept on a free instance.)
+const TIMEOUT_MS = 15000;
 
 function endpoint(path: string) {
   const base = (process.env.CATALOG_API_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");

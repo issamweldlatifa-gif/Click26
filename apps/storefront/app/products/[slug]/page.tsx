@@ -18,7 +18,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <p>
           الـAPI ما جاوبش. جرّب بعد شوية.
           <br />
-          L'API ne répond pas. Réessayez dans un instant.
+          L&apos;API ne répond pas. Réessayez dans un instant.
         </p>
         <Link className="btn btn-primary" href="/products">
           رجوع للكتالوج

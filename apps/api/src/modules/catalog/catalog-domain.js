@@ -81,5 +81,15 @@ export function createCatalogService({ store, pageSize = DEFAULT_PAGE_SIZE } = {
     return row ? publicProduct(row) : null;
   }
 
-  return { listProducts, getProduct };
+  // Readiness probe + pool shutdown (Nest lifecycle calls onModuleDestroy
+  // on factory instances; the memory store simply has nothing to close).
+  async function ping() {
+    if (typeof store.ping === 'function') await store.ping();
+  }
+
+  async function onModuleDestroy() {
+    if (typeof store.close === 'function') await store.close();
+  }
+
+  return { listProducts, getProduct, ping, onModuleDestroy };
 }

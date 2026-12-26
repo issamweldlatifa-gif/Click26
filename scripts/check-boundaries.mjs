@@ -13,6 +13,8 @@ const SHARED_PACKAGES = ['packages/pg-store', 'packages/api-contracts', 'package
 // server page can answer a real 404 (`notFound()`) instead of a 200 with a notice.
 // `next/script` is here only for the Splash beforeInteractive gate, which must
 // read localStorage before first paint (the framework-sanctioned mechanism).
+// `next/headers` is here only so the root layout can render <html lang/dir>
+// from the request cookie on the server (no client-side language flash).
 // `next` (types), `next/link` and `next/image` are the Next.js surface a real
 // storefront needs; anything reaching into `next/dist/**` stays refused.
 const APP_BARE_ALLOWED = new Set([
@@ -25,6 +27,15 @@ const APP_BARE_ALLOWED = new Set([
   'next/image',
   'next/navigation',
   'next/script',
+  'next/headers',
+]);
+// Lint tooling may be imported by the storefront's own ESLint flat config
+// only — never by application source. Scoped to that one file below.
+const STOREFRONT_ESLINT_CONFIG = 'apps/storefront/eslint.config.mjs';
+const ESLINT_TOOLING_ALLOWED = new Set([
+  'eslint/config',
+  'eslint-config-next/core-web-vitals',
+  'eslint-config-next/typescript',
 ]);
 const SIGNED_SNAPSHOT_FIXTURE = 'tests/signed-snapshot-price.mjs';
 
@@ -107,6 +118,7 @@ function checkSpecifier(file, specifier) {
     if (relative) return within(app, target) ? null : 'R4-app-boundary';
     if (!relative && specifier === '@c26/pg-store' && seg[1] === 'api') return null;
     if (!relative && (specifier === '@simplewebauthn/server' || specifier === '@simplewebauthn/types') && seg[1] === 'api') return null;
+    if (!relative && file === STOREFRONT_ESLINT_CONFIG && ESLINT_TOOLING_ALLOWED.has(specifier)) return null;
     const allowed = APP_BARE_ALLOWED.has(specifier) || specifier.startsWith('@nestjs/');
     return allowed ? null : 'R4-bare-not-allowed';
   }

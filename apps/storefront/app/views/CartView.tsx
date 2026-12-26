@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCart, useLang } from "../providers";
 import { EmptyState, Price } from "../components/ui";
@@ -31,12 +32,11 @@ export function CartView() {
         <ul className="cart-lines">
           {lines.map((line) => (
             <li key={line.slug}>
-              <img
+              <Image
                 src={line.imageUrl ?? "/logo.jpg"}
-                alt=""
-                width="72"
-                height="72"
-                loading="lazy"
+                alt={lang === "fr" ? line.nameFr : line.nameAr}
+                width={72}
+                height={72}
                 className="cart-thumb"
               />
               <div className="cart-info">

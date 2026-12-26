@@ -35,6 +35,7 @@ export function TopHeader({ userName = null }: { userName?: string | null }) {
         </p>
       )}
       <Link className="top-header-lens" href="/search" aria-label={t("بحث", "Recherche")}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- icône SVG, pas d'optimisation */}
         <img src="/icons/header-lens.svg" alt="" width={24} height={24} />
       </Link>
     </header>

@@ -61,5 +61,7 @@ export class CatalogController {
 @Module({
   controllers: [CatalogController],
   providers: [{ provide: CATALOG_SERVICE, useFactory: () => createCatalogService({ store: createStore() }) }],
+  // Exported so the root Health controller can ping the database for /api/ready.
+  exports: [CATALOG_SERVICE],
 })
 export class CatalogModule {}

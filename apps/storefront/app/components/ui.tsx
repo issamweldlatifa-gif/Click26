@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import type { CatalogProduct } from "../../lib/catalog";
 import { formatMinor } from "../../lib/money";
@@ -25,9 +26,15 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
       <Link className="card-link" href={`/products/${product.slug}`}>
         <span className="card-media">
           {product.imageUrl ? (
-            <img src={product.imageUrl} alt="" width="240" height="180" loading="lazy" />
+            <Image
+              src={product.imageUrl}
+              alt={lang === "fr" ? product.name.fr : product.name.ar}
+              width={240}
+              height={180}
+              sizes="(max-width: 640px) 50vw, 240px"
+            />
           ) : (
-            <img src="/logo.jpg" alt="" width="240" height="180" loading="lazy" />
+            <Image src="/logo.jpg" alt="" width={240} height={180} sizes="(max-width: 640px) 50vw, 240px" />
           )}
         </span>
         <h3>{lang === "fr" ? product.name.fr : product.name.ar}</h3>

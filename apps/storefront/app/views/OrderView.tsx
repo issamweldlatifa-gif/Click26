@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { getOrder, type LocalOrder } from "../../lib/orders";
+import { useCallback, useSyncExternalStore } from "react";
+import { getOrderServerSnapshot, getOrderSnapshot, subscribeOrders } from "../../lib/orders";
 import { useLang } from "../providers";
 import { EmptyState, Price } from "../components/ui";
 
 export function OrderView({ reference }: { reference: string }) {
   const { t, lang } = useLang();
-  const [order, setOrder] = useState<LocalOrder | null | undefined>(undefined);
-
-  useEffect(() => {
-    setOrder(getOrder(reference));
-  }, [reference]);
+  const getSnapshot = useCallback(() => getOrderSnapshot(reference), [reference]);
+  const order = useSyncExternalStore(subscribeOrders, getSnapshot, getOrderServerSnapshot);
 
   if (order === undefined) return <p className="muted">{t("جاري التحميل…", "Chargement…")}</p>;
 

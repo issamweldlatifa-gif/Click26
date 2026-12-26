@@ -34,11 +34,15 @@ export interface CatalogListInput {
 export interface CatalogStore {
   list(input: { limit: number; after: { createdAt: string; id: string } | null; query: string | null }): Promise<CatalogRow[]>;
   findBySlug(slug: string): Promise<CatalogRow | null>;
+  ping?: () => Promise<void>;
+  close?: () => Promise<void>;
 }
 
 export interface CatalogService {
   listProducts(input?: CatalogListInput): Promise<CatalogPage>;
   getProduct(slug: string): Promise<PublicProduct | null>;
+  ping(): Promise<void>;
+  onModuleDestroy(): Promise<void>;
 }
 
 export declare const DEFAULT_PAGE_SIZE: number;

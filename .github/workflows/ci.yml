@@ -34,5 +34,6 @@ jobs:
       - run: pnpm test
       - run: pnpm test:commerce-orders
       - run: pnpm test:e2e-rejeu
+      - run: pnpm --filter @c26/storefront lint
       - run: pnpm build
       - run: cd docs/reference && sha256sum -c SHA256SUMS

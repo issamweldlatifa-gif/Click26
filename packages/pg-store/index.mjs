@@ -4,7 +4,14 @@ import pg from 'pg';
 
 export function createPool(connectionString) {
   if (!connectionString) throw new Error('A service-owned PostgreSQL connection string is required');
-  return new pg.Pool({ connectionString });
+  // Bounded pool with timeouts: a dead database must fail queries fast
+  // instead of hanging requests forever (works behind Supabase pgbouncer).
+  return new pg.Pool({
+    connectionString,
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+  });
 }
 
 export async function transaction(pool, fn) {

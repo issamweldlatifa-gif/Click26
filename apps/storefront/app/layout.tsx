@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./generated/brand.css";
 import "./styles.css";
 import { BottomBar } from "./components/BottomBar";
@@ -32,17 +33,21 @@ export const viewport: Viewport = {
 // كطبقة فوق الصفحة الحالية اللي تبقى مركّبة تحتها (intercepting
 // route) — الرجوع يكشفها بثبات بلا ما تتعاود تتركب. الدخول المباشر
 // أو التحديث يعرض صفحة /26lens الحقيقية في children.
-export default function Layout({
+export default async function Layout({
   children,
   lens,
 }: {
   children: React.ReactNode;
   lens: React.ReactNode;
 }) {
+  // اللغة من كوكي يكتبه setLang: السيرفر يرندر باللغة الصحيحة من الأول
+  // (بلا وميض فرنسي وبلا تبديل اتجاه بعد التحميل). غياب الكوكي = فرنسي.
+  const cookieStore = await cookies();
+  const initialLang = cookieStore.get("c26.lang")?.value === "ar" ? "ar" : "fr";
   return (
-    <html lang="fr" dir="ltr">
+    <html lang={initialLang} dir={initialLang === "ar" ? "rtl" : "ltr"}>
       <body>
-        <StoreProvider>
+        <StoreProvider initialLang={initialLang}>
           <Splash />
           <main className="stage">{children}</main>
           {lens}
