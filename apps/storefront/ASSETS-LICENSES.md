@@ -4,6 +4,7 @@
 
 | الأصل | الملف | الترخيص |
 |---|---|---|
+شعار المنصة (أيقونة السهم وحدها) | `public/logo.jpg` | أصل رسمي قدّمه المؤسّس في 2026-12-26 — قُصّ على الـ squircle وحده (بلا هامش الصورة الأصلي)، ويُستعمل في الشريط السفلي والـ Header وبدائل صور المنتجات الفارغة |
 الخط اللاتيني (متغيّر 200–900) | `public/fonts/c26-sans.woff2` | SIL Open Font License 1.1 — `public/fonts/c26-sans-OFL.txt` (مشتق من Zalando Sans Project؛ «Zalando» اسم محفوظ، ولا يُستعمل في أسماء الواجهة) |
 الخط العربي Noto Sans Arabic | `public/fonts/noto-sans-arabic.woff2` | SIL Open Font License 1.1 — `public/fonts/noto-sans-arabic-OFL.txt` |
 أيقونات الشريط (outline) | `lib/nav-icons.ts` | MIT — Ionicons 7.4.0, Copyright (c) 2015-present Ionic (https://ionic.io). المسارات منقولة كما هي من `dist/svg/*-outline.svg` — **باستثناء `categories`** |
