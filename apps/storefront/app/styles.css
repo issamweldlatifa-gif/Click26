@@ -1076,31 +1076,56 @@ button.footer-pill:hover {
   padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
-/* الهيدر الفوقي (الواجهة الرئيسية برك): أبيض، لاصق للفوق، فيه التحية برك على سطر واحد.
-   حالة الضيف: «مرحبا، تسجيل الدخول؟» — تسجيل الدخول تحته خط وأسود
-   (كيما مرجع Zalando)، مو بلون الـ Action. */
+/* الهيدر ثابت فوق الصفحة (قرار المؤسس، 26 ديسمبر 2026): ما يمشيش مع
+   السكرول — `fixed` مو `sticky` باش يبقى ملزوق حتى لو كان أي أب عندو
+   سياق سكرول. المساحة اللي يحجزها في التدفق يكتبها `.top-header-spacer`
+   بنفس الارتفاع، فاللي يجي بعده ما يتخبّاش تحته.
+   الارتفاع 38px والتحية 20px/400 — مقيسين على لقطة مرجع Zalando
+   (720×1600 على DPR×2 = 360 CSS): ارتفاع الكابيتال 29 بكسل صورة =
+   ~14.5 CSS، ونسبة الكابيتال في Zalando Sans ‏0.714 → 20px بالضبط؛
+   وعرض الحبر 312 بكسل صورة = 156 CSS يطابق عرض الخط بوزن 400 على
+   20px (157). الحواف 26 بكسل صورة = 13 CSS. */
+:root {
+  --header-h: 38px;
+}
+
 .top-header {
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   top: 0;
   z-index: 25;
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   background: var(--card);
-  /* الحاشية العلوية أخف من السفلية: السطر كامل (التحية + الأيقونة)
-     يطلع 2px لفوق ويقعد على نفس الخط (قرار المؤسس). */
-  padding: calc(8px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 12px;
+  padding: env(safe-area-inset-top, 0px) clamp(13px, 3.6vw, 32px) 0;
 }
 
-/* أيقونة المؤسس في نهاية الهيدر: علامة بصرية برك توّة، بلا صفحة */
+/* الحاجز اللي يعوّض الهيدر في التدفق (بارتفاعه بالضبط). */
+.top-header-spacer {
+  display: block;
+  height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+}
+
+/* أيقونة المؤسس في نهاية الهيدر (24px): علبة بصرية 28×28 باش
+   ارتفاع الهيدر يبقى 38px كيف المرجع، ومساحة اللمس 44px تتعمل
+   بطبقة شفافة تحت (inset: -8px) — بلا ما تكبّر الهيدر. */
 .top-header-lens {
   margin-inline-start: auto;
   flex: none;
-  width: var(--min-target);
-  height: var(--min-target);
+  position: relative;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.top-header-lens::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 
 .top-header-lens img {
@@ -1111,14 +1136,16 @@ button.footer-pill:hover {
 .top-header-greeting {
   margin: 0;
   color: var(--ink);
-  /* نسخ مُقاس من أصل Zalando بأمر المؤسس (26 ديسمبر 2026 مساءً):
-     الحروف ~34px في لقطة الهاتف (DPR×2) أي ~17-18px CSS، وسماكة
-     الخط 0.08 من الحجم = وزن عادي (400) مو عريض. الجملة نفسها
-     تتبدل لمتاع الأصل («Salut, bienvenue !») — بلا رابط دخول في
-     السطر (الأصل بلا رابط؛ الدخول يبقى من تاب الحساب). */
-  font-size: clamp(17px, 4.6vw, 24px);
+  /* نسخ مُقاس من أصل Zalando بأمر المؤسس (26 ديسمبر 2026): ‏20px
+     بوزن عادي 400، تباعد عادي، بين سطرين 1.3 — نفس حجم وسماكة
+     الأصل بالضبط (الحساب فوق في تعليق `.top-header`). `clamp` اللي
+     كان قبل (`17px…24px`) كان يخلّي التحية أصغر من الأصل في الهاتف
+     وأكبر منه في التابلت — تنحّى. الجملة نفسها متاع الأصل
+     («Salut, bienvenue!» بلا فراغ قبل «!»). */
+  font-size: 20px;
   font-weight: var(--fw-regular);
   line-height: 1.3;
+  letter-spacing: normal;
 }
 
 [dir="rtl"] .top-header-greeting {
@@ -1386,7 +1413,11 @@ button.footer-pill:hover {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* شريط سفلي معتم بعرض الشاشة: خمس خانات، أيقونات فقط، ومؤشّر 2px للنشط. */
+/* شريط سفلي أبيض ناصع بعرض الشاشة (قرار المؤسس، 26 ديسمبر 2026):
+   خمس خانات، أيقونات فقط. أبيض صريح `#ffffff` بلا خط رمادي فوقو —
+   مرجع Zalando ما عندو حتى فاصل: الشريط والصفحة نفس اللون، والفرق
+   يبان من وين يقف المحتوى (لقطة المرجع: آخر عنصر يكمّل في 1488
+   بكسل صورة والباقي أبيض صافي 255,255,255 بلا أي سطر). */
 .bottom-bar {
   color: var(--ink-strong);
   position: fixed;
@@ -1396,8 +1427,8 @@ button.footer-pill:hover {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
-  background: var(--card);
-  border-top: 1px solid var(--line);
+  background: #ffffff;
+  border-top: 0;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
