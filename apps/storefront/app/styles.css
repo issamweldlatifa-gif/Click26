@@ -882,9 +882,23 @@ label.radio input {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* لا تلوين للنشط: التمييز بالشكل والمؤشّر، مثل تطبيق ZAYROVI. */
-.bottom-bar a[data-active="true"] {
-  color: var(--ink-strong);
+/* النشط بالأزرق بحصّة صغيرة (قرار المؤسس، 26 ديسمبر 2026): الأيقونة
+   خط برك بلون الـ Action، والمؤشّر تحته بنفس اللون. اللوغو والقلب
+   استثناءان مثبّتان أسفلهما. */
+.bottom-bar a[data-active="true"],
+.bottom-bar a:active {
+  color: var(--brand);
+}
+
+.bottom-bar a[data-active="true"] .bar-icon,
+.bottom-bar a:active .bar-icon {
+  color: var(--brand);
+}
+
+/* القلب: وقت الضغط/النشاط يتعبّى بالأزرق (بقية الأيقونات خط برك). */
+.bottom-bar a[data-active="true"] .bar-icon--heart svg path,
+.bottom-bar a:active .bar-icon--heart svg path {
+  fill: var(--brand);
 }
 
 .bottom-bar a:focus-visible {
@@ -893,12 +907,53 @@ label.radio input {
   border-radius: 8px;
 }
 
-.bottom-bar .bar-logo img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  object-fit: cover;
+.bottom-bar .bar-logo-svg {
+  width: var(--nav-icon);
+  height: var(--nav-icon);
   display: block;
+}
+
+/* اللوغو في الشريط: أبيض بخط أسود في الراحة، ووقت النشاط/الضغط يتعبّى
+   بأزرق اللوغو الرسمي ويولّي خطه أبيض. */
+.bottom-bar .logo-squircle {
+  fill: #ffffff;
+  stroke: var(--ink-strong);
+  stroke-width: 1.4;
+}
+
+.bottom-bar .logo-frame {
+  fill: none;
+  stroke: var(--ink-strong);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bottom-bar .logo-arrow-head {
+  fill: var(--ink-strong);
+}
+
+.bottom-bar .logo-arrow-tail {
+  stroke: var(--ink-strong);
+  stroke-width: 2.1;
+}
+
+.bottom-bar a[data-active="true"] .logo-squircle,
+.bottom-bar a:active .logo-squircle {
+  fill: var(--logo-blue);
+  stroke: var(--logo-blue);
+}
+
+.bottom-bar a[data-active="true"] .logo-frame,
+.bottom-bar a:active .logo-frame,
+.bottom-bar a[data-active="true"] .logo-arrow-tail,
+.bottom-bar a:active .logo-arrow-tail {
+  stroke: #ffffff;
+}
+
+.bottom-bar a[data-active="true"] .logo-arrow-head,
+.bottom-bar a:active .logo-arrow-head {
+  fill: #ffffff;
 }
 
 /* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28) + نفس فراغ المؤشّر. */
@@ -914,10 +969,8 @@ label.radio input {
   line-height: 0;
 }
 
-.bottom-bar .bar-icon--logo img {
-  width: var(--nav-icon);
-  height: var(--nav-icon);
-  border-radius: 8px;
+.bottom-bar .bar-icon--logo {
+  color: var(--ink-strong);
 }
 
 /* المؤشّر: 12×2 نصف قطر 1، يبان غير كي تكون الخانة نشطة. */
@@ -941,7 +994,8 @@ label.radio input {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--brand);
+  /* العدد أسود برقم أبيض — الأزرق ما يدخلش في العدّادات (≤ 5 %). */
+  background: var(--ink-strong);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
