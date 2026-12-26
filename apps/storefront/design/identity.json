@@ -31,13 +31,13 @@
     "inkSoft": "#666666",
     "inkStrong": "#000000",
     "charcoal": "#171717",
-    "brand": "#1455b2",
-    "brandDeep": "#103269",
+    "brand": "#1877f2",
+    "brandDeep": "#0064d1",
     "logoBlue": "#1877f2",
     "line": "#e5e5e5",
     "success": "#1b6b4a",
     "danger": "#a52d2d",
-    "focus": "#1455b2"
+    "focus": "#1877f2"
   },
   "type": {
     "display": 38,
