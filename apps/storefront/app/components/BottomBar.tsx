@@ -11,10 +11,11 @@ import type { NavGlyphName } from "../../lib/nav-icons";
 // (outline, 28 px), aucun libellé visible. Décision du fondateur
 // (26 déc. 2026) : ordre logo · catégories · cœur · panier · compte ;
 // la destination active passe en bleu (≤ 5 %) — contour seul pour les
-// icônes, cœur rempli bleu quand il est actif, et le logo « 26 »,
-// noir sans aucun bleu au repos, bleu quand on revient à l'accueil
-// (décision du fondateur du 26 déc. 2026 : le « 26 » remplace la
-// flèche dans tout le site). Aucun trait sous l'icône : le
+// icônes, cœur rempli bleu quand il est actif, et le logo « 26 » qui
+// ne devient jamais noir : il se comporte comme une icône d'accueil
+// normale — bleu sur blanc au repos, inversé blanc sur bleu quand il
+// est actif, le « 26 » lui-même ne change pas (décisions du fondateur
+// du 26 déc. 2026). Aucun trait sous l'icône : le
 // seul changement de couleur signale où se trouve le client. Le
 // compteur du panier est noir à chiffre blanc, jamais bleu.
 type Item = { href: string; fr: string; ar: string; icon: NavGlyphName };
@@ -41,10 +42,11 @@ export function BottomBar() {
         data-active={pathname === "/" ? "true" : undefined}
       >
         <span className="bar-icon bar-icon--logo">
-          {/* Logo « 26 » de la barre : chiffres bleus sur transparent,
-              noirs au repos via le filtre CSS, bleus quand actif
-              (voir styles.css). Même fichier que le Splash. */}
-          <img className="bar-logo-img" src="/splash-logo.png" width="28" height="28" alt="" />
+          {/* Logo « 26 » de la barre : au repos bleu sur blanc (artwork
+              d'origine), actif inversé blanc sur bleu — jamais noir,
+              comme une icône d'accueil normale (voir styles.css). */}
+          <img className="bar-logo-img" src="/favicon.png" width="28" height="28" alt="" />
+          <img className="bar-logo-img bar-logo-img--active" src="/logo-26-active.png" width="28" height="28" alt="" />
         </span>
       </Link>
 

@@ -955,20 +955,31 @@ label.radio input {
   border-radius: 8px;
 }
 
-/* اللوغو «26» في الشريط (قرار المؤسس، 26 ديسمبر 2026 — حلّ محل أيقونة
-   السهم في الموقع الكامل): أرقام زرقاء صافية على شفاف، وفي الراحة
-   تتقلب أسود بالفلتر (بلا أزرق)، ووقت النشاط/الضغط ترجع زرقاء. */
+/* اللوغو «26» في الشريط (قرار المؤسس، 26 ديسمبر 2026): ما يولّيش أسود
+   أبداً — يبدّل كيما أيقونة الرئيسية العادية: في الراحة الأصل أزرق
+   على أبيض، ووقت النشاط/الضغط يتقلب أبيض على أزرق. الشكل «26» ثابت. */
 .bottom-bar .bar-logo-img {
   width: var(--nav-icon);
   height: var(--nav-icon);
   display: block;
   object-fit: contain;
-  filter: grayscale(1) brightness(0);
 }
 
-.bottom-bar a[data-active="true"] .bar-logo-img,
-.bottom-bar a:active .bar-logo-img {
-  filter: none;
+.bottom-bar .bar-logo-img--active {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.bottom-bar a[data-active="true"] .bar-logo-img--active,
+.bottom-bar a:active .bar-logo-img--active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-bar .bar-logo-img--active {
+    transition: opacity 120ms ease;
+  }
 }
 
 /* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28). */
