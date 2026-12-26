@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useLang } from "../providers";
-import { Icon } from "./Icon";
-import type { GlyphName } from "../../lib/icons";
-import { heroGeometry, heroProgress } from "../../lib/heroGeometry";
+import { heroGeometry, heroProgress, type HeroGeometry } from "../../lib/heroGeometry";
 import {
   heroBackdropColors,
   heroBackdropGradient,
@@ -26,20 +24,22 @@ import {
  *  • **Espacement** : gouttière aux deux bords = espace entre cartes = 8 px,
  *    cartes intérieures CENTRÉES, première et dernière posées sur leur
  *    gouttière ; `scroll-snap` natif sur ces mêmes arrêts ;
- *  • **Dérivation des couleurs** : la carte est un dégradé entre DEUX bords
+ *  • **Dérivation des couleurs** : la carte est un visuel entre DEUX bords
  *    (`edgeTop`/`edgeBottom`) ; le fond de section reprend ces bords adoucis
  *    à 35 % vers la page, puis fond en 5 points vers la teinte de la barre
  *    du dessous ; la bande d’en-tête prend le bord HAUT et l’encre
  *    s’adapte (blanche sur fond sombre, mesurée en luminance) ;
  *  • **Le fondu SUIT LE DOIGT** : une couche de fond par carte, seule son
- *    opacité bouge, pilotée par l’avancement lu sur le défilement (rAF) —
- *    aucune minuterie, aucun saut en fin de geste ;
+ *    opacité bouge, pilotée par l’avancement lu sur le défilement (rAF) ;
+ *  • **Autoplay** : avance seule jusqu’à la dernière carte (jamais de
+ *    boucle), pause au toucher, onglet caché ou `prefers-reduced-motion` ;
  *  • **En-tête + barre du dessous** : même avancement, couleur interpolée
- *    entre les deux cartes voisines (une écriture de variable CSS par
- *    image, sans re-rendu React).
+ *    entre les cartes voisines (une écriture de variable CSS par image,
+ *    sans re-render React).
  *
- * Ce qui est nôtre : le visuel est un pictogramme de notre famille
- * d’icônes (pas de fausse photo produit) et le badge de campagne.
+ * 26 déc. 2026 (nuit) — le fondateur a jugé les pictogrammes translucides
+ * « pas professionnels » : chaque carte porte maintenant un **visuel**
+ * (fichier local, rendu 3D), avec un voile sombre en haut pour le texte.
  */
 
 export type HeroSlide = {
@@ -48,15 +48,18 @@ export type HeroSlide = {
   title: { ar: string; fr: string };
   subtitle: { ar: string; fr: string };
   badge: string;
-  /** Bord haut du visuel — sert aussi de teinte à la bande d’en-tête. */
+  /** Visuel de la carte — fichier local, jamais une URL distante. */
+  image: string;
+  /** Bord haut du visuel (mesuré sur l’image) — teinte de la bande d’en-tête. */
   edgeTop: string;
   /** Bord bas du visuel — d’où descend le fondu du fond de section. */
   edgeBottom: string;
-  glyph: GlyphName;
 };
 
 /** Surface de la page (thème clair) : `--card` de la charte. */
 const SURFACE = "#ffffff";
+/** Cadence de l’autoplay (modèle : `autoplayIntervalMs`). */
+const AUTOPLAY_MS = 5200;
 
 export const HERO_SLIDES: HeroSlide[] = [
   {
@@ -65,9 +68,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: { ar: "اشحن محفظتك في ثواني", fr: "Rechargez votre portefeuille en quelques secondes" },
     subtitle: { ar: "بلا بطاقة بنكية", fr: "Sans carte bancaire" },
     badge: "C26 Pay",
-    edgeTop: "#0B1F4B",
-    edgeBottom: "#0B7291",
-    glyph: "Card",
+    image: "/hero/card-wallet.jpg",
+    edgeTop: "#030D17",
+    edgeBottom: "#124054",
   },
   {
     id: "point-relais",
@@ -75,9 +78,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: { ar: "استلم طردك وقت ما تحب", fr: "Récupérez votre colis quand vous voulez" },
     subtitle: { ar: "أكثر من 500 نقطة قريبة", fr: "Plus de 500 points relais" },
     badge: "Click26",
-    edgeTop: "#14121F",
-    edgeBottom: "#2C2F8A",
-    glyph: "Pin",
+    image: "/hero/card-relais.jpg",
+    edgeTop: "#0D0E1D",
+    edgeBottom: "#3E3D4C",
   },
   {
     id: "flash",
@@ -85,9 +88,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: { ar: "عروض الفلاش اليومية", fr: "Les ventes flash du jour" },
     subtitle: { ar: "حتى 50% لمدّة محدودة", fr: "Jusqu’à 50 %, pour 48 h" },
     badge: "Flash",
-    edgeTop: "#6F350C",
-    edgeBottom: "#E0A526",
-    glyph: "Percent",
+    image: "/hero/card-flash.jpg",
+    edgeTop: "#3E1B09",
+    edgeBottom: "#D5903E",
   },
 ];
 
@@ -95,6 +98,9 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
   const { lang, t } = useLang();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const layersRef = useRef<HTMLDivElement | null>(null);
+  // Partagés avec l’autoplay : dernière géométrie mesurée et avancement lu.
+  const geometryRef = useRef<HeroGeometry | null>(null);
+  const progressRef = useRef(0);
 
   // Palettes dérivées une seule fois : bords adoucis (fond), teinte de barre.
   const backdrops = useMemo(() => slides.map((slide) => heroBackdropColors(slide, SURFACE)), [slides]);
@@ -113,21 +119,21 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
     const applied: number[] = [];
     let appliedBand = "";
     let appliedTab = "";
-    // Encre courante (« light » = texte blanc) : on garde une hystérésis
-    // pour qu'un aller-retour pile sur le seuil de luminance ne fasse pas
-    // clignoter l'en-tête pendant le geste.
+    // Encre courante (« light » = texte blanc) : hystérésis pour qu’un
+    // aller-retour pile sur le seuil de luminance ne fasse pas clignoter
+    // l’en-tête pendant le geste.
     let ink: "light" | "dark" | null = null;
 
     const paint = () => {
       frame = 0;
-      // Géométrie : recalculée seulement quand la largeur change (pas de
-      // lecture de mise en page à chaque image inutilement).
       if (track.clientWidth !== measuredViewport) {
         const card = track.firstElementChild as HTMLElement | null;
         measuredViewport = track.clientWidth;
         geometry = heroGeometry(measuredViewport, slides.length, card?.offsetWidth ?? 0);
+        geometryRef.current = geometry;
       }
       const progress = heroProgress(Math.abs(track.scrollLeft), geometry.stops);
+      progressRef.current = progress;
 
       // Couches : seule l’opacité bouge, et seulement si elle change.
       nodes.forEach((node, index) => {
@@ -184,6 +190,47 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
     };
   }, [slides, bands, tabs]);
 
+  // Autoplay du modèle : on avance jusqu’à la dernière carte, jamais de
+  // boucle ; le geste, le focus, l’onglet caché ou `prefers-reduced-motion`
+  // mettent en pause.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || slides.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let paused = false;
+
+    const advance = () => {
+      const geometry = geometryRef.current;
+      if (paused || document.hidden || !geometry) return;
+      const current = Math.round(progressRef.current);
+      const nextIndex = current + 1;
+      if (nextIndex > slides.length - 1) return;
+      const target = geometry.stops[Math.min(nextIndex, geometry.stops.length - 1)];
+      if (target === undefined) return;
+      const rtl = window.getComputedStyle(track).direction === "rtl";
+      track.scrollTo({ left: rtl ? -target : target, behavior: "smooth" });
+    };
+
+    const timer = window.setInterval(advance, AUTOPLAY_MS);
+    const hold = () => { paused = true; };
+    const release = () => { paused = false; };
+    track.addEventListener("pointerdown", hold);
+    track.addEventListener("pointerup", release);
+    track.addEventListener("pointercancel", release);
+    track.addEventListener("focusin", hold);
+    track.addEventListener("focusout", release);
+    window.addEventListener("touchend", release);
+    return () => {
+      window.clearInterval(timer);
+      track.removeEventListener("pointerdown", hold);
+      track.removeEventListener("pointerup", release);
+      track.removeEventListener("pointercancel", release);
+      track.removeEventListener("focusin", hold);
+      track.removeEventListener("focusout", release);
+      window.removeEventListener("touchend", release);
+    };
+  }, [slides.length]);
+
   return (
     <section
       className="hero-rail"
@@ -208,15 +255,15 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
             key={slide.id}
             href={slide.href}
             className="hero-card"
-            style={{ backgroundImage: `linear-gradient(160deg, ${slide.edgeTop} 0%, ${slide.edgeBottom} 100%)` }}
+            style={{
+              backgroundImage: `url("${slide.image}"), linear-gradient(160deg, ${slide.edgeTop} 0%, ${slide.edgeBottom} 100%)`,
+            }}
             aria-label={lang === "fr" ? slide.title.fr : slide.title.ar}
           >
+            <span className="hero-card-scrim" aria-hidden="true" />
             <span className="hero-badge">{slide.badge}</span>
             <h2 className="hero-title">{lang === "fr" ? slide.title.fr : slide.title.ar}</h2>
             <p className="hero-sub">{lang === "fr" ? slide.subtitle.fr : slide.subtitle.ar}</p>
-            <span className="hero-visual" aria-hidden="true">
-              <Icon name={slide.glyph} size={168} />
-            </span>
           </Link>
         ))}
       </div>

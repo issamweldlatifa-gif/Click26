@@ -3,34 +3,37 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { formatMinor } from "../../lib/money";
+import { formatMinor, splitMinor } from "../../lib/money";
 import { useLang } from "../providers";
 import { Icon } from "./Icon";
 
-// Bandeau produit sponsorisé — une seule ligne compacte, à placer juste
-// sous le carrousel héro (ordre du fondateur, 26 déc. 2026, d'après le
-// redécoupage Amazon mobile).
-//
-// · vignette carrée 56×56 sur fond gris très clair, image en
-//   `object-fit: contain` (le produit ne se déforme pas) ;
-// · titre sur 2 lignes maximum avec troncature, puis le prix local en
-//   gras (`49,900 DT` / `49,900 د.ت` via `formatMinor`) ;
-// · micro-étiquette « Sponsorisé / مُموّل » + petite icône (i), alignée
-//   en bas côté fin ;
-// · toute la ligne est un lien vers la fiche produit, avec retour
-//   tactile (`:active` → `--paper`) ;
-// · **analytique** : `onImpression` (IntersectionObserver, une seule
-//   fois à 60 % visible) et `onSelect` (clic) sont des points d'accroche
-//   prêts pour le vrai outil de mesure — aucun réseau ici ;
-// · propriétés logiques (`padding-inline`, `inset-inline`, `margin-inline`)
-//   pour que l'alignement se retourne seul en arabe.
+/**
+ * Carte produit sponsorisée — sous le carrousel héro.
+ *
+ * Mise en page reprise de la référence que le fondateur a envoyée
+ * (26 déc. 2026, nuit) : **une carte bordée**, marque à gauche, vignette
+ * produit sur fond gris au milieu, puis le titre et le prix ; le prix est
+ * composé « gros entier + millimes en exposant + devise », avec le prix
+ * conseillé barré à côté. Le bandeau « Sponsorisé ⓘ » n’est pas dans la
+ * carte : il est **en dessous, aligné sur la fin de ligne**, comme la
+ * référence.
+ *
+ * Le reste ne change pas : toute la carte est un lien vers la fiche
+ * produit, retour tactile à l’appui, et l’analytique passe par deux points
+ * d’accroche (`onImpression` une seule fois à 60 % de visibilité,
+ * `onSelect` au clic) + `data-analytics-*`. Aucune requête réseau.
+ */
 export type SponsoredProduct = {
   id: string;
   slug: string;
   name: { ar: string; fr: string };
+  /** Marque telle qu’elle s’écrit (à défaut de logo fourni). */
+  brand: string;
   price: { amountMinor: number; currency: string };
+  /** Prix conseillé barré, optionnel (millimes). */
+  listPriceMinor?: number;
   imageUrl: string | null;
-  /** Nom du vendeur/la marque qui paie la mise en avant. */
+  /** Vendeur/annonceur qui paie la mise en avant. */
   sponsor: string;
 };
 
@@ -46,8 +49,9 @@ export function SponsoredProductStrip({
   const { lang, t } = useLang();
   const ref = useRef<HTMLAnchorElement | null>(null);
   const name = lang === "fr" ? product.name.fr : product.name.ar;
+  const price = splitMinor(product.price.amountMinor, lang);
 
-  // Impression : une fois, quand la bande est réellement vue.
+  // Impression : une fois, quand la carte est réellement vue.
   useEffect(() => {
     const el = ref.current;
     if (!el || !onImpression) return;
@@ -67,33 +71,49 @@ export function SponsoredProductStrip({
   }, [onImpression, product.id, product.sponsor]);
 
   return (
-    <Link
-      ref={ref}
-      className="sponsored"
-      href={`/products/${product.slug}`}
-      onClick={() => onSelect?.(product.id, product.sponsor)}
-      data-analytics="sponsored-product"
-      data-analytics-id={product.id}
-      data-analytics-sponsor={product.sponsor}
-    >
-      <span className="sponsored-thumb">
-        {product.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- image produit distante, format inconnu
-          <img src={product.imageUrl} alt="" loading="lazy" />
-        ) : (
-          <Image src="/logo-26-active.png" width={40} height={40} alt="" />
-        )}
-      </span>
+    <section className="sponsored" aria-label={t("منتج مموّل", "Produit sponsorisé")}>
+      <Link
+        ref={ref}
+        className="sponsored-card"
+        href={`/products/${product.slug}`}
+        onClick={() => onSelect?.(product.id, product.sponsor)}
+        data-analytics="sponsored-product"
+        data-analytics-id={product.id}
+        data-analytics-sponsor={product.sponsor}
+      >
+        <span className="sponsored-brand">{product.brand}</span>
 
-      <span className="sponsored-info">
-        <span className="sponsored-title">{name}</span>
-        <span className="sponsored-price">{formatMinor(product.price.amountMinor, lang)}</span>
-      </span>
+        <span className="sponsored-thumb">
+          {product.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- image produit distante, format inconnu
+            <img src={product.imageUrl} alt="" loading="lazy" />
+          ) : (
+            <Image src="/logo-26-active.png" width={44} height={44} alt="" />
+          )}
+        </span>
 
-      <span className="sponsored-tag">
+        <span className="sponsored-copy">
+          <span className="sponsored-title">{name}</span>
+          <span className="sponsored-prices">
+            <span className="sponsored-price">
+              <span className="sponsored-price-major">{price.major}</span>
+              <sup className="sponsored-price-minor">{price.minor}</sup>
+              <span className="sponsored-price-currency">{price.currency}</span>
+            </span>
+            {product.listPriceMinor ? (
+              <span className="sponsored-list">
+                {t("السعر المقترح:", "Prix conseillé :")}{" "}
+                <s>{formatMinor(product.listPriceMinor, lang)}</s>
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </Link>
+
+      <p className="sponsored-tag">
         {t("مُموّل", "Sponsorisé")}
-        <Icon name="Info" size={12} />
-      </span>
-    </Link>
+        <Icon name="Info" size={16} />
+      </p>
+    </section>
   );
 }
