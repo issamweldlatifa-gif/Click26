@@ -1077,7 +1077,7 @@ label.radio input {
 }
 
 .lens-corner--bl {
-  bottom: 31%;
+  bottom: 42%;
   inset-inline-start: 9%;
   border-bottom-width: 3px;
   border-inline-start-width: 3px;
@@ -1085,7 +1085,7 @@ label.radio input {
 }
 
 .lens-corner--br {
-  bottom: 31%;
+  bottom: 42%;
   inset-inline-end: 9%;
   border-bottom-width: 3px;
   border-inline-end-width: 3px;
@@ -1174,7 +1174,9 @@ label.radio input {
   flex: none;
   width: 78px;
   height: 78px;
-  margin: 14px 0 10px;
+  /* الكاميرا absolute مالية الشاشة: الزر يدزّ روحو للوطا فوق المبدّل والشريط */
+  margin-top: auto;
+  margin-bottom: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
