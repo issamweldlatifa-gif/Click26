@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { useLang } from "../providers";
 import { enterFullscreenSilently } from "../components/fullscreen";
 
-// صفحة البحث (/search): زر رجوع بجنب بار نحيف (قرار المؤسس، 26 ديسمبر 2026):
-// أيقونة البحث تفسخت من بداية البار، وزر الرجوع ولّى هو اللي بجنبو —
-// خاطر شريط التنقل السفلي يتحيّى من الصفحة هذي كيما الـ /26lens.
-// الكلمة المكتوبة تتحول لبحث في الكتالوج، وأيقونة lens في نهاية البار
-// تفتح صفحة التصوير /26lens. التركيز في الحقل ما يعمل حتى خط أزرق حولو.
+// صفحة البحث (/search): بار نحيف كيف نموذج Alibaba (قرار المؤسس،
+// 26 ديسمبر 2026) — حقل Rechercher + أيقونة lens في النهاية، وزر
+// «إلغاء» بجنب البار هو اللي يرجّع (شريط التنقل السفلي يتحيّى من
+// الصفحة هذي كيما الـ /26lens). الكلمة المكتوبة تتحول لبحث في
+// الكتالوج، وأيقونة lens تفتح صفحة التصوير /26lens. التركيز في
+// الحقل ما يعمل حتى خط أزرق حولو.
 export function SearchView() {
   const { t } = useLang();
   const router = useRouter();
@@ -25,27 +26,6 @@ export function SearchView() {
 
   return (
     <div className="searchbar-page">
-      <button
-        type="button"
-        className="searchbar-back"
-        onClick={goBack}
-        aria-label={t("رجوع", "Retour")}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M20 12H4" />
-          <path d="M10 6l-6 6 6 6" />
-        </svg>
-      </button>
       <form
         className="searchbar"
         role="search"
@@ -71,6 +51,9 @@ export function SearchView() {
           <img src="/icons/header-lens.svg" alt="" width={24} height={24} />
         </Link>
       </form>
+      <button type="button" className="searchbar-cancel" onClick={goBack}>
+        {t("إلغاء", "Annuler")}
+      </button>
     </div>
   );
 }

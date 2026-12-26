@@ -975,28 +975,22 @@ label.radio input {
   padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 12px;
 }
 
-.searchbar-back {
+/* زر «إلغاء» النصي بجنب البار (كيف نموذج Alibaba) — هو اللي يرجّع */
+.searchbar-cancel {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-body);
+  padding: 4px 6px;
   cursor: pointer;
 }
 
-.searchbar-back:focus-visible {
+.searchbar-cancel:focus-visible {
   outline: 2px solid var(--ink-soft);
   outline-offset: 2px;
-}
-
-/* الرجوع يشوف على جهة البداية: في RTL السهم يتقلب لليمين */
-[dir="rtl"] .searchbar-back svg {
-  transform: scaleX(-1);
 }
 
 .searchbar {
@@ -1005,8 +999,8 @@ label.radio input {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 38px;
-  padding: 2px 4px;
+  min-height: 32px;
+  padding: 1px 4px;
   /* رمادي كيف حالة الفراغ متاع قوقل مازال ما تكتبش */
   background: var(--paper);
   border: 0;
