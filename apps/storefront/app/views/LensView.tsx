@@ -54,6 +54,39 @@ export function LensView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Full screen حقيقي كيف النموذج: أول تكة على الصفحة تدخّل وضع
+  // ملء الشاشة (يتحيّى شريط المتصفح وأيقونات الهاتف)، والخروج
+  // من الصفحة يرجّع الوضع العادي. المتصفحات اللي ما تدعمش
+  // تتجاهل وتبقى على viewport-fit الحالي.
+  const fsTriedRef = useRef(false);
+  useEffect(() => {
+    return () => {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+    };
+  }, []);
+
+  const enterFullscreenOnce = () => {
+    if (fsTriedRef.current || document.fullscreenElement) return;
+    fsTriedRef.current = true;
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      const result = el.requestFullscreen({ navigationUI: "hide" }) as
+        | Promise<void>
+        | undefined;
+      result?.catch(() => undefined);
+    } catch {
+      try {
+        el.webkitRequestFullscreen?.();
+      } catch {
+        // بلا دعم: نكمل عادي
+      }
+    }
+  };
+
   const captureFrame = () => {
     const video = videoRef.current;
     if (!video || video.videoWidth === 0) return;
@@ -82,7 +115,7 @@ export function LensView() {
   };
 
   return (
-    <div className="lens-page">
+    <div className="lens-page" onPointerDown={enterFullscreenOnce}>
       <header className="lens-topbar">
         <button
           type="button"
@@ -153,7 +186,7 @@ export function LensView() {
           }
           onClick={onShutter}
         >
-          <Icon name="Search" size={30} />
+          <Icon name="Search" size={34} />
         </button>
         <span className="lens-bottom-spacer" aria-hidden="true" />
       </footer>

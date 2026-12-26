@@ -1055,15 +1055,16 @@ label.radio input {
   z-index: 3;
   display: flex;
   align-items: center;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 10px;
-  /* شريط أسود صلب كيف النموذج يغطي الجزء العلوي الكل */
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 12px 40px;
+  /* قسم أسود صلب غليظ كيف النموذج يغطي الجزء العلوي الكل */
   background: #000000;
 }
 
 .lens-title {
   flex: 1;
   text-align: center;
-  font-size: var(--fs-h3);
+  /* حجم العنوان كيف النموذج */
+  font-size: var(--fs-h2);
   font-weight: var(--fw-regular);
   /* تباعد خفيف في الحروف كيف «Google Lens» — مش مضغوطة */
   letter-spacing: 0.04em;
@@ -1116,7 +1117,7 @@ label.radio input {
 
 .lens-open-cam {
   position: absolute;
-  top: 84px;
+  top: calc(112px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
@@ -1147,17 +1148,20 @@ label.radio input {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 14px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  /* قسم أسود غليظ كيف النموذج: مساحة فوق الزر وتحت */
+  padding: 40px 14px calc(16px + env(safe-area-inset-bottom, 0px));
   background: #000000;
 }
 
 .lens-bottombar .lens-icon-btn {
   justify-self: start;
+  /* أيقونة المعرض مدخولة كيف النموذج، مش لاصقة في الحافة */
+  margin-inline-start: clamp(20px, 9vw, 52px);
 }
 
 .lens-shutter {
-  width: 64px;
-  height: 64px;
+  width: 80px;
+  height: 80px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
