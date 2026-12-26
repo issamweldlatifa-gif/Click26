@@ -1307,6 +1307,207 @@ button.footer-pill:hover {
   }
 }
 
+/* ---------- كاروسيل الهيرو (Peek) ---------- */
+/* بطاقة بعرض min(82vw,360px) وارتفاع 380px، والبطاقات اللي قبل وبعد
+   تبان حوافها على الزوز جوانب (dual edge peek) كيما النموذج — الحريف
+   يفهم وحدو إنّ فمّة تمرير. سكرول أصلي بـ scroll-snap، بلا مكتبة وبلا
+   إزاحة في التخطيط، والأداء سلس على iOS/Android. */
+.hero {
+  padding-top: 6px;
+}
+
+.hero-track {
+  display: flex;
+  gap: 12px;
+  padding: 8px 24px 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hero-track::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: min(82vw, 360px);
+  height: 380px;
+  padding: 20px;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  scroll-snap-align: center;
+  transition: transform 160ms ease;
+}
+
+/* فوند غامق في أسفل البطاقة باش النص والرمز يبانو */
+.hero-card::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 52%;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0));
+  pointer-events: none;
+}
+
+.hero-card:hover {
+  text-decoration: none;
+}
+
+.hero-card:active {
+  transform: scale(0.995);
+}
+
+.hero-card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.hero-badge {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+  font-weight: var(--fw-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hero-title {
+  margin: 16px 0 0;
+  color: #fff;
+  font-size: 24px;
+  font-weight: var(--fw-label);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.hero-sub {
+  margin: 10px 0 0;
+  max-width: 24ch;
+  color: rgb(255 255 255 / 0.92);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* الرمز الكبير في أسفل البطاقة: من عائلة أيقوناتنا، أبيض شفاف */
+.hero-visual {
+  margin-top: auto;
+  align-self: center;
+  display: block;
+  line-height: 0;
+  color: rgb(255 255 255 / 0.3);
+  transform: translateY(18px);
+}
+
+/* ---------- الشريط المموّل (منتج واحد، سطر واحد) ---------- */
+.sponsored {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: 10px 12px;
+  border-block: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.sponsored:hover {
+  text-decoration: none;
+}
+
+.sponsored:active {
+  background: var(--paper);
+}
+
+.sponsored:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: -2px;
+}
+
+.sponsored-thumb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.sponsored-thumb img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sponsored-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* عنوان على سطرين بالضبط وبعدها قصّ */
+.sponsored-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: var(--fw-body);
+  line-height: 1.35;
+}
+
+.sponsored-price {
+  margin-top: 2px;
+  color: var(--ink-strong);
+  font-size: 14px;
+  font-weight: var(--fw-price);
+}
+
+.sponsored-tag {
+  flex: none;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-track {
+    scroll-behavior: auto;
+  }
+
+  .hero-card {
+    transition: none;
+  }
+}
+
 /* صفحة البحث (/search): زر رجوع + بار نحيف — أيقونة البحث تفسخت من
    البار (قرار المؤسس)، والتركيز في الحقل ما يعمل حتى خط أزرق حولو */
 .searchbar-page {
