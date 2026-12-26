@@ -904,7 +904,9 @@ label.radio input {
   align-items: center;
   gap: 12px;
   background: var(--card);
-  padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 10px;
+  /* الحاشية العلوية أخف من السفلية: السطر كامل (التحية + الأيقونة)
+     يطلع 2px لفوق ويقعد على نفس الخط (قرار المؤسس). */
+  padding: calc(8px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 12px;
 }
 
 /* أيقونة المؤسس في نهاية الهيدر: علامة بصرية برك توّة، بلا صفحة */
@@ -927,10 +929,12 @@ label.radio input {
   margin: 0;
   color: var(--ink);
   /* حجم التحية 16px؛ الأساس عادي (400) وكلمة التحية وحدها أخشن
-     شوية بوزن النص (500) باش تبان للحريف (قرار المؤسس). */
+     شوية بوزن النص (500) باش تبان للحريف (قرار المؤسس).
+     التباعد بين الكلمات مضغوط شوية، حتى قدام علامة الاستفهام. */
   font-size: var(--fs-body);
   font-weight: var(--fw-regular);
   line-height: var(--lh-heading);
+  word-spacing: -0.08em;
 }
 
 .top-header-word {
