@@ -6,16 +6,19 @@ import { Icon } from "../components/Icon";
 import { useLang } from "../providers";
 
 // 26lens — صفحة التصوير (اعتماد المؤسس، 26 ديسمبر 2026): على نموذج
-// Google Lens المحلول المعدّل — شريط فوقاني أسود نحيف (رجوع + عنوان
-// «26lens» بلا أي pill)، كاميرا مالية الشاشة بين الشريطين، وشريط
-// سفلي أسود نحيف فيه المعرض وزر البحث الدائري الكبير. بلا QR وبلا
-// AI وبلا فلاش. البحث البصري نفسه (تحليل الصورة) مرحلة لاحقة:
-// توّة الصورة المختارة/الملتقطة تتحول للكتالوج.
+// Google Lens المحلول المعدّل وفيديو النموذج — هيكل ثابت: قسم أسود
+// فوقاني (رجوع + عنوان «26 lens» بلا أي pill)، الكاميرا في الوسط
+// بين القسمين، وقسم أسود سفلي فيه المعرض وزر البحث الدائري الكبير.
+// الهيكل داخل التدفق (مش فوق الكاميرا) باش ما يتنقلش وما يرمش:
+// الأسود حاضر من أول فريم والفيديو يظهر بتلاشٍ كيف يبدا يلعب.
+// بلا QR وبلا AI وبلا فلاش. البحث البصري نفسه (تحليل الصورة) مرحلة
+// لاحقة: توّة الصورة المختارة/الملتقطة تتحول للكتالوج.
 export function LensView() {
   const { t } = useLang();
   const router = useRouter();
   const [current, setCurrent] = useState<string | null>(null);
   const [streamOn, setStreamOn] = useState(false);
+  const [camReady, setCamReady] = useState(false);
   const [camFailed, setCamFailed] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -27,6 +30,7 @@ export function LensView() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setStreamOn(false);
+    setCamReady(false);
   }, []);
 
   const startCamera = useCallback(async () => {
@@ -54,38 +58,11 @@ export function LensView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Full screen حقيقي كيف النموذج: أول تكة على الصفحة تدخّل وضع
-  // ملء الشاشة (يتحيّى شريط المتصفح وأيقونات الهاتف)، والخروج
-  // من الصفحة يرجّع الوضع العادي. المتصفحات اللي ما تدعمش
-  // تتجاهل وتبقى على viewport-fit الحالي.
-  const fsTriedRef = useRef(false);
-  useEffect(() => {
-    return () => {
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => undefined);
-      }
-    };
-  }, []);
-
-  const enterFullscreenOnce = () => {
-    if (fsTriedRef.current || document.fullscreenElement) return;
-    fsTriedRef.current = true;
-    const el = document.documentElement as HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
-    };
-    try {
-      const result = el.requestFullscreen({ navigationUI: "hide" }) as
-        | Promise<void>
-        | undefined;
-      result?.catch(() => undefined);
-    } catch {
-      try {
-        el.webkitRequestFullscreen?.();
-      } catch {
-        // بلا دعم: نكمل عادي
-      }
-    }
-  };
+  // ملاحظة استقرار: طلب Fullscreen API بأول تكة (كان مجرّباً)
+  // يسبب رمش وإغلاقاً مفاجئاً على Firefox Android (يتعارك مع
+  // منتقي الصور ومع الرجوع)، فالصفحة ترجع للثبات: ارتفاع كامل
+  // بـ 100dvh داخل المتصفح، وحافة-لحافة في التطبيق المثبّت
+  // بـ viewport-fit cover + الثيم الأسود.
 
   const captureFrame = () => {
     const video = videoRef.current;
@@ -114,17 +91,21 @@ export function LensView() {
     else void startCamera();
   };
 
+  const goBack = () => {
+    stopStream();
+    // الدخول المباشر بلا تاريخ: الرجوع يمشي لصفحة البحث بدل ما يخرج من الموقع
+    if (window.history.length > 1) router.back();
+    else router.push("/search");
+  };
+
   return (
-    <div className="lens-page" onPointerDown={enterFullscreenOnce}>
+    <div className="lens-page">
       <header className="lens-topbar">
         <button
           type="button"
           className="lens-icon-btn"
           aria-label={t("رجوع", "Retour")}
-          onClick={() => {
-            stopStream();
-            router.back();
-          }}
+          onClick={goBack}
         >
           <Icon name="Back" size={24} />
         </button>
@@ -133,7 +114,14 @@ export function LensView() {
       </header>
 
       <div className="lens-camera">
-        <video ref={videoRef} className="lens-video" autoPlay playsInline muted />
+        <video
+          ref={videoRef}
+          className={camReady ? "lens-video is-ready" : "lens-video"}
+          autoPlay
+          playsInline
+          muted
+          onPlaying={() => setCamReady(true)}
+        />
         {current ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="lens-current" src={current} alt={t("صورة مختارة", "Photo sélectionnée")} />
