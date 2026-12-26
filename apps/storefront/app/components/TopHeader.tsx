@@ -9,11 +9,15 @@ import { useLang } from "../providers";
 // Ordre du fondateur, 26 déc. 2026 (soir) : copier l'en-tête Zalando à
 // l'identique — phrase, taille ET graisse mesurées sur sa capture
 // (720×1600 à DPR×2 → 360 CSS) : capitales 29 px image ≈ 14,5 CSS,
-// ratio de capitales de Zalando Sans 0,714 → **20 px**, graisse
-// **400** (largeur d'encre 312 px image = 156 CSS = la largeur du
-// fichier de police à 400/20 px), interligne 1,3, encre `#0a0a0a`,
-// fond blanc pur. La phrase est celle de l'original, ponctuation
-// comprise : « Salut, bienvenue! » — sans espace avant « ! ».
+// ratio de capitales de Zalando Sans 0,714 → **20 px** ; graisse
+// **500** (épaisseur de la hampe du « l », mesurée par intégrale
+// d'encre donc insensible au JPEG : 4,79 px image chez l'original
+// contre 3,8 à 400 / 4,85 à 500 / 5,9 à 600 chez nous) ; largeur
+// **114 %** (`font-stretch`, l'axe `wdth` du fichier va de 75 à 125 :
+// à 100 % la ligne mesure 317/322 px image au lieu des 343/349 de
+// l'original — c'est ce qui faisait « pas pareil ») ; interligne 1,3,
+// encre `#0a0a0a`, fond blanc pur. La phrase est celle de l'original,
+// ponctuation comprise : « Salut, bienvenue! » — sans espace avant « ! ».
 // L'en-tête est **fixe** (voir `.top-header`) : il ne défile pas.
 // L'icône « 26lens » du fondateur (24 px) reste en fin d'en-tête et
 // ouvre /search ; l'accès compte reste le tab personne de la barre.
