@@ -137,7 +137,8 @@ export function LensView() {
       return;
     }
     setExiting(true);
-    window.setTimeout(navigateBack, 300);
+    // لازم يطابق مدة lens-out في الـ CSS (180ms): خروج خفيف كيف النموذج
+    window.setTimeout(navigateBack, 180);
   };
 
   return (

@@ -1047,13 +1047,15 @@ label.radio input {
   overscroll-behavior: none;
   background: #000000;
   color: #ffffff;
-  /* حركة النموذج في الفيديو: صفحة جانبية تنزلق من اليمين عند الفتح */
-  animation: lens-in 0.3s ease-out both;
+  /* حركة النموذج في الفيديو: صفحة جانبية تنزلق من اليمين عند الفتح،
+     منحنى ناعم بلا تذبذب وبلا قفزة (transform برك على الـ compositor) */
+  animation: lens-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
 }
 
-/* عند الرجوع: نفس الصفحة تنزلق لليسار وتختفي قبل التنقل */
+/* عند الرجوع: ترجع لليمين بخفة كبيرة (~180ms) لدرجة تكاد ما تتلاحظش */
 .lens-page.is-exiting {
-  animation: lens-out 0.3s ease-in both;
+  animation: lens-out 0.18s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 @keyframes lens-in {
