@@ -46,7 +46,7 @@ const LANG_KEY = "c26.lang";
 const CART_KEY = "c26.cart";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("ar");
+  const [lang, setLangState] = useState<Lang>("fr");
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
 

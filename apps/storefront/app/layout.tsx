@@ -4,8 +4,8 @@ import { BottomBar } from "./components/BottomBar";
 import { StoreProvider } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Click26 | متجر",
-  description: "Click26 — متجر تونسي: توصيل لكل الولايات، الدفع عند التسليم، إرجاع 7 أيام.",
+  title: "Click26 | Boutique",
+  description: "Click26 — boutique tunisienne : livraison dans tous les gouvernorats, paiement à la livraison, retour 7 jours.",
   // Not launched: keep the development deployment out of search results.
   robots: { index: false, follow: false },
   applicationName: "Click26",
@@ -17,11 +17,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// أثناء إعادة بناء واجهة الحريف: صفحة بيضاء + شريط سفلي فقط.
-// كل شاشة تُعاد واحدة واحدة، وما تترابطش إلا كي تكون كاملة.
+// Refonte de l'interface client : page blanche + une seule barre inférieure.
+// Chaque écran sera reconstruit un par un, et relié seulement une fois complet.
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="fr" dir="ltr">
       <body>
         <StoreProvider>
           <main className="stage">{children}</main>
