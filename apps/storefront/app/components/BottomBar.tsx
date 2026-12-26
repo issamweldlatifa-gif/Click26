@@ -49,9 +49,6 @@ export function BottomBar() {
     return () => window.removeEventListener("c26:splash-done", onSplashDone);
   }, []);
 
-  // صفحة 26lens تتحلّ ملء الشاشة: شريط التنقل يتحيّى فيها باش المساحة تكبر (قرار المؤسس).
-  if (pathname === "/26lens") return null;
-
   return (
     <nav className="bottom-bar" aria-label={lang === "fr" ? "Navigation" : "التنقّل"}>
       <Link
