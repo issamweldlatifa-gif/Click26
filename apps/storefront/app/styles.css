@@ -1065,12 +1065,13 @@ label.radio input {
   }
 }
 
+/* الخروج عكس الدخول: الصفحة جات من اليمين، ترجع لليمين */
 @keyframes lens-out {
   from {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translateX(100%);
   }
 }
 
