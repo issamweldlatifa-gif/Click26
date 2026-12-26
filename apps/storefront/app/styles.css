@@ -844,13 +844,54 @@ label.radio input {
 }
 
 /* ---------- إعادة بناء واجهة الحريف (24 ديسمبر 2026) ---------- */
-/* صفحة بيضاء + شريط سفلي واحد. لا هيدر ولا تذييل حتى تُبنى الشاشات. */
+/* صفحة بيضاء + هيدر فوقي (حالة الضيف توّة) + شريط سفلي واحد. لا تذييل حتى تُبنى الشاشات. */
 
 .stage {
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--card);
   padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* الهيدر الفوقي: أبيض، لاصق للفوق، فيه التحية برك على سطر واحد.
+   حالة الضيف: «مرحبا، تسجيل الدخول؟» — تسجيل الدخول تحته خط وأسود
+   (كيما مرجع Zalando)، مو بلون الـ Action. */
+.top-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: var(--card);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 12px;
+}
+
+.top-header-greeting {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-body);
+  line-height: var(--lh-heading);
+}
+
+[dir="rtl"] .top-header-greeting {
+  line-height: var(--lh-heading-arabic);
+}
+
+.top-header-name {
+  font-weight: var(--fw-heading);
+}
+
+.top-header-signin {
+  color: var(--ink-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.top-header-signin:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 /* شريط سفلي معتم بعرض الشاشة: خمس خانات، أيقونات فقط، ومؤشّر 2px للنشط. */

@@ -3,6 +3,7 @@ import "./generated/brand.css";
 import "./styles.css";
 import { BottomBar } from "./components/BottomBar";
 import { Splash } from "./components/Splash";
+import { TopHeader } from "./components/TopHeader";
 import { StoreProvider } from "./providers";
 
 export const metadata: Metadata = {
@@ -21,7 +22,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// Refonte de l'interface client : page blanche + une seule barre inférieure.
+// Refonte de l'interface client : page blanche + en-tête supérieur
+// (état invité pour l'instant) + une seule barre inférieure.
 // Chaque écran sera reconstruit un par un, et relié seulement une fois complet.
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -29,6 +31,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <StoreProvider>
           <Splash />
+          <TopHeader />
           <main className="stage">{children}</main>
         <BottomBar />
         </StoreProvider>
