@@ -97,7 +97,8 @@ export function heroBandColor(card: { edgeTop?: string; edgeBottom?: string }, s
 
 /**
  * Teinte de la barre sous le carrousel : le bord BAS du visuel, éclairci à
- * 55 % vers la page (même recette que les onglets du modèle mobile).
+ * 55 % vers la page (même recette que les onglets du modèle mobile). C’est le
+ * dernier point du dégradé de fond, pas une couleur de barre.
  */
 export function heroTabColor(card: { edgeTop?: string; edgeBottom?: string }, surface: string): string {
   return mixHex(heroBackdropColors(card, surface).bottom, surface, 0.55);

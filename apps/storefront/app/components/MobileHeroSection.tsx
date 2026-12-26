@@ -94,7 +94,14 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
 ];
 
-export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }) {
+export function MobileHeroSection({
+  slides = HERO_SLIDES,
+  children,
+}: {
+  slides?: HeroSlide[];
+  /** Contenu rattaché au héro (la carte sponsorisée du modèle). */
+  children?: React.ReactNode;
+}) {
   const { lang, t } = useLang();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const layersRef = useRef<HTMLDivElement | null>(null);
@@ -118,7 +125,7 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
     let geometry = heroGeometry(0, slides.length);
     const applied: number[] = [];
     let appliedBand = "";
-    let appliedTab = "";
+    let appliedNav = "";
     // Encre courante (« light » = texte blanc) : hystérésis pour qu’un
     // aller-retour pile sur le seuil de luminance ne fasse pas clignoter
     // l’en-tête pendant le geste.
@@ -150,7 +157,6 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
       const upper = Math.min(slides.length - 1, lower + 1);
       const amount = Math.min(1, Math.max(0, progress - lower));
       const band = mixHex(bands[lower], bands[upper], amount);
-      const tab = mixHex(tabs[lower], tabs[upper], amount);
       if (band !== appliedBand) {
         root.style.setProperty("--hero-band", band);
         appliedBand = band;
@@ -163,9 +169,12 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
           root.dataset.heroInk = next;
         }
       }
-      if (tab !== appliedTab) {
-        root.style.setProperty("--hero-tab", tab);
-        appliedTab = tab;
+      // Barre du dessous : même teinte, un cran plus claire. La séparation
+      // vient de la COULEUR, jamais d'un filet (référence du fondateur).
+      const nav = mixHex(band, "#ffffff", 0.1);
+      if (nav !== appliedNav) {
+        root.style.setProperty("--hero-nav", nav);
+        appliedNav = nav;
       }
       root.dataset.heroScrolled = window.scrollY > 6 ? "true" : "false";
     };
@@ -184,7 +193,7 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
       window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
       root.style.removeProperty("--hero-band");
-      root.style.removeProperty("--hero-tab");
+      root.style.removeProperty("--hero-nav");
       root.removeAttribute("data-hero-ink");
       root.removeAttribute("data-hero-scrolled");
     };
@@ -237,36 +246,46 @@ export function MobileHeroSection({ slides = HERO_SLIDES }: { slides?: HeroSlide
       aria-roledescription={t("كاروسيل", "carrousel")}
       aria-label={t("أبرز العروض", "À la une")}
     >
-      {/* Fond = le visuel : une couche par carte, empilées dans l’ordre ;
-          la carte i apparaît par-dessus la précédente (fondu sans trou). */}
-      <div className="hero-backdrop" aria-hidden="true" ref={layersRef}>
-        {slides.map((slide, index) => (
-          <div
-            key={slide.id}
-            className="hero-backdrop-layer"
-            style={{ background: heroBackdropGradient(backdrops[index], tabs[index], SURFACE) }}
-          />
-        ))}
+      {/* Scène du carrousel : le fond dérivé couvre EXACTEMENT la piste
+          (pas la carte sponsorisée qui suit), puis s’éteint dans la teinte
+          de la barre — c’est la « bande » du modèle. */}
+      <div className="hero-stage">
+        {/* Fond = le visuel : une couche par carte, empilées dans l’ordre ;
+            la carte i apparaît par-dessus la précédente (fondu sans trou). */}
+        <div className="hero-backdrop" aria-hidden="true" ref={layersRef}>
+          {slides.map((slide, index) => (
+            <div
+              key={slide.id}
+              className="hero-backdrop-layer"
+              style={{ background: heroBackdropGradient(backdrops[index], tabs[index], SURFACE) }}
+            />
+          ))}
+        </div>
+
+        <div className="hero-track" ref={trackRef}>
+          {slides.map((slide) => (
+            <Link
+              key={slide.id}
+              href={slide.href}
+              className="hero-card"
+              style={{
+                backgroundImage: `url("${slide.image}"), linear-gradient(160deg, ${slide.edgeTop} 0%, ${slide.edgeBottom} 100%)`,
+              }}
+              aria-label={lang === "fr" ? slide.title.fr : slide.title.ar}
+            >
+              <span className="hero-card-scrim" aria-hidden="true" />
+              <span className="hero-badge">{slide.badge}</span>
+              <h2 className="hero-title">{lang === "fr" ? slide.title.fr : slide.title.ar}</h2>
+              <p className="hero-sub">{lang === "fr" ? slide.subtitle.fr : slide.subtitle.ar}</p>
+            </Link>
+          ))}
+        </div>
       </div>
 
-      <div className="hero-track" ref={trackRef}>
-        {slides.map((slide) => (
-          <Link
-            key={slide.id}
-            href={slide.href}
-            className="hero-card"
-            style={{
-              backgroundImage: `url("${slide.image}"), linear-gradient(160deg, ${slide.edgeTop} 0%, ${slide.edgeBottom} 100%)`,
-            }}
-            aria-label={lang === "fr" ? slide.title.fr : slide.title.ar}
-          >
-            <span className="hero-card-scrim" aria-hidden="true" />
-            <span className="hero-badge">{slide.badge}</span>
-            <h2 className="hero-title">{lang === "fr" ? slide.title.fr : slide.title.ar}</h2>
-            <p className="hero-sub">{lang === "fr" ? slide.subtitle.fr : slide.subtitle.ar}</p>
-          </Link>
-        ))}
-      </div>
+      {/* Rattaché au héro : la carte sponsorisée est DANS la section (modèle
+          du fondateur, capture du 26 déc. 2026) — elle suit donc le fond
+          dérivé de la carte active au lieu d’être un bloc séparé. */}
+      {children}
     </section>
   );
 }

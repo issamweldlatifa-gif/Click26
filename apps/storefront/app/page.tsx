@@ -30,8 +30,11 @@ export default function Home() {
     <>
       <TopHeader />
       <SubNavBar />
-      <MobileHeroSection />
-      <SponsoredProductStrip product={SPONSORED_DEMO} />
+      <MobileHeroSection>
+        {/* البطاقة المموّلة **داخل** الهيرو (نموذج المؤسس): تتبع الفوند
+            المشتق من البطاقة النشيطة، وتجي مباشرة تحت الكاروسيل. */}
+        <SponsoredProductStrip product={SPONSORED_DEMO} />
+      </MobileHeroSection>
     </>
   );
 }

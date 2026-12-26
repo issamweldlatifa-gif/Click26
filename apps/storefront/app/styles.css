@@ -1188,7 +1188,10 @@ button.footer-pill:hover {
   position: relative;
   z-index: 24;
   background: var(--card);
-  border-bottom: 1px solid var(--line);
+  /* بلا خط: الفصل يجي من الدرجة متاع اللون (مرجع المؤسس: «يبان مقسوم
+     بلا خط خاطر فمّة تدرّج»). الطبقة `.subnav::before` تاخذ `--hero-nav`
+     اللي هو نفس لون الباند بدرجة أفتح شوية. */
+  border-bottom: 0;
 }
 
 .subnav-scroll {
@@ -1305,8 +1308,15 @@ button.footer-pill:hover {
 .hero-rail {
   position: relative;
   isolation: isolate;
-  padding-block: 16px 12px; /* SECTION_TOP_GAP / SECTION_BOTTOM_GAP = 12 */
   background: var(--card);
+}
+
+/* La scène porte le fond dérivé : elle couvre la piste et RIEN de plus, pour
+   que la teinte retombe dans la barre juste sous les cartes. */
+.hero-stage {
+  position: relative;
+  isolation: isolate;
+  padding-block: 16px 12px; /* SECTION_TOP_GAP / SECTION_BOTTOM_GAP = 12 */
 }
 
 /* طبقات الفوند: وحدة لكل بطاقة، مركّبة في الترتيب. البطاقة i تظهر فوق
@@ -1448,13 +1458,17 @@ button.footer-pill:hover {
    سطر واحد بالقاص، والسعر «entier كبير + millimes في exposant + devise»،
    وبجنبو السعر المقترح مشطوب. «Sponsorisé ⓘ» موش داخل البطاقة: تحت،
    مصفوفة على جهة النهاية. */
+/* La carte sponsorisée appartient à la section héro : elle passe au-dessus
+   du fond dérivé (z-index) et ferme la section par son propre espace. */
 .sponsored {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-width: var(--content-max);
   margin-inline: auto;
-  padding: 10px clamp(13px, 3.6vw, 32px) 12px;
+  padding: 6px clamp(13px, 3.6vw, 32px) 16px;
 }
 
 .sponsored-card {
@@ -2256,7 +2270,7 @@ html[data-splash="skip"] .splash {
 :root {
   /* fallback: mix(#030D17, blanc, .16) — أول بطاقة، بلا JS */
   --hero-band: #2b343c;
-  --hero-tab: #b3c7d3;
+  --hero-nav: #3c454c;
 }
 
 .top-header,
@@ -2276,6 +2290,10 @@ html[data-splash="skip"] .splash {
   background-color: var(--hero-band);
   opacity: 1;
   transition: opacity 0.18s ease;
+}
+
+.subnav::before {
+  background-color: var(--hero-nav, var(--hero-band));
 }
 
 html[data-hero-scrolled="true"] .top-header::before,
@@ -2313,9 +2331,7 @@ html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav-line {
   background: #fff;
 }
 
-html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav {
-  border-bottom-color: rgb(255 255 255 / 0.32);
-}
+/* (لا خط تحت الشريط فوق الباند: الفصل بالدرجة برك) */
 
 @media (prefers-reduced-motion: reduce) {
   .top-header,
