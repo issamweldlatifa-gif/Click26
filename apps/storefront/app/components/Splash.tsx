@@ -3,17 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 // Splash — écran de lancement, même méthode que la vidéo de référence :
-// le logo s'affiche sur fond blanc, puis la page se remplit de bleu
-// (var --logo-blue, celui de l'icône officielle), puis l'interface paraît.
+// le logo paraît sur fond blanc (wordmark en entrée lettre par lettre),
+// puis un disque bleu (--logo-blue, celui de l'icône officielle) grandit
+// depuis le centre du logo jusqu'à remplir l'écran — le bleu de l'icône
+// se fond dans le disque — puis l'interface paraît.
 // Monté une seule fois dans le layout racine : les navigations internes
 // (client-side) ne le rejouent pas — seulement un chargement complet.
 // Tap/clic ou Échap pour passer ; prefers-reduced-motion le supprime.
 
 type Phase = "show" | "fill" | "out";
 
-const SHOW_MS = 1050; // logo + wordmark + barre de progression
-const FILL_MS = 700; // la page se remplit de bleu, de bas en haut
-const OUT_MS = 350; // fondu sortant
+const SHOW_MS = 900; // logo + wordmark + barre de progression
+const FILL_MS = 750; // le disque bleu grandit puis couvre l'écran
+const OUT_MS = 320; // fondu sortant
 
 export function Splash() {
   const [phase, setPhase] = useState<Phase>("show");
@@ -55,11 +57,19 @@ export function Splash() {
       aria-hidden="true"
       onPointerDown={phase === "show" ? finish : undefined}
     >
-      <div className="splash-water" />
       <div className="splash-stage">
-        {/* eslint-disable-next-line @next/next/no-img-element -- logo local, pas d'optimisation requise */}
-        <img className="splash-logo" src="/logo.jpg" alt="" width={112} height={112} />
-        <p className="splash-word">click26</p>
+        <span className="splash-iconwrap">
+          <span className="splash-water" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo local, pas d'optimisation requise */}
+          <img className="splash-logo" src="/splash-logo.png" alt="" width={112} height={112} />
+        </span>
+        <p className="splash-word">
+          {"click26".split("").map((letter, index) => (
+            <span key={index} className="splash-letter" style={{ animationDelay: `${index * 35}ms` }}>
+              {letter}
+            </span>
+          ))}
+        </p>
         <p className="splash-tag">Your world in one click</p>
       </div>
       <div className="splash-foot">

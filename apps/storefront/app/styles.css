@@ -960,10 +960,11 @@ label.radio input {
   }
 }
 
-/* Splash — نفس منهج الفيديو المرجعي: اللوغو على الأبيض، وبعدين
-   الصفحة تتعّبى بالأزرق (أزرق الأيقونة الرسمية --logo-blue) من تحت للفوق،
-   وبعدين الواجهة تظهر. يُعرض عند التحميل الكامل برك (layout)،
-   ونقرة/لمسة تخطّيه. بلا JS يختفي وحده بالـ fallback تحت. */
+/* Splash — نفس منهج الفيديو المرجعي، بلمسة أنظف: اللوغو على الأبيض
+   (wordmark يدخل حرف بحرف)، وبعدين قرص أزرق (أزرق الأيقونة الرسمية
+   --logo-blue) يكبر من مركز اللوغو حتى يغطّي الشاشة — أزرق الأيقونة
+   يذوب في القرص — وبعدين الواجهة تظهر. يُعرض عند التحميل الكامل برك
+   (layout)، ونقرة/لمسة تخطّيه. بلا JS يختفي وحده بالاحتياطي تحت. */
 .splash {
   position: fixed;
   inset: 0;
@@ -979,58 +980,84 @@ label.radio input {
   animation: splash-fallback 0.4s ease 2.8s forwards;
 }
 
+.splash-iconwrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
 .splash-water {
   position: absolute;
-  inset: 0;
-  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 180vmax;
+  height: 180vmax;
+  border-radius: 50%;
   background: var(--logo-blue);
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
   pointer-events: none;
 }
 
 .splash[data-phase="fill"] .splash-water,
 .splash[data-phase="out"] .splash-water {
-  clip-path: inset(0 0 0 0);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .splash[data-phase="out"] {
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+  transition: opacity 0.32s ease, visibility 0s linear 0.32s;
 }
 
 .splash-stage {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   margin-top: -6vh;
   padding: 0 24px;
 }
 
 .splash-logo {
+  position: relative;
+  z-index: 1;
   width: clamp(92px, 26vw, 120px);
   height: auto;
   display: block;
-  margin: 0 auto;
-  animation: splash-rise 0.45s ease both;
+  filter: drop-shadow(0 16px 30px color-mix(in srgb, var(--logo-blue) 22%, transparent));
+  animation: splash-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.splash[data-phase="fill"] .splash-logo,
+.splash[data-phase="out"] .splash-logo {
+  transform: scale(1.06);
 }
 
 .splash-word {
-  margin: 18px 0 0;
+  margin: 22px 0 0;
   font-size: clamp(36px, 10vw, 48px);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
   color: var(--ink-strong);
-  animation: splash-rise 0.45s ease 0.12s both;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.splash-letter {
+  display: inline-block;
+  animation: splash-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .splash-tag {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-size: var(--fs-body);
   color: var(--ink-soft);
-  animation: splash-rise 0.45s ease 0.24s both;
+  animation: splash-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.35s backwards;
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .splash-foot {
@@ -1043,6 +1070,21 @@ label.radio input {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.splash[data-phase="fill"] .splash-word,
+.splash[data-phase="fill"] .splash-tag,
+.splash[data-phase="out"] .splash-word,
+.splash[data-phase="out"] .splash-tag {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.splash[data-phase="fill"] .splash-foot,
+.splash[data-phase="out"] .splash-foot {
+  opacity: 0;
+  transform: translate(-50%, -8px);
 }
 
 .splash-track {
@@ -1060,7 +1102,7 @@ label.radio input {
   width: 0;
   border-radius: inherit;
   background: var(--logo-blue);
-  animation: splash-load 1s ease-out both;
+  animation: splash-load 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 .splash-version {
