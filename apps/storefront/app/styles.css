@@ -965,141 +965,22 @@ label.radio input {
   border-radius: 4px;
 }
 
-/* واجهة أول-استعمال 26lens: الواجهة الرئيسية مغبّشة ورا لوحة بيضاء */
-.lens-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.lens-intro-panel {
-  position: relative;
-  width: 100%;
-  max-width: 340px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 28px 22px 22px;
-  background: var(--card);
-  border-radius: var(--sheet-radius);
-  box-shadow: 0 18px 50px rgba(10, 10, 10, 0.18);
-  text-align: center;
-}
-
-.lens-intro-close {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
-  width: var(--min-target);
-  height: var(--min-target);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-strong);
-  cursor: pointer;
-}
-
-.lens-intro-logo {
-  display: block;
-}
-
-.lens-intro-title {
-  margin: 0;
-  font-size: var(--fs-h3);
-  font-weight: var(--fw-heading);
-  color: var(--ink-strong);
-}
-
-.lens-intro-frame {
-  position: relative;
-  width: 92px;
-  height: 92px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink-strong);
-}
-
-.lens-intro-frame::before,
-.lens-intro-frame::after {
-  content: "";
-  position: absolute;
-  width: 30px;
-  height: 30px;
-  border-color: var(--ink-strong);
-  border-style: solid;
-}
-
-.lens-intro-frame::before {
-  top: 0;
-  inset-inline-start: 0;
-  border-width: 2.5px 0 0 2.5px;
-  border-start-start-radius: 12px;
-}
-
-.lens-intro-frame::after {
-  bottom: 0;
-  inset-inline-end: 0;
-  border-width: 0 2.5px 2.5px 0;
-  border-end-end-radius: 12px;
-}
-
-.lens-intro-text {
-  margin: 0;
-  color: var(--ink-soft);
-  line-height: var(--lh-latin);
-}
-
-.lens-intro-btn {
-  width: 100%;
-  min-height: 52px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 18px;
-  border: 1.5px solid var(--ink-strong);
-  border-radius: var(--control-radius);
-  background: var(--card);
-  color: var(--ink-strong);
-  font: inherit;
-  font-weight: var(--fw-label);
-  cursor: pointer;
-}
-
-.lens-intro-btn--primary {
-  background: var(--ink-strong);
-  color: #ffffff;
-}
-
-.lens-intro-btn:focus-visible,
-.lens-intro-close:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
 /* صفحة 26lens (/26lens): كاميرا + بحث كبير + شريط Album واطي */
 .lens-page {
-  min-height: calc(100dvh - 64px);
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--ink);
   color: #ffffff;
 }
 
 .lens-topbar {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1147,22 +1028,16 @@ label.radio input {
   cursor: default;
 }
 
-.lens-icon-btn[aria-pressed="true"] {
-  color: var(--brand);
-}
-
 .lens-icon-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
 .lens-viewfinder {
-  position: relative;
-  flex: 1;
-  min-height: 280px;
-  margin: 6px clamp(12px, 4vw, 24px) 0;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
-  border-radius: var(--card-radius);
   background: var(--charcoal);
 }
 
@@ -1186,32 +1061,32 @@ label.radio input {
 }
 
 .lens-corner--tl {
-  top: 16px;
-  inset-inline-start: 16px;
+  top: 23%;
+  inset-inline-start: 9%;
   border-top-width: 3px;
   border-inline-start-width: 3px;
   border-start-start-radius: 12px;
 }
 
 .lens-corner--tr {
-  top: 16px;
-  inset-inline-end: 16px;
+  top: 23%;
+  inset-inline-end: 9%;
   border-top-width: 3px;
   border-inline-end-width: 3px;
   border-start-end-radius: 12px;
 }
 
 .lens-corner--bl {
-  bottom: 16px;
-  inset-inline-start: 16px;
+  bottom: 31%;
+  inset-inline-start: 9%;
   border-bottom-width: 3px;
   border-inline-start-width: 3px;
   border-end-start-radius: 12px;
 }
 
 .lens-corner--br {
-  bottom: 16px;
-  inset-inline-end: 16px;
+  bottom: 31%;
+  inset-inline-end: 9%;
   border-bottom-width: 3px;
   border-inline-end-width: 3px;
   border-end-end-radius: 12px;
@@ -1219,7 +1094,7 @@ label.radio input {
 
 .lens-hint {
   position: absolute;
-  top: 14px;
+  top: 11.5%;
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
@@ -1241,6 +1116,8 @@ label.radio input {
 }
 
 .lens-keyword {
+  position: relative;
+  z-index: 3;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1291,6 +1168,8 @@ label.radio input {
 }
 
 .lens-shutter {
+  position: relative;
+  z-index: 3;
   align-self: center;
   flex: none;
   width: 78px;
@@ -1319,6 +1198,8 @@ label.radio input {
 }
 
 .lens-segments {
+  position: relative;
+  z-index: 3;
   align-self: center;
   display: flex;
   gap: 4px;
@@ -1348,6 +1229,8 @@ label.radio input {
 
 /* شريط Album: واطي ومقصوص كيما الصورة، ويتحل في شبكة بالضغط */
 .lens-album {
+  position: relative;
+  z-index: 3;
   background: #000000;
   border-top: 1px solid #262626;
   border-start-start-radius: var(--sheet-radius);
@@ -1377,6 +1260,7 @@ label.radio input {
 
 .lens-album-filters {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   margin: 2px 0 10px;
@@ -1387,8 +1271,10 @@ label.radio input {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 1.5px solid rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  font-size: var(--fs-small);
   border-radius: var(--cta-radius);
   background: transparent;
   color: #ffffff;
@@ -1411,7 +1297,7 @@ label.radio input {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  height: 30px;
+  max-height: 34px;
   overflow: hidden;
 }
 
@@ -1424,9 +1310,17 @@ label.radio input {
 
 .lens-album-empty {
   grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   margin: 4px 0 0;
   color: rgba(255, 255, 255, 0.65);
   font-size: var(--fs-small);
+}
+
+.lens-album:not(.lens-album--open) .lens-album-empty {
+  display: none;
 }
 
 .lens-thumb {

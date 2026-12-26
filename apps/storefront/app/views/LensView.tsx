@@ -14,8 +14,6 @@ type Mode = "recherche" | "motcle";
 type Filter = "toutes" | "appareil";
 type Photo = { src: string; source: "camera" | "gallery" };
 
-const SEEN_KEY = "c26.lensSeen";
-
 export function LensView() {
   const { t } = useLang();
   const router = useRouter();
@@ -25,7 +23,6 @@ export function LensView() {
   const [current, setCurrent] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("toutes");
   const [albumOpen, setAlbumOpen] = useState(false);
-  const [flashOn, setFlashOn] = useState(false);
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [streamOn, setStreamOn] = useState(false);
 
@@ -62,13 +59,8 @@ export function LensView() {
     [],
   );
 
-  // أول دخول للصفحة: علم «شاف الواجهة» + فتح الوضع المطلوب من واجهة أول-استعمال.
+  // فتح الوضع المطلوب عند الدخول (?open=camera|gallery|motcle).
   useEffect(() => {
-    try {
-      localStorage.setItem(SEEN_KEY, String(Date.now()));
-    } catch {
-      // localStorage غير متاح: نتجاهل.
-    }
     const open = new URLSearchParams(window.location.search).get("open");
     if (open === "motcle") {
       setMode("motcle");
@@ -109,29 +101,20 @@ export function LensView() {
   };
 
   const onFile = (source: Photo["source"]) => (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    addPhoto(URL.createObjectURL(file), source);
+    if (files.length === 0) return;
+    // صور المعرض تظهر ديريكت في الشريط بعد الاختيار (موافقة الحريف هي منتقي النظام).
+    const picked = files.slice(0, source === "gallery" ? 12 : 1);
+    const added: Photo[] = picked.map((file) => ({ src: URL.createObjectURL(file), source }));
+    setPhotos((prev) => [...added, ...prev]);
+    setCurrent(added[0].src);
   };
 
   const switchCamera = () => {
     const next = facing === "environment" ? "user" : "environment";
     setFacing(next);
     if (streamOn) void startCamera(next);
-  };
-
-  const toggleFlash = async () => {
-    const next = !flashOn;
-    setFlashOn(next);
-    try {
-      const track = streamRef.current?.getVideoTracks()[0];
-      await track?.applyConstraints({
-        advanced: [{ torch: next } as MediaTrackConstraintSet],
-      } as MediaTrackConstraints);
-    } catch {
-      // الـ torch ما يتخدمش في كل المتصفحات: الزر يبقى حالة بصرية.
-    }
   };
 
   const switchMode = (next: Mode) => {
@@ -160,16 +143,6 @@ export function LensView() {
           <span>26lens</span>
         </span>
         <span className="lens-top-actions">
-          <button
-            type="button"
-            className="lens-icon-btn"
-            aria-label={t("الفلاش", "Flash")}
-            aria-pressed={flashOn}
-            disabled={mode !== "recherche"}
-            onClick={() => void toggleFlash()}
-          >
-            <Icon name="Zap" size={22} />
-          </button>
           <button
             type="button"
             className="lens-icon-btn"
@@ -217,6 +190,7 @@ export function LensView() {
             className="lens-file"
             type="file"
             accept="image/*"
+            multiple
             aria-hidden="true"
             tabIndex={-1}
             onChange={onFile("gallery")}
@@ -317,17 +291,28 @@ export function LensView() {
             <button
               type="button"
               className="lens-pill lens-pill--ghost"
+              aria-label={t("اختار صور من المعرض", "Choisir des photos dans la galerie")}
               onClick={() => galleryRef.current?.click()}
             >
               <Icon name="Image" size={18} />
-              {t("من المعرض", "Depuis la galerie")}
+              {t("المعرض", "Galerie")}
             </button>
           </div>
           <div className="lens-album-thumbs">
             {visiblePhotos.length === 0 ? (
-              <p className="lens-album-empty">
-                {t("ما فمّا حتى صورة بعد — صوّر ولا اختار من المعرض.", "Aucune photo — prenez ou choisissez une photo depuis la galerie.")}
-              </p>
+              <div className="lens-album-empty">
+                <span>
+                  {t("ما فمّا حتى صورة بعد — صوّر ولا اختار من المعرض.", "Aucune photo — prenez ou choisissez une photo depuis la galerie.")}
+                </span>
+                <button
+                  type="button"
+                  className="lens-pill"
+                  onClick={() => galleryRef.current?.click()}
+                >
+                  <Icon name="Image" size={18} />
+                  {t("اختار من المعرض", "Choisir dans la galerie")}
+                </button>
+              </div>
             ) : (
               visiblePhotos.map((photo, index) => (
                 <button
