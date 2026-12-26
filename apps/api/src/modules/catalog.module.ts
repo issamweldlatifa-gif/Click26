@@ -24,11 +24,12 @@ export const CATALOG_SERVICE = "CATALOG_SERVICE";
 function createStore() {
   const url = coreDatabaseUrl("catalog");
   // A configured database is the source of truth; otherwise the bundled demo
-  // catalog keeps browsing available in local demos and on a DB-less deploy.
+  // catalog keeps browsing available in local demos only.
   if (url) return createCatalogPostgresStore(url);
-  // Silent demo data in production would hide a missing connection string.
+  // Fail fast in production: serving demo products silently would hide a
+  // missing connection string behind a healthy-looking storefront.
   if (process.env.NODE_ENV === "production") {
-    console.warn("[catalog] CORE_DATABASE_URL is not set: serving the five demo products from memory");
+    throw new Error("CORE_DATABASE_URL (or CATALOG_DATABASE_URL) is required in production");
   }
   return createCatalogMemoryStore();
 }

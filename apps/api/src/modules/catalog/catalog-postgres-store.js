@@ -28,7 +28,7 @@ export function createCatalogPostgresStore(connectionStringOrPool) {
            price_minor, currency_code, image_url, created_at
       FROM catalog.products
      WHERE status = 'ACTIVE'
-       AND ($1::text IS NULL OR name_ar ILIKE $1 OR name_fr ILIKE $1 OR slug ILIKE $1)
+       AND ($1::text IS NULL OR name_ar ILIKE $1 ESCAPE '\\' OR name_fr ILIKE $1 ESCAPE '\\' OR slug ILIKE $1 ESCAPE '\\')
        AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::text))
      ORDER BY created_at DESC, id DESC
      LIMIT $4`;
@@ -36,7 +36,8 @@ export function createCatalogPostgresStore(connectionStringOrPool) {
   return {
     async list({ limit, after, query }) {
       const result = await pool.query(listSql, [
-        query ? `%${query}%` : null,
+        // Escape LIKE wildcards so % / _ / \\ in the query stay literal.
+        query ? `%${query.replace(/[\\%_]/g, '\\$&')}%` : null,
         after ? after.createdAt : null,
         after ? after.id : null,
         limit,

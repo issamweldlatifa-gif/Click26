@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { catalogHint, getProduct } from "../../../lib/catalog";
+import { getProduct } from "../../../lib/catalog";
 import { ProductView } from "../../views/ProductView";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +16,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <div className="empty">
         <h2>الكتالوج موش متاح تو</h2>
         <p>
-          الـAPI ما جاوبش على <bdi dir="ltr">{catalogHint()}</bdi>.
+          الـAPI ما جاوبش. جرّب بعد شوية.
+          <br />
+          L'API ne répond pas. Réessayez dans un instant.
         </p>
-        <a className="btn btn-primary" href="/products">
+        <Link className="btn btn-primary" href="/products">
           رجوع للكتالوج
-        </a>
+        </Link>
       </div>
     );
   }

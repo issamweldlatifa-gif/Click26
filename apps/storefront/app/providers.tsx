@@ -78,7 +78,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const storedCart = window.localStorage.getItem(CART_KEY);
       if (storedCart) {
         const parsed = JSON.parse(storedCart) as unknown;
-        if (Array.isArray(parsed)) setLines(parsed as CartLine[]);
+        // Validate like favorites: corrupted storage must not crash renders
+        // with undefined prices/quantities.
+        if (Array.isArray(parsed)) {
+          setLines(
+            parsed.filter((line): line is CartLine => {
+              if (!line || typeof line !== "object") return false;
+              const c = line as Record<string, unknown>;
+              return (
+                typeof c.slug === "string" &&
+                typeof c.nameAr === "string" &&
+                typeof c.nameFr === "string" &&
+                typeof c.currency === "string" &&
+                typeof c.priceMinor === "number" &&
+                Number.isFinite(c.priceMinor) &&
+                (typeof c.imageUrl === "string" || c.imageUrl === null) &&
+                typeof c.qty === "number" &&
+                Number.isFinite(c.qty)
+              );
+            }),
+          );
+        }
       }
       const storedFav = window.localStorage.getItem(FAV_KEY);
       if (storedFav) {

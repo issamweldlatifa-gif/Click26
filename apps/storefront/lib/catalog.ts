@@ -95,7 +95,3 @@ export async function getProduct(slug: string): Promise<OneResult> {
 }
 
 export { formatMinor } from "./money";
-
-export function catalogHint() {
-  return (process.env.CATALOG_API_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
-}
