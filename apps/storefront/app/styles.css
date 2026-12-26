@@ -901,16 +901,16 @@ label.radio input {
   top: 0;
   z-index: 25;
   background: var(--card);
-  padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 10px;
 }
 
 .top-header-greeting {
   margin: 0;
   color: var(--ink);
-  /* حجم وسمك التحية كيف مرجع Zalando: 20px بوزن النص المعتمد (500) —
-     مقاس: نسبة سمك الساق لارتفاع الحرف ≈0.18، كيما المرجع (في 400 أخف). */
-  font-size: var(--fs-h3);
-  font-weight: var(--fw-body);
+  /* حجم وسمك التحية كيف تطبيق ZAYROVI في صورة المقارنة: 16px عادي
+     (400) — كانت كبيرة وخشينة وماخذة الهيدر كامل (قرار المؤسس). */
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
   line-height: var(--lh-heading);
 }
 
@@ -925,9 +925,9 @@ label.radio input {
 .top-header-signin {
   color: var(--ink-strong);
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-  /* ما يتكسّرش الرابط على سطر (لا عند شرطة « connectez-vous ») */
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  /* ما يتكسّرش الرابط على سطر */
   white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
 }

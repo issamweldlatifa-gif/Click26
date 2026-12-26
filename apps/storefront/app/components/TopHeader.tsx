@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useLang } from "../providers";
 
 // En-tête supérieur — deux états (décision du fondateur, 26 déc. 2026) :
-// invité → « Bienvenue, connectez-vous ? » sur le modèle de la capture
+// invité → « Bienvenue, se connecter ? » sur le modèle de la capture
 // Zalando de référence ; connecté → salutation par le prénom.
 // Seul l'état invité est actif pour l'instant : il n'y a ni compte ni
 // mot de passe dans la phase actuelle (Build-Order §7.3). La branche
 // connectée (`userName`) est prête et s'activera quand l'écran de
-// connexion sera construit. En attendant, le lien « connectez-vous ? »
+// connexion sera construit. En attendant, le lien « se connecter ? »
 // mène à la destination compte actuelle (/orders, l'onglet personne).
 export function TopHeader({ userName = null }: { userName?: string | null }) {
   const { t } = useLang();
@@ -24,7 +24,7 @@ export function TopHeader({ userName = null }: { userName?: string | null }) {
         <p className="top-header-greeting">
           {t("مرحبا،", "Bienvenue,")}{" "}
           <Link className="top-header-signin" href="/orders">
-            {t("تسجيل الدخول؟", "connectez-vous?")}
+            {t("تسجيل الدخول؟", "se connecter ?")}
           </Link>
         </p>
       )}
