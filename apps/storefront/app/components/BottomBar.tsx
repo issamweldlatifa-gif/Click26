@@ -14,7 +14,7 @@ type Item = { href: string; fr: string; ar: string; icon: NavGlyphName };
 
 const ITEMS: Item[] = [
   { href: "/favorites", fr: "Favoris", ar: "المفضّلة", icon: "heart" },
-  { href: "/products", fr: "Rayons", ar: "الأقسام", icon: "search" },
+  { href: "/products", fr: "Rayons", ar: "الأقسام", icon: "categories" },
   { href: "/cart", fr: "Panier", ar: "السلة", icon: "bag" },
   { href: "/orders", fr: "Compte", ar: "حسابي", icon: "person" },
 ];

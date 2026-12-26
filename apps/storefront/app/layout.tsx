@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./generated/brand.css";
 import "./styles.css";
 import { BottomBar } from "./components/BottomBar";
 import { StoreProvider } from "./providers";

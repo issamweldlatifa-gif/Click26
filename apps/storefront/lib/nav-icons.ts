@@ -5,6 +5,17 @@
 export type NavGlyph = { viewBox: string; strokeWidth: number; paths: string[] };
 
 export const NAV_GLYPHS = {
+  // فئات — عدسة + سطرين رقيقين (دلالة «تصفّح كتالوج»). شبكة 24، سماكة 1.5.
+  categories: {
+    viewBox: "0 0 24 24",
+    strokeWidth: 1.5,
+    paths: [
+      "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z",
+      "M15.6 15.6 21 21",
+      "M7.8 9.4h5.4",
+      "M8.8 12h3.4",
+    ],
+  },
   home: { viewBox: "0 0 512 512", strokeWidth: 32, paths: [
       "M80 212v236a16 16 0 0016 16h96V328a24 24 0 0124-24h80a24 24 0 0124 24v136h96a16 16 0 0016-16V212",
       "M480 256L266.89 52c-5-5.28-16.69-5.34-21.78 0L32 256M400 179V64h-48v69",

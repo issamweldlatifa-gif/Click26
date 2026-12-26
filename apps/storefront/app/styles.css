@@ -1,31 +1,4 @@
-/* الخطوط الرسمية: C26 Sans (لاتيني وأرقام، متغيّر 200–900) + Noto Sans Arabic.
-   الملفان بترخيص OFL؛ نُسخ الترخيص في public/fonts/. */
-@font-face {
-  font-family: "C26 Sans";
-  src: url(/fonts/c26-sans.woff2) format("woff2");
-  font-weight: 200 900;
-  font-stretch: 75% 125%;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Noto Sans Arabic";
-  src: url(/fonts/noto-sans-arabic.woff2) format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-:root {
-  --font-stack: "C26 Sans", "Noto Sans Arabic", system-ui, sans-serif;
-  --ink: #18314b;
-  --ink-soft: #5b7393;
-  --brand: #1455b2;
-  --brand-deep: #103269;
-  --line: #dbe6f6;
-  --paper: #f4f8ff;
-  --card: #ffffff;
-}
+/* الهوية (الألوان، الخطوط، الهندسة) مولَّدة في app/generated/brand.css */
 
 * {
   box-sizing: border-box;
@@ -36,16 +9,16 @@ body {
   background: var(--card);
   color: var(--ink);
   font-family: var(--font-stack);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.4; /* français */
+  font-size: var(--fs-body);
+  font-weight: var(--fw-body);
+  line-height: var(--lh-latin);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 body[data-lang="ar"],
 [dir="rtl"] body {
-  line-height: 1.55; /* arabe */
+  line-height: var(--lh-arabic);
 }
 
 a {

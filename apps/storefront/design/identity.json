@@ -1,0 +1,66 @@
+{
+  "version": "1.0.0",
+  "name": "Click26",
+  "updated": "2026-12-24",
+  "fonts": [
+    {
+      "family": "C26 Sans",
+      "file": "/fonts/c26-sans.woff2",
+      "weight": "200 900",
+      "stretch": "75% 125%",
+      "style": "normal",
+      "role": "latin-ui-and-numbers",
+      "license": "/fonts/c26-sans-OFL.txt"
+    },
+    {
+      "family": "Noto Sans Arabic",
+      "file": "/fonts/noto-sans-arabic.woff2",
+      "weight": "100 900",
+      "style": "normal",
+      "role": "arabic-ui",
+      "license": "/fonts/noto-sans-arabic-OFL.txt"
+    }
+  ],
+  "colors": {
+    "card": "#ffffff",
+    "paper": "#f4f8ff",
+    "ink": "#18314b",
+    "inkSoft": "#5b7393",
+    "brand": "#1455b2",
+    "brandDeep": "#103269",
+    "line": "#dbe6f6",
+    "success": "#1b6b4a",
+    "danger": "#a52d2d",
+    "focus": "#1455b2"
+  },
+  "type": {
+    "display": 38,
+    "h1": 32,
+    "h2": 26,
+    "h3": 20,
+    "body": 16,
+    "small": 14,
+    "caption": 12,
+    "label": 14,
+    "button": 14,
+    "price": 18
+  },
+  "lineHeight": { "latin": 1.4, "arabic": 1.55, "heading": 1.18, "headingArabic": 1.42 },
+  "weight": { "body": 500, "heading": 650, "label": 700, "price": 600 },
+  "geometry": {
+    "ctaRadius": 999,
+    "controlRadius": 12,
+    "cardRadius": 16,
+    "sheetRadius": 32,
+    "mediaRadius": 0,
+    "minTarget": 44,
+    "controlHeight": 48,
+    "iconGrid": 24,
+    "iconStroke": 1.5,
+    "contentMax": 1080,
+    "navIcon": 28,
+    "navBar": 56,
+    "navIndicatorWidth": 12,
+    "navIndicatorHeight": 2
+  }
+}

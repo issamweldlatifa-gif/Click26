@@ -1,0 +1,77 @@
+/* GENERATED — لا تُعدّل هذا الملف. المصدر design/identity.json (v1.0.0). */
+/* أعِد التوليد بـ: node scripts/build-brand.mjs */
+
+@font-face {
+  font-family: "C26 Sans";
+  src: url(/fonts/c26-sans.woff2) format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url(/fonts/noto-sans-arabic.woff2) format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* الهوية */
+  --brand-name: "Click26";
+  --font-stack: "C26 Sans", "Noto Sans Arabic", system-ui, sans-serif;
+
+  /* الألوان — أدوار، مو ألوان */
+  --card: #ffffff;
+  --paper: #f4f8ff;
+  --ink: #18314b;
+  --ink-soft: #5b7393;
+  --brand: #1455b2;
+  --brand-deep: #103269;
+  --line: #dbe6f6;
+  --success: #1b6b4a;
+  --danger: #a52d2d;
+  --focus: #1455b2;
+
+  /* السلم الطباعي */
+  --fs-display: 38px;
+  --fs-h1: 32px;
+  --fs-h2: 26px;
+  --fs-h3: 20px;
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-caption: 12px;
+  --fs-label: 14px;
+  --fs-button: 14px;
+  --fs-price: 18px;
+
+  /* ارتفاعات السطر */
+  --lh-latin: 1.4;
+  --lh-arabic: 1.55;
+  --lh-heading: 1.18;
+  --lh-heading-arabic: 1.42;
+
+  /* الأوزان */
+  --fw-body: 500;
+  --fw-heading: 650;
+  --fw-label: 700;
+  --fw-price: 600;
+
+  /* الهندسة */
+  --cta-radius: 999px;
+  --control-radius: 12px;
+  --card-radius: 16px;
+  --sheet-radius: 32px;
+  --media-radius: 0px;
+  --min-target: 44px;
+  --control-height: 48px;
+  --icon-grid: 24px;
+  --icon-stroke: 1.5px;
+  --content-max: 1080px;
+  --nav-icon: 28px;
+  --nav-bar: 56px;
+  --nav-indicator-width: 12px;
+  --nav-indicator-height: 2px;
+}
