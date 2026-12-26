@@ -20,6 +20,8 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
+  // الصفحة توصل حتى تحت شريط حالة الهاتف (حواف الأمان تخدم بـ env())
+  viewportFit: "cover",
 };
 
 // Refonte de l'interface client : page blanche + une seule barre
