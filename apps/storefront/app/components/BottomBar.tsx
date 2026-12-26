@@ -11,9 +11,10 @@ import type { NavGlyphName } from "../../lib/nav-icons";
 // (outline, 28 px), aucun libellé visible. Décision du fondateur
 // (26 déc. 2026) : ordre logo · catégories · cœur · panier · compte ;
 // la destination active passe en bleu (≤ 5 %) — contour seul pour les
-// icônes, cœur rempli bleu quand il est actif, et le logo, en version
-// noire sans bleu au repos (glyphe noir sur blanc), se remplit de son
-// bleu quand on revient à l'accueil. Aucun trait sous l'icône : le
+// icônes, cœur rempli bleu quand il est actif, et le logo « 26 »,
+// noir sans aucun bleu au repos, bleu quand on revient à l'accueil
+// (décision du fondateur du 26 déc. 2026 : le « 26 » remplace la
+// flèche dans tout le site). Aucun trait sous l'icône : le
 // seul changement de couleur signale où se trouve le client. Le
 // compteur du panier est noir à chiffre blanc, jamais bleu.
 type Item = { href: string; fr: string; ar: string; icon: NavGlyphName };
@@ -40,19 +41,10 @@ export function BottomBar() {
         data-active={pathname === "/" ? "true" : undefined}
       >
         <span className="bar-icon bar-icon--logo">
-          {/* Logo de la barre, tracé du logo officiel : au repos, version
-              noire sans aucun bleu (glyphe noir sur blanc) ; actif, le
-              fond se remplit du bleu du logo et le tracé passe en blanc
-              (voir styles.css). */}
-          <svg className="bar-logo-svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
-            <rect className="logo-squircle" x="1.3" y="1.3" width="21.4" height="21.4" rx="5.4" />
-            <path
-              className="logo-frame"
-              d="M9.8 19.2H16.9a2.7 2.7 0 0 0 2.7-2.7V7.5a2.7 2.7 0 0 0-2.7-2.7H7.5a2.7 2.7 0 0 0-2.7 2.7v7.4"
-            />
-            <path className="logo-arrow-head" d="M6.4 10.8 17.6 6.7 14.3 17.1 10.5 12.7Z" />
-            <line className="logo-arrow-tail" x1="10.7" y1="13.1" x2="4.4" y2="19.7" />
-          </svg>
+          {/* Logo « 26 » de la barre : chiffres bleus sur transparent,
+              noirs au repos via le filtre CSS, bleus quand actif
+              (voir styles.css). Même fichier que le Splash. */}
+          <img className="bar-logo-img" src="/splash-logo.png" width="28" height="28" alt="" />
         </span>
       </Link>
 

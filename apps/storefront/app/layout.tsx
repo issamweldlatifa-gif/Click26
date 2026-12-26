@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   // Not launched: keep the development deployment out of search results.
   robots: { index: false, follow: false },
   applicationName: "Click26",
+  icons: { icon: "/favicon.png" },
 };
 
 export const viewport: Viewport = {

@@ -955,53 +955,20 @@ label.radio input {
   border-radius: 8px;
 }
 
-.bottom-bar .bar-logo-svg {
+/* اللوغو «26» في الشريط (قرار المؤسس، 26 ديسمبر 2026 — حلّ محل أيقونة
+   السهم في الموقع الكامل): أرقام زرقاء صافية على شفاف، وفي الراحة
+   تتقلب أسود بالفلتر (بلا أزرق)، ووقت النشاط/الضغط ترجع زرقاء. */
+.bottom-bar .bar-logo-img {
   width: var(--nav-icon);
   height: var(--nav-icon);
   display: block;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0);
 }
 
-/* اللوغو في الشريط: في الراحة النسخة السوداء بلا أزرق نهائياً —
-   غليف أسود على شفاف (كيما صورة المؤسس) — ووقت النشاط/الضغط يتعبّى
-   المربع بأزرق اللوغو الرسمي ويولّي الغليف أبيض. */
-.bottom-bar .logo-squircle {
-  fill: none;
-  stroke: none;
-}
-
-.bottom-bar .logo-frame {
-  fill: none;
-  stroke: var(--ink-strong);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.bottom-bar .logo-arrow-head {
-  fill: var(--ink-strong);
-}
-
-.bottom-bar .logo-arrow-tail {
-  stroke: var(--ink-strong);
-  stroke-width: 2.1;
-}
-
-.bottom-bar a[data-active="true"] .logo-squircle,
-.bottom-bar a:active .logo-squircle {
-  fill: var(--logo-blue);
-  stroke: var(--logo-blue);
-}
-
-.bottom-bar a[data-active="true"] .logo-frame,
-.bottom-bar a:active .logo-frame,
-.bottom-bar a[data-active="true"] .logo-arrow-tail,
-.bottom-bar a:active .logo-arrow-tail {
-  stroke: #ffffff;
-}
-
-.bottom-bar a[data-active="true"] .logo-arrow-head,
-.bottom-bar a:active .logo-arrow-head {
-  fill: #ffffff;
+.bottom-bar a[data-active="true"] .bar-logo-img,
+.bottom-bar a:active .bar-logo-img {
+  filter: none;
 }
 
 /* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28). */
