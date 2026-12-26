@@ -81,10 +81,18 @@ export function heroBackdropColors(
 
 /**
  * Bande du haut (en-tête + barre de navigation) : le bord haut du visuel,
- * sans second mélange — c'est lui qui donne l'encre adaptative.
+ * à peine éclairci (16 % vers la page).
+ *
+ * Écart assumé avec le mobile : le modèle y prend le fond adouci à 35 %,
+ * mais sur un visuel presque noir (notre carte « points relais ») ce dosage
+ * vire au **gris plat** — le fondateur l'a lu comme « bandeau cassé »
+ * (capture du 26 déc. 2026 au soir). À 16 %, la bande garde la teinte du
+ * visuel, saturée et sombre, avec l'encre blanche : plus proche de la
+ * référence Amazon qu'il a envoyée.
  */
 export function heroBandColor(card: { edgeTop?: string; edgeBottom?: string }, surface: string): string {
-  return heroBackdropColors(card, surface).top;
+  const edge = heroEdgeColors(card, surface);
+  return mixHex(edge.top, surface, 0.16);
 }
 
 /**
