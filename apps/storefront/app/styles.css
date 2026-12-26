@@ -968,21 +968,20 @@ label.radio input {
 /* صفحة البحث (/search): بار نحيف كيف النموذج — أيقونة بحث في البداية،
    حقل Rechercher في الوسط، وأيقونة lens الرسمية في النهاية */
 .searchbar-page {
-  display: flex;
-  justify-content: center;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(12px, 4vw, 24px) 12px;
+  /* العرض الكامل بحواف قليلة كيف بار المتصفح (قرار المؤسس) */
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 12px;
 }
 
 .searchbar {
-  flex: 1;
-  max-width: 720px;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 46px;
-  padding: 4px 6px;
-  background: #ffffff;
-  border: 1px solid var(--line);
+  min-height: 44px;
+  padding: 3px 5px;
+  /* رمادي كيف حالة الفراغ متاع قوقل مازال ما تكتبش */
+  background: var(--paper);
+  border: 0;
   border-radius: 999px;
 }
 
