@@ -1295,41 +1295,42 @@ button.footer-pill:hover {
    تبان حوافها على الزوز جوانب (dual edge peek) كيما النموذج — الحريف
    يفهم وحدو إنّ فمّة تمرير. سكرول أصلي بـ scroll-snap، بلا مكتبة وبلا
    إزاحة في التخطيط، والأداء سلس على iOS/Android. */
-/* .hero-rail — la section d'accueil (et non `.hero`, nom déjà pris par
-   l'ancienne accueil : il peignait un dégradé bleu arrondi autour du
-   carrousel). Le fond reprend la teinte de la carte active (voir
-   `--hero-tint` plus bas) et s'éteint vers le blanc, pour que le
-   carrousel baigne dans la couleur de la carte. */
+/* ---------- كاروسيل الهيرو — نموذج ayrovi_beta1 ---------- */
+/* منقول من التطبيق (features/home/HeroCarousel.tsx + heroCarouselLogic.ts +
+   heroPalette.ts) ومطبّق على الويب: نفس المقاسات، نفس التباعد، ونفس
+   اشتقاق الألوان. القاعدة: «فوند القسم = صورة/تدرّج البطاقة نفسها» —
+   مش لون مزوّق، بلا تشميع. */
 .hero-rail {
   position: relative;
-  padding-top: 6px;
+  isolation: isolate;
+  padding-block: 16px 12px; /* SECTION_TOP_GAP / SECTION_BOTTOM_GAP = 12 */
   background: var(--card);
 }
 
-/* لون البطاقة يتسحّب في خلفية الهيرو (طبقة مموّهة، تتلاشى في 240px) —
-   لون صلب + opacity + mask: الثلاثة يتنقّلو بسلاسة كي نبدّلو البطاقة،
-   عكس تدرّج في `background-image` اللي يتبدّل بضربة. */
-.hero-rail::before {
-  content: "";
+/* طبقات الفوند: وحدة لكل بطاقة، مركّبة في الترتيب. البطاقة i تظهر فوق
+   اللي قبلها (fondu enchaîné بلا ثقب) — وما يتغيّر كان الـopacity،
+   فالأداء ساهل واللون يمشي مع صبع الحريف. */
+.hero-backdrop {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  height: 240px;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: var(--hero-tint);
-  opacity: 0.08;
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  transition: background-color 0.55s ease;
+  overflow: hidden;
+}
+
+.hero-backdrop-layer {
+  position: absolute;
+  inset: 0;
 }
 
 .hero-track {
   position: relative;
   z-index: 1;
   display: flex;
-  gap: 12px;
-  padding: 8px 24px 20px;
+  gap: 8px; /* CARD_GAP = 8 */
+  padding-inline: 8px; /* EDGE_GUTTER = CARD_GAP */
+  /* التوغّل عند الحدّ: نفس الـgouttière كيف اللي بين البطاقات */
+  scroll-padding-inline-start: 8px;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -1344,16 +1345,22 @@ button.footer-pill:hover {
   display: none;
 }
 
+/* البطاقة: 74% من عرض الشاشة (بين 220 و360)، نسبة 5:8 (أطول ممّا هي
+   عريضة — نفس مرجع أمازون 536×857). البطاقة الأولى تلزق على الـgouttière،
+   والباقي يتوسّطو، والأخيرة على الـgouttière متاع النهاية. */
 .hero-card {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  width: min(82vw, 360px);
-  height: 380px;
-  padding: 20px;
-  border-radius: var(--card-radius);
+  width: clamp(220px, 74vw, 360px);
+  aspect-ratio: 5 / 8;
+  padding: 16px; /* HERO_COPY.inset = 16 */
+  border-radius: var(--card-radius); /* 16 — قيمة الهوية */
+  /* ليزيري رقيق + ظلّة: الحدّ بين البطاقة والفوند المشتق منها يبقى ظاهر */
+  border: 1px solid rgb(0 0 0 / 0.16);
+  box-shadow: 0 5px 10px rgb(0 0 0 / 0.22);
   overflow: hidden;
   color: #fff;
   text-decoration: none;
@@ -1361,7 +1368,11 @@ button.footer-pill:hover {
   transition: transform 160ms ease;
 }
 
-/* فوند غامق في أسفل البطاقة باش النص والرمز يبانو */
+.hero-card:first-child {
+  scroll-snap-align: start;
+}
+
+/* فوند غامق في أسفل البطاقة باش الرمز يبان */
 .hero-card::after {
   content: "";
   position: absolute;
@@ -1399,21 +1410,30 @@ button.footer-pill:hover {
   text-transform: uppercase;
 }
 
+/* العنوان في الفوق (موش في الوسط): سطرين كحدّ أقصى، والسطر الفرعي سطر واحد
+   — نفس عقد النموذج (numberOfLines 2 / 1). */
 .hero-title {
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   color: #fff;
   font-size: 24px;
   font-weight: var(--fw-label);
   line-height: 1.15;
   letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .hero-sub {
-  margin: 10px 0 0;
-  max-width: 24ch;
-  color: rgb(255 255 255 / 0.92);
+  margin: 6px 0 0;
+  color: rgb(255 255 255 / 0.9);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
 }
 
 /* الرمز الكبير في أسفل البطاقة: من عائلة أيقوناتنا، أبيض شفاف */
@@ -2168,54 +2188,85 @@ html[data-splash="skip"] .splash {
   }
 }
 
-/* ---------- صبغة الهيرو (Tinte d'ambiance) ---------- */
-/* أمر المؤسس (26 ديسمبر 2026، مساءً): الهيدر + الشريط اللي تحتو +
-   خلفية الهيرو ياخذو **تدرّج في لون مشتق من لون خلفية البطاقة** اللي
-   في الوسط؛ وكي تمرّر للأسفل يقعد **كان هيدر صلب** والباقي يمرّ تحتو.
-   التنفيذ: البطاقة القريبة من الوسط تكتب لونها (dominante du dégradé)
-   في `--hero-tint` على <html>، والهنا نخلطو مع الأبيض بنسب مختلفة
-   (هيدر 17% ← شريط 10% ← هيرو 10% يتلاشى) باش يتكوّن تدرّج واحد
-   متواصل. `background-color` يتبدّل بسلاسة (transition) كي نبدّلو
-   البطاقة، وما نستعملش تدرّج في `background-image` حاشا في الهيرو
-   نفسه (يتبدّل بضربة بلا انتقال). */
+/* ---------- صبغة الهيرو: هيدر + تبويب + فوند (نموذج ayrovi_beta1) ---------- */
+/* أمر المؤسس (26 ديسمبر 2026، مساءً) بالنموذج الكامل اللي بعثو: الهيدر
+   والتبويب اللي تحتو والفوند الكل ياخذو **لون مشتق من البطاقة** اللي في
+   الوسط، ويتنقّل مع صبع الحريف. الاشتقاق من `heroPalette.ts`:
+   bord haut المدوّر لـ35% نحو الأبيض = `--hero-band` (هيدر + تبويب)،
+   وباقي التدرّج في طبقات `.hero-backdrop-layer`. الإنكري يتقاس
+   بالـluminance (`data-hero-ink`) كيما في التطبيق.
+   كي تمرّر للأسفل (>6px): الصبغة تتلاشى في 180ms ويبقى **هيدر صلب
+   أبيض** بخط شعرة، والباقي يمرّ تحتو. */
 :root {
-  /* fallback = لون أول بطاقة، حتى الرسمة الأولى (بلا JS) تكون صحيحة */
-  --hero-tint: #24306e;
+  /* fallback: mix(#0B1F4B, blanc, .35) — أول بطاقة، بلا JS */
+  --hero-band: #606d8a;
+  --hero-tab: #b3c7d3;
 }
 
 .top-header,
 .subnav {
-  transition:
-    background-color 0.55s ease,
-    border-color 0.55s ease,
-    box-shadow 0.25s ease;
+  isolation: isolate;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
-/* فوق الصفحة: تدرّج مشتق من لون البطاقة (هيدر أغمق شوية → شريط أفتح) */
-html:not([data-hero-scrolled="true"]) .top-header {
-  background-color: color-mix(in srgb, var(--hero-tint) 17%, var(--card));
+/* طبقة الصبغة: تحت المحتوى وفوق الفوند، وما يتحرّك كان الـopacity */
+.top-header::before,
+.subnav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--hero-band);
+  opacity: 1;
+  transition: opacity 0.18s ease;
 }
 
-html:not([data-hero-scrolled="true"]) .subnav {
-  background-color: color-mix(in srgb, var(--hero-tint) 10%, var(--card));
-  border-bottom-color: color-mix(in srgb, var(--hero-tint) 18%, var(--line));
+html[data-hero-scrolled="true"] .top-header::before,
+html[data-hero-scrolled="true"] .subnav::before {
+  opacity: 0;
 }
 
-/* كي تمرّر: الهيدر **صلب** أبيض بخط شعرة تحتو، والباقي يمرّ من تحتو */
 html[data-hero-scrolled="true"] .top-header {
-  background-color: var(--card);
   box-shadow: 0 1px 0 0 var(--line);
 }
 
-html[data-hero-scrolled="true"] .subnav {
-  background-color: var(--card);
-  border-bottom-color: var(--line);
+/* إنكري متكيّف: أبيض على الصبغة الغامقة (يقيسها JS بالـluminance) */
+.top-header-greeting,
+.top-header-lens img,
+.subnav-link,
+.subnav-link[data-active="true"]::after,
+.subnav-line {
+  transition: color 0.18s ease, background-color 0.18s ease, filter 0.18s ease,
+    border-color 0.18s ease;
+}
+
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .top-header-greeting,
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav-link,
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav-link:hover,
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav-link[data-active="true"] {
+  color: #fff;
+}
+
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .top-header-lens img {
+  filter: invert(1);
+}
+
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav-link[data-active="true"]::after,
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav-line {
+  background: #fff;
+}
+
+html[data-hero-ink="light"]:not([data-hero-scrolled="true"]) .subnav {
+  border-bottom-color: rgb(255 255 255 / 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .top-header,
   .subnav,
-  .hero-rail {
+  .top-header::before,
+  .subnav::before,
+  .hero-card {
     transition: none;
   }
 }
