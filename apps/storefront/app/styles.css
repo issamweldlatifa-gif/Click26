@@ -829,46 +829,208 @@ label.radio input {
 
 /* ---------- footer ---------- */
 
+/* الفوتر (نموذج Amazon المختار من المؤسس، 26 ديسمبر 2026):
+   شريط رجوع للأعلى + منطقة داكنة بأعمدة + أزرار لغة/دولة/عملة +
+   شريط قانوني. التدرج اللوني من التوكن: charcoal (شريط) ← ink
+   (رئيسي) ← ink-strong (قانوني). الأزرق للـ hover برك. */
 .site-footer {
-  border-top: 1px solid var(--line);
-  background: var(--card);
-  padding: 26px clamp(14px, 4vw, 40px) 32px;
+  color: #fff;
 }
 
-.footer-cols {
+.footer-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 0;
+  background: var(--charcoal);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-body);
+  cursor: pointer;
+}
+
+.footer-top:hover {
+  background: color-mix(in srgb, var(--charcoal), #fff 9%);
+}
+
+.footer-top:focus-visible,
+.footer-pill:focus-visible,
+.footer-socials a:focus-visible,
+.footer-logo:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.footer-main {
+  background: var(--ink);
+  padding: 40px clamp(16px, 4vw, 40px) 28px;
+}
+
+.footer-grid {
   max-width: var(--content-max);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 22px;
+  grid-template-columns: 1fr;
+  gap: 32px;
 }
 
-.footer-cols h3 {
-  font-size: 16px;
-  margin-bottom: 8px;
+.footer-logo {
+  display: inline-flex;
+  line-height: 0;
 }
 
-.footer-cols ul {
+.footer-logo img {
+  display: block;
+  border-radius: 12px;
+}
+
+.footer-brand p {
+  margin: 14px 0 16px;
+  max-width: 32ch;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+.footer-socials {
+  display: flex;
+  gap: 10px;
+}
+
+.footer-socials a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.footer-socials a:hover {
+  background: var(--brand);
+}
+
+.footer-col h3 {
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-label);
+}
+
+.footer-col ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
-  font-size: 14.5px;
+  gap: 10px;
 }
 
-.footer-cols p {
-  font-size: 14px;
-  color: var(--ink-soft);
+.footer-col a {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--fs-small);
+  text-decoration: none;
 }
 
-.draft-note {
+.footer-col a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.footer-pills {
   max-width: var(--content-max);
-  margin: 20px auto 0;
-  font-size: 12.5px;
-  color: var(--ink-soft);
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+  margin: 32px auto 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.footer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-small);
+}
+
+button.footer-pill {
+  cursor: pointer;
+}
+
+button.footer-pill:hover {
+  border-color: #fff;
+}
+
+.footer-legal {
+  background: var(--ink-strong);
+  padding: 18px clamp(16px, 4vw, 40px) calc(18px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+
+/* مساحة الشريط السفلي الثابت في الهاتف/التابلت (تحت 1024px):
+   الشريط القانوني يتمدد باش ما يتغطاش بالشريط */
+@media (max-width: 1023px) {
+  .footer-legal {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.footer-legal p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--fs-caption);
+}
+
+.footer-legal-links {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+}
+
+.footer-legal-links a {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--fs-caption);
+  text-decoration: none;
+}
+
+.footer-legal-links a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .footer-brand {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  }
+
+  .footer-brand {
+    grid-column: auto;
+  }
 }
 
 /* ---------- responsive ---------- */
@@ -876,8 +1038,7 @@ label.radio input {
 @media (max-width: 860px) {
   .detail,
   .cart,
-  .checkout,
-  .footer-cols {
+  .checkout {
     grid-template-columns: 1fr;
   }
 

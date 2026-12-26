@@ -4,6 +4,7 @@ import "./generated/brand.css";
 import "./styles.css";
 import { BottomBar } from "./components/BottomBar";
 import { DesktopHeader } from "./components/DesktopHeader";
+import { Footer } from "./components/Footer";
 import { Splash } from "./components/Splash";
 import { StoreProvider } from "./providers";
 
@@ -54,6 +55,7 @@ export default async function Layout({
           <Splash />
           <DesktopHeader />
           <main className="stage">{children}</main>
+          <Footer />
           {lens}
         <BottomBar />
         </StoreProvider>
