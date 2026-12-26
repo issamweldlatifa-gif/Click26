@@ -16,6 +16,9 @@ import { useLang } from "../providers";
 // recherche (/search : barre Rechercher + icône lens), étape
 // suivante sur instruction du fondateur. Quand la connexion
 // sera prête, le modèle de l'en-tête connecté changera.
+// Le soir du 26 déc. 2026, le fondateur a ordonné de copier l'écriture
+// et la taille de l'en-tête Zalando (« Salut, bienvenue ! ») en gardant
+// notre phrase : grande et grasse (remplace la spec 16px/400).
 export function TopHeader({ userName = null }: { userName?: string | null }) {
   const { t } = useLang();
 

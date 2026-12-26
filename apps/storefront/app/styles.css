@@ -1110,18 +1110,16 @@ button.footer-pill:hover {
 
 .top-header-greeting {
   margin: 0;
-  color: var(--ink);
-  /* حجم التحية 16px؛ الأساس عادي (400) وكلمة التحية وحدها أخشن
-     شوية بوزن النص (500) باش تبان للحريف (قرار المؤسس).
-     التباعد بين الكلمات مضغوط شوية، حتى قدام علامة الاستفهام. */
-  font-size: var(--fs-body);
-  font-weight: var(--fw-regular);
-  line-height: var(--lh-heading);
+  color: var(--ink-strong);
+  /* كتابة وحجم هيدر Zalando («Salut, bienvenue!») بأمر المؤسس
+     (26 ديسمبر 2026 مساءً): كبيرة وعريضة، والجملة متاعنا هي اللي
+     تتعوض («Bienvenue, se connecter ?»). حلّت محل مواصفة 16px.
+     التباعد بين الكلمات يبقى مضغوطاً حتى قدام علامة الاستفهام. */
+  font-size: clamp(26px, 7vw, 34px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   word-spacing: -0.08em;
-}
-
-.top-header-word {
-  font-weight: var(--fw-body);
 }
 
 [dir="rtl"] .top-header-greeting {
@@ -1129,13 +1127,13 @@ button.footer-pill:hover {
 }
 
 .top-header-name {
-  font-weight: var(--fw-heading);
+  font-weight: 700;
 }
 
 .top-header-signin {
   color: var(--ink-strong);
   text-decoration: underline;
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 2px;
   text-underline-offset: 3px;
   /* ما يتكسّرش الرابط على سطر */
   white-space: nowrap;
