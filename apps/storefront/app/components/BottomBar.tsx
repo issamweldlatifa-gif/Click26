@@ -11,11 +11,11 @@ import type { NavGlyphName } from "../../lib/nav-icons";
 // (outline, 28 px), aucun libellé visible. Décision du fondateur
 // (26 déc. 2026) : ordre logo · catégories · cœur · panier · compte ;
 // la destination active passe en bleu (≤ 5 %) — contour seul pour les
-// icônes, cœur rempli bleu quand il est actif, et le logo « 26 » qui
-// ne devient jamais noir : il se comporte comme une icône d'accueil
-// normale — bleu sur blanc au repos, inversé blanc sur bleu quand il
-// est actif, le « 26 » lui-même ne change pas (décisions du fondateur
-// du 26 déc. 2026). Aucun trait sous l'icône : le
+// icônes, cœur rempli bleu quand il est actif, et la case accueil :
+// au repos une icône maison normale (outline, comme ses voisines) ;
+// quand elle est active, le logo « 26 » inversé blanc sur bleu — le
+// logo ne devient jamais noir (décisions du fondateur du 26 déc.
+// 2026). Aucun trait sous l'icône : le
 // seul changement de couleur signale où se trouve le client. Le
 // compteur du panier est noir à chiffre blanc, jamais bleu.
 type Item = { href: string; fr: string; ar: string; icon: NavGlyphName };
@@ -42,10 +42,10 @@ export function BottomBar() {
         data-active={pathname === "/" ? "true" : undefined}
       >
         <span className="bar-icon bar-icon--logo">
-          {/* Logo « 26 » de la barre : au repos bleu sur blanc (artwork
-              d'origine), actif inversé blanc sur bleu — jamais noir,
-              comme une icône d'accueil normale (voir styles.css). */}
-          <img className="bar-logo-img" src="/favicon.png" width="28" height="28" alt="" />
+          {/* Case accueil : au repos l'icône maison normale de la famille
+              (outline) ; active, le logo « 26 » inversé blanc sur bleu
+              la remplace — le logo ne devient jamais noir. */}
+          <NavIcon name="home" />
           <img className="bar-logo-img bar-logo-img--active" src="/logo-26-active.png" width="28" height="28" alt="" />
         </span>
       </Link>
