@@ -22,11 +22,12 @@ export function TopHeader({ userName = null }: { userName?: string | null }) {
     <header className="top-header">
       {userName ? (
         <p className="top-header-greeting">
-          {t("مرحبا،", "Bienvenue,")} <bdi className="top-header-name">{userName}</bdi>
+          <span className="top-header-word">{t("مرحبا،", "Bienvenue,")}</span>{" "}
+          <bdi className="top-header-name">{userName}</bdi>
         </p>
       ) : (
         <p className="top-header-greeting">
-          {t("مرحبا،", "Bienvenue,")}{" "}
+          <span className="top-header-word">{t("مرحبا،", "Bienvenue,")}</span>{" "}
           <Link className="top-header-signin" href="/orders">
             {t("تسجيل الدخول؟", "se connecter ?")}
           </Link>

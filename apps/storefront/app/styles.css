@@ -926,11 +926,15 @@ label.radio input {
 .top-header-greeting {
   margin: 0;
   color: var(--ink);
-  /* حجم وسمك التحية كيف تطبيق ZAYROVI في صورة المقارنة: 16px عادي
-     (400) — كانت كبيرة وخشينة وماخذة الهيدر كامل (قرار المؤسس). */
+  /* حجم التحية 16px؛ الأساس عادي (400) وكلمة التحية وحدها أخشن
+     شوية بوزن النص (500) باش تبان للحريف (قرار المؤسس). */
   font-size: var(--fs-body);
   font-weight: var(--fw-regular);
   line-height: var(--lh-heading);
+}
+
+.top-header-word {
+  font-weight: var(--fw-body);
 }
 
 [dir="rtl"] .top-header-greeting {
