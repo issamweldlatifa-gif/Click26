@@ -40,16 +40,37 @@ export function LensView() {
         audio: false,
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => undefined);
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        // بلا انتظار: وعد play() يقدر يعلّق على Firefox Android
+        // قبل ما يبدا اللعب، فكان يخلّي الشاشة سوداء. الإظهار
+        // يعتمد على أحداث canplay/playing + فحص احتياطي تحت.
+        void video.play().catch(() => undefined);
+        if (video.readyState >= 2) setCamReady(true);
       }
       setStreamOn(true);
       setCamFailed(false);
+      // فحص احتياطي: كان الفريمات وصلت، الستار يتحلّ حتى لو
+      // المتصفح ما أطلقش playing
+      window.setTimeout(() => {
+        const v = videoRef.current;
+        if (streamRef.current && v && v.readyState >= 2) setCamReady(true);
+      }, 1500);
     } catch {
       setCamFailed(true);
     }
   }, []);
+
+  // أي تكة على الصفحة تعاود تشغيل الفيديو كان واقف (سياسة
+  // التشغيل التلقائي في بعض المتصفحات ترفض أول play)
+  const nudgePlay = () => {
+    const video = videoRef.current;
+    if (video && streamRef.current && video.paused) {
+      void video.play().catch(() => undefined);
+    }
+    if (video && video.readyState >= 2) setCamReady(true);
+  };
 
   useEffect(() => {
     void startCamera();
@@ -99,7 +120,7 @@ export function LensView() {
   };
 
   return (
-    <div className="lens-page">
+    <div className="lens-page" onPointerDown={nudgePlay}>
       <header className="lens-topbar">
         <button
           type="button"
@@ -121,6 +142,7 @@ export function LensView() {
           playsInline
           muted
           onPlaying={() => setCamReady(true)}
+          onCanPlay={() => setCamReady(true)}
         />
         {current ? (
           // eslint-disable-next-line @next/next/no-img-element
