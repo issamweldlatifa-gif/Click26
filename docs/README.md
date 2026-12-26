@@ -27,6 +27,7 @@
 |الأدوات والتكاملات|[functional-inventory](functional-inventory.md)|جرد معتمد|
 |المال وقرارات المؤسس|[FIN-Flow-Map](architecture/FIN-Flow-Map.md)|معتمد وظيفياً، J42 مفتوح|
 |نظام التصميم (استخراج)|[Design-System](architecture/Design-System.md)|مسوّدة استخراج من ZAYROVI؛ تنتظر قرار اللون (D1–D2)، لا بناء|
+|نماذج المحتوى|[Content-Models](architecture/Content-Models.md)|هييرو · منشور · ريل · ستوري · واتساب — اختيار بلا بناء؛ واتساب أولًا|
 |خط الأساس المعماري|[ADR-009](architecture/ADR-009.md) · [ADR-005](architecture/ADR-005-ARCH-01-Modular-Core.md)|**معتمد تصميمياً** (17 ديسمبر 2026): Core + FIN، PostgreSQL، Kafka وKubernetes؛ لا تنفيذ أو نشر مثبت؛ Temporal وIstio غير معتمدين|
 |قرارات سابقة|[001](architecture/ADR-001.md) · [002](architecture/ADR-002.md) · [003](architecture/ADR-003.md) · [004](architecture/ADR-004.md) · [005](architecture/ADR-005-ARCH-01-Modular-Core.md) · [006](architecture/ADR-006-ARCH-02-Core-Module-Map.md) · [008](architecture/ADR-008.md)|معتمدة كأصول؛ ADR-001/004 مؤشّرة بالتناسق مع ADR-009 وتفاصيل مرحلة غير ملزمة|
 |حدود الوحدات|[Core-Module-Map](architecture/Core-Module-Map.md) · [Blueprint](architecture/Logical-Architecture-Blueprint.md) · [Master-Plan](architecture/Master-Plan.md)|مرجع تصميم|
