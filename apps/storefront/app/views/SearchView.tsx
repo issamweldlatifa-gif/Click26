@@ -37,7 +37,11 @@ export function SearchView() {
           aria-label={t("البحث في المتجر", "Rechercher dans la boutique")}
           autoFocus
         />
-        <Link className="searchbar-lens" href="/26lens" onClick={() => enterFullscreenSilently()} aria-label={t("26lens — بحث بالصورة", "26lens — recherche par image")}>
+        <Link className="searchbar-lens" href="/26lens" onClick={() => {
+          // نطفي تركيز الحقل: الكيبورد يتسكر قبل انزلاق الـ lens
+          (document.activeElement as HTMLElement | null)?.blur?.();
+          enterFullscreenSilently();
+        }} aria-label={t("26lens — بحث بالصورة", "26lens — recherche par image")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/header-lens.svg" alt="" width={24} height={24} />
         </Link>

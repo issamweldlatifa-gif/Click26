@@ -1040,7 +1040,8 @@ label.radio input {
   position: fixed;
   inset: 0;
   z-index: 35;
-  height: 100dvh;
+  /* ارتفاع مجمّد بالجافاسكريبت وقت الانزلاق، وإلا 100dvh الحيّ */
+  height: var(--lens-h, 100dvh);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1060,20 +1061,20 @@ label.radio input {
 
 @keyframes lens-in {
   from {
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
   }
   to {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 /* الخروج عكس الدخول: الصفحة جات من اليمين، ترجع لليمين */
 @keyframes lens-out {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
   }
 }
 

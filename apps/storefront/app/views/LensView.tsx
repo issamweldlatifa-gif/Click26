@@ -30,6 +30,18 @@ export function LensView() {
   const streamRef = useRef<MediaStream | null>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  // تجميد الارتفاع أثناء الانزلاق: 100dvh يتبدّل حيّ مع شريط
+  // المتصفح والكيبورد وخروج ملء الشاشة فيعمل تذبذباً. نثبّت
+  // الارتفاع بـ --lens-h ونوقّف التحديث وقت الدخول والخروج.
+  const animatingRef = useRef(true);
+
+  const syncLensHeight = useCallback(() => {
+    const el = pageRef.current;
+    if (!el) return;
+    const h = Math.round(window.visualViewport?.height ?? window.innerHeight);
+    el.style.setProperty("--lens-h", `${h}px`);
+  }, []);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -88,10 +100,34 @@ export function LensView() {
   // يصير من تكة أيقونة الـ lens في صفحة البحث، وهنا محاولة
   // احتياطية عند الفتح وتكة على الكاميرا (خارج الأزرار باش ما
   // يتعاركش مع الرجوع/المعرض/الزر)، والخروج عند المغادرة.
+  // زيد: نطفي أي تركيز سابق (كيبورد البحث يبقى تحت الطبقة)
+  // ونثبّت الارتفاع، مع مزامنة بعد انتهاء حركة الدخول.
   useEffect(() => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     enterFullscreenSilently();
-    return exitFullscreenSilently;
-  }, []);
+    syncLensHeight();
+    const settle = window.setTimeout(() => {
+      animatingRef.current = false;
+      syncLensHeight();
+    }, 260);
+    let scheduled = false;
+    const onResize = () => {
+      if (animatingRef.current || scheduled) return;
+      scheduled = true;
+      window.requestAnimationFrame(() => {
+        scheduled = false;
+        syncLensHeight();
+      });
+    };
+    window.visualViewport?.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.clearTimeout(settle);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", onResize);
+      exitFullscreenSilently();
+    };
+  }, [syncLensHeight]);
 
   const captureFrame = () => {
     const video = videoRef.current;
@@ -136,6 +172,13 @@ export function LensView() {
       navigateBack();
       return;
     }
+    // قبل الانزلاق: نجمّد الارتفاع، نخرج من ملء الشاشة (الـ viewport
+    // يعاود يتصغّر تحتو والصفحة مجمّدة فما يبان حتى تذبذب)،
+    // ونوقف الفيديو باش الانزلاق يتحرك على آخر فريم ثابت.
+    animatingRef.current = true;
+    syncLensHeight();
+    exitFullscreenSilently();
+    videoRef.current?.pause();
     setExiting(true);
     // لازم يطابق مدة lens-out في الـ CSS (180ms): خروج خفيف كيف النموذج
     window.setTimeout(navigateBack, 180);
@@ -143,6 +186,7 @@ export function LensView() {
 
   return (
     <div
+      ref={pageRef}
       className={exiting ? "lens-page is-exiting" : "lens-page"}
       onPointerDown={(event) => {
         nudgePlay();
