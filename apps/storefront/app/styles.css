@@ -907,7 +907,7 @@ label.radio input {
   padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) 10px;
 }
 
-/* أيقونة Lens في نهاية الهيدر (يمين في الفرنسية) تفتح صفحة البحث */
+/* أيقونة المؤسس في نهاية الهيدر: علامة بصرية برك توّة، بلا صفحة */
 .top-header-lens {
   margin-inline-start: auto;
   flex: none;
@@ -916,18 +916,11 @@ label.radio input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  color: var(--ink-strong);
-  -webkit-tap-highlight-color: transparent;
 }
 
-.top-header-lens:active {
-  color: var(--brand);
-}
-
-.top-header-lens:focus-visible {
-  outline: 2px solid var(--ink-strong);
-  outline-offset: 2px;
+.top-header-lens img {
+  display: block;
+  flex: none;
 }
 
 .top-header-greeting {
@@ -962,103 +955,6 @@ label.radio input {
   outline: 2px solid var(--ink-strong);
   outline-offset: 3px;
   border-radius: 4px;
-}
-
-/* شاشة البحث (/search) — شريط كيما صورة المؤسس: رجوع + حقل محدّد +
-   كاميرا العائلة + زر بحث أسود */
-.search-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(12px, 4vw, 24px) 10px;
-}
-
-.search-back {
-  flex: none;
-  width: var(--min-target);
-  height: var(--min-target);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-strong);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.search-back:focus-visible,
-.search-cam:focus-visible,
-.search-go:focus-visible {
-  outline: 2px solid var(--ink-strong);
-  outline-offset: 2px;
-}
-
-.search-field {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 52px;
-  padding: 4px;
-  background: var(--card);
-  border: 1.5px solid var(--ink-strong);
-  border-radius: 14px;
-}
-
-.search-field input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: var(--fs-body);
-  color: var(--ink);
-  padding-inline-start: 10px;
-}
-
-.search-field input::placeholder {
-  color: var(--ink-soft);
-}
-
-.search-cam {
-  flex: none;
-  width: var(--min-target);
-  height: var(--min-target);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.search-go {
-  flex: none;
-  width: 56px;
-  height: var(--min-target);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ink-strong);
-  color: #ffffff;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.search-file {
-  display: none;
 }
 
 /* شريط سفلي معتم بعرض الشاشة: خمس خانات، أيقونات فقط، ومؤشّر 2px للنشط. */

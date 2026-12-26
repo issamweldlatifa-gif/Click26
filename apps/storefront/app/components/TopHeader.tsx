@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useLang } from "../providers";
-import { Icon } from "./Icon";
 
 // En-tête supérieur — deux états (décision du fondateur, 26 déc. 2026) :
 // invité → « Bienvenue, se connecter ? » sur le modèle de la capture
@@ -12,8 +11,9 @@ import { Icon } from "./Icon";
 // connectée (`userName`) est prête et s'activera quand l'écran de
 // connexion sera construit. En attendant, le lien « se connecter ? »
 // mène à la destination compte actuelle (/orders, l'onglet personne).
-// À droite de l'en-tête (fin de ligne) : l'icône « Lens » de notre
-// famille d'icônes, qui ouvre l'écran de recherche (/search). Quand
+// À la fin de l'en-tête : l'icône fournie par le fondateur le
+// 26 déc. 2026, en visuel seulement pour l'instant. Sa page sera
+// construite plus tard; elle n'ouvre donc rien maintenant. Quand
 // la connexion sera prête, le modèle de l'en-tête connecté changera.
 export function TopHeader({ userName = null }: { userName?: string | null }) {
   const { t } = useLang();
@@ -32,9 +32,9 @@ export function TopHeader({ userName = null }: { userName?: string | null }) {
           </Link>
         </p>
       )}
-      <Link className="top-header-lens" href="/search" aria-label={t("بحث بصري وبالنص", "Recherche visuelle et texte")}>
-        <Icon name="Lens" size={24} />
-      </Link>
+      <span className="top-header-lens" aria-hidden="true">
+        <img src="/icons/header-lens.svg" alt="" width={28} height={28} />
+      </span>
     </header>
   );
 }
