@@ -8,7 +8,8 @@
     "start": "next start",
     "brand:build": "node scripts/build-brand.mjs",
     "brand:check": "node scripts/build-brand.mjs --check",
-    "prebuild": "node scripts/build-brand.mjs --check"
+    "prebuild": "node scripts/build-brand.mjs --check && node scripts/check-styles.mjs",
+    "styles:check": "node scripts/check-styles.mjs"
   },
   "dependencies": {
     "@c26/checkout": "workspace:*",
