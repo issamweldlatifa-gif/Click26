@@ -354,16 +354,52 @@ textarea[aria-invalid="true"] {
 }
 
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  position: relative;
   background: var(--card);
   border: 1px solid transparent;
   border-radius: 18px;
   padding: 14px;
+  transition: border-color 0.15s;
+}
+
+.card-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.15s;
+}
+
+/* زر القلب في الكارت: دائرة بيضاء فوق الصورة، يتعبّى أزرق وقت الضغط */
+.card-fav {
+  position: absolute;
+  top: 22px;
+  inset-inline-end: 22px;
+  width: var(--min-target);
+  height: var(--min-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-strong);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-fav--on {
+  color: var(--brand);
+}
+
+.card-fav--on svg path {
+  fill: var(--brand);
+}
+
+.card-fav:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: 2px;
 }
 
 .card:hover {
@@ -1032,6 +1068,24 @@ label.radio input {
 @media (prefers-reduced-motion: no-preference) {
   .bottom-bar a {
     transition: color 120ms ease;
+  }
+
+  /* نبضة خفيفة على أيقونة التاب النشط وقت التبديل (وتتعاود كي يكمل
+     الـ Splash بفضل remount كي يسمع `c26:splash-done`). */
+  .bottom-bar a[data-active="true"] .bar-icon {
+    animation: bar-pop 180ms ease-out;
+  }
+
+  @keyframes bar-pop {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
+    }
   }
 }
 

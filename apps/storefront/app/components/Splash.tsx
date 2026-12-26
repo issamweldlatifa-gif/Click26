@@ -39,6 +39,9 @@ export function Splash() {
   const finish = useCallback(() => {
     timers.current.forEach((timer) => window.clearTimeout(timer));
     timers.current.length = 0;
+    // Continuité splash → barre : la barre rejoue sa pulsation quand
+    // le panneau commence à se fondre (même bleu que le disque ici).
+    window.dispatchEvent(new CustomEvent("c26:splash-done"));
     setPhase("out");
     timers.current.push(window.setTimeout(() => setDone(true), OUT_MS));
   }, []);

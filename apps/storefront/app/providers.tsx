@@ -42,13 +42,32 @@ export function useCart() {
   return value;
 }
 
+type FavValue = {
+  ready: boolean;
+  favorites: string[];
+  count: number;
+  isFavorite: (slug: string) => boolean;
+  toggleFavorite: (slug: string) => void;
+};
+
+const FavContext = createContext<FavValue | null>(null);
+
+export function useFavorites() {
+  const value = useContext(FavContext);
+  if (!value) throw new Error("useFavorites must be used inside <StoreProvider>");
+  return value;
+}
+
 const LANG_KEY = "c26.lang";
 const CART_KEY = "c26.cart";
+const FAV_KEY = "c26.favorites";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("fr");
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favReady, setFavReady] = useState(false);
 
   // Restore after mount so the server-rendered markup and the first client render
   // agree (localStorage is not available during SSR).
@@ -61,10 +80,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(storedCart) as unknown;
         if (Array.isArray(parsed)) setLines(parsed as CartLine[]);
       }
+      const storedFav = window.localStorage.getItem(FAV_KEY);
+      if (storedFav) {
+        const parsed = JSON.parse(storedFav) as unknown;
+        if (Array.isArray(parsed)) {
+          setFavorites(parsed.filter((slug): slug is string => typeof slug === "string"));
+        }
+      }
     } catch {
       /* a blocked storage leaves the defaults in place */
     }
     setReady(true);
+    setFavReady(true);
   }, []);
 
   useEffect(() => {
@@ -119,6 +146,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [lines, persist, ready]);
 
+  const toggleFavorite = useCallback(
+    (slug: string) => {
+      const next = favorites.includes(slug) ? favorites.filter((item) => item !== slug) : [...favorites, slug];
+      setFavorites(next);
+      try {
+        window.localStorage.setItem(FAV_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+    },
+    [favorites],
+  );
+
+  const favValue = useMemo<FavValue>(
+    () => ({
+      ready: favReady,
+      favorites,
+      count: favorites.length,
+      isFavorite: (slug: string) => favorites.includes(slug),
+      toggleFavorite,
+    }),
+    [favReady, favorites, toggleFavorite],
+  );
+
   const langValue = useMemo<LangValue>(
     () => ({ lang, setLang, t: (ar, fr) => (lang === "fr" ? fr : ar) }),
     [lang, setLang],
@@ -126,7 +177,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LangContext.Provider value={langValue}>
-      <CartContext.Provider value={cart}>{children}</CartContext.Provider>
+      <CartContext.Provider value={cart}>
+        <FavContext.Provider value={favValue}>{children}</FavContext.Provider>
+      </CartContext.Provider>
     </LangContext.Provider>
   );
 }
