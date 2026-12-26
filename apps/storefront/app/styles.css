@@ -901,6 +901,7 @@ label.radio input {
   display: block;
 }
 
+/* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28) + نفس فراغ المؤشّر. */
 .bottom-bar .bar-icon {
   /* أسود صريح، مو موروث من لون النص الكحلي */
   color: var(--ink-strong);
@@ -908,13 +909,22 @@ label.radio input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
+  width: var(--nav-icon);
+  height: var(--nav-icon);
+  line-height: 0;
+}
+
+.bottom-bar .bar-icon--logo img {
+  width: var(--nav-icon);
+  height: var(--nav-icon);
+  border-radius: 8px;
 }
 
 /* المؤشّر: 12×2 نصف قطر 1، يبان غير كي تكون الخانة نشطة. */
 .bottom-bar .bar-mark {
-  width: 12px;
-  height: 2px;
+  margin-top: 4px;
+  width: var(--nav-indicator-width);
+  height: var(--nav-indicator-height);
   border-radius: 1px;
   background: transparent;
 }
@@ -947,41 +957,5 @@ label.radio input {
 @media (prefers-reduced-motion: no-preference) {
   .bottom-bar a {
     transition: color 120ms ease;
-  }
-}
-
-/* زر المساعد — شفاف وانت تهبط، يرجع لونه كي تحبس */
-.ai-orb {
-  position: fixed;
-  inset-inline-start: 16px;
-  bottom: calc(var(--nav-bar) + 16px + env(safe-area-inset-bottom, 0px));
-  z-index: 29;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--cta-radius);
-  background: var(--ink-strong);
-  color: var(--card);
-  box-shadow: 0 6px 20px rgb(11 13 16 / 22%);
-  cursor: pointer;
-  transition: opacity 240ms ease;
-}
-
-.ai-orb[data-faded="true"] {
-  opacity: 0.18;
-}
-
-.ai-orb:focus-visible {
-  outline: 2px solid var(--ink-strong);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-orb {
-    transition: none;
   }
 }

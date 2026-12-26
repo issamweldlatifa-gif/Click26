@@ -27,7 +27,10 @@ export function BottomBar() {
   return (
     <nav className="bottom-bar" aria-label={lang === "fr" ? "Navigation" : "التنقّل"}>
       <Link className="bar-logo" href="/" aria-label="Click26 — accueil" aria-current={pathname === "/" ? "page" : undefined}>
-        <img src="/logo.jpg" width="28" height="28" alt="" />
+        <span className="bar-icon bar-icon--logo">
+          <img src="/logo.jpg" width="28" height="28" alt="" />
+        </span>
+        <span className="bar-mark" aria-hidden="true" />
       </Link>
 
       {ITEMS.map((item) => {
