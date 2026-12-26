@@ -3,12 +3,14 @@
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Splash — même méthode que le modèle de la vidéo (Temu), en simple :
+// Splash — même méthode que le modèle de la vidéo (Temu) :
 // le logo seul paraît au centre sur fond blanc, puis un disque bleu
-// (--logo-blue, celui de l'icône officielle) grandit depuis le centre du
-// logo jusqu'à remplir l'écran — le bleu de l'icône se fond dans le disque —
-// puis le panneau glisse vers le haut et disparaît entièrement
-// (aucune teinte ne reste sur la page). Ni wordmark, ni barre, ni version.
+// (--logo-blue, celui du logo) grandit lentement depuis le centre du
+// logo jusqu'à remplir l'écran — le bleu du logo se fond dans le disque —
+// puis le panneau se fond en fondu et disparaît entièrement du DOM
+// (décision du fondateur, 26 déc. 2026 : pas de chargement trop rapide,
+// et suppression de la dernière scène où le bleu montait). Ni wordmark,
+// ni barre, ni version. Aucune teinte ne reste sur la page.
 //
 // Quand il paraît (décision du fondateur, 2026-12-26) : seulement pour une
 // première visite sur cet appareil/navigateur (device inconnu) ou après
@@ -23,9 +25,9 @@ type Phase = "show" | "fill" | "out";
 const SEEN_KEY = "c26.splashSeenAt";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-const SHOW_MS = 500; // le logo paraît au centre
-const FILL_MS = 550; // le disque bleu grandit puis couvre l'écran
-const OUT_MS = 400; // le panneau glisse vers le haut
+const SHOW_MS = 1100; // le logo paraît au centre et s'y tient
+const FILL_MS = 1400; // le disque bleu grandit lentement puis couvre l'écran
+const OUT_MS = 500; // fondu sortant (aucun glissement)
 
 const GATE_SCRIPT = `try{var k='c26.splashSeenAt';var t=parseInt(window.localStorage.getItem(k)||'',10);var now=Date.now();var fresh=!isNaN(t)&&now-t>=0&&now-t<86400000;document.documentElement.dataset.splash=fresh?'skip':'show';}catch(e){document.documentElement.dataset.splash='show';}`;
 
@@ -97,7 +99,7 @@ export function Splash() {
         data-phase={phase}
         dir="ltr"
         aria-hidden="true"
-        onPointerDown={phase === "show" ? finish : undefined}
+        onPointerDown={phase === "out" ? undefined : finish}
       >
         <span className="splash-iconwrap">
           <span className="splash-water" />

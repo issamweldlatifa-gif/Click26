@@ -982,7 +982,9 @@ label.radio input {
   }
 }
 
-/* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28). */
+/* كل خانات الشريط على نفس السطر (وسط الشريط بالضبط) وبنفس العلبة (28)
+   ونفس سماكة الخط — تناسق كامل بين الخانات (قرار المؤسس، 26 ديسمبر 2026).
+   السماكة موحدة بالحساب: Ionicons ‏32/512 = ‏1.5/24 عند العرض 28. */
 .bottom-bar .bar-icon {
   /* أسود صريح، مو موروث من لون النص الكحلي */
   color: var(--ink-strong);
@@ -993,6 +995,12 @@ label.radio input {
   width: var(--nav-icon);
   height: var(--nav-icon);
   line-height: 0;
+}
+
+/* كل أيقونة الشريط (SVG أو صورة اللوغو) كتلة ثابتة 28×28 بلا إزاحة سطر */
+.bottom-bar .bar-icon svg {
+  display: block;
+  flex: none;
 }
 
 .bottom-bar .bar-icon--logo {
@@ -1027,14 +1035,15 @@ label.radio input {
   }
 }
 
-/* Splash — نفس منهج نموذج الفيديو (Temu)، ببساطة: اللوغو وحده في الوسط
-   على الأبيض، وبعدين قرص أزرق (أزرق الأيقونة الرسمية --logo-blue) يكبر
-   من مركز اللوغو حتى يغطّي الشاشة — أزرق الأيقونة يذوب في القرص — وبعدين
-   اللوحة تنزلق للفوق وتتنحّى من الـ DOM (حتى لون ما يصبغ على الصفحة).
-   بلا wordmark، بلا شريط تحميل، بلا نص نسخة. يُعرض عند التحميل الكامل
-   (layout) ولأول زيارة على الجهاز/جهاز غير معروف/بعد 24 ساعة غياب برك
-   (بوابة `c26.splashSeenAt`)، ونقرة/لمسة تخطّيه. بلا JS يختفي وحده
-   بالاحتياطي تحت. */
+/* Splash — نفس منهج نموذج الفيديو (Temu): اللوغو «26» وحده في الوسط
+   على الأبيض، وبعدين قرص أزرق (--logo-blue) يكبر بشويّة من مركز اللوغو
+   حتى يغطّي الشاشة — أزرق اللوغو يذوب في القرص — وبعدين اللوحة تتلاشى
+   بلا انزلاق وتتنحّى من الـ DOM (حتى لون ما يصبغ على الصفحة).
+   بلا wordmark، بلا شريط تحميل، بلا نص نسخة. توقيت بطيء مقصود
+   (1.1s عرض + 1.4s تعبئة + 0.5s تلاشي) — التحميل ما يكونش سريع.
+   يُعرض عند التحميل الكامل (layout) ولأول زيارة على الجهاز/جهاز غير
+   معروف/بعد 24 ساعة غياب برك (بوابة `c26.splashSeenAt`)، ونقرة/لمسة
+   تخطّيه. بلا JS يختفي وحده بالاحتياطي تحت. */
 .splash {
   position: fixed;
   inset: 0;
@@ -1047,7 +1056,7 @@ label.radio input {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  animation: splash-fallback 0.35s ease 1.9s forwards;
+  animation: splash-fallback 0.35s ease 3.4s forwards;
 }
 
 .splash-iconwrap {
@@ -1065,7 +1074,7 @@ label.radio input {
   border-radius: 50%;
   background: var(--logo-blue);
   transform: translate(-50%, -50%) scale(0);
-  transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 1.4s cubic-bezier(0.76, 0, 0.24, 1);
   pointer-events: none;
 }
 
@@ -1074,12 +1083,13 @@ label.radio input {
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* الخروج: انزلاق للفوق بلا تلاشي — حتى لون ما يصبغ على الصفحة اللي تحت،
-   وبعد الـ 400ms المكوّن يتنحّى من الـ DOM بالكامل. */
+/* الخروج: تلاشي بلا انزلاق (لقطة الأزرق يطلع من لوطة لفوق تنحّت بقرار
+   المؤسس) — حتى لون ما يصبغ على الصفحة اللي تحت، وبعد الـ 500ms
+   المكوّن يتنحّى من الـ DOM بالكامل. */
 .splash[data-phase="out"] {
-  transform: translateY(-100%);
+  opacity: 0;
   visibility: hidden;
-  transition: transform 0.4s cubic-bezier(0.76, 0, 0.24, 1), visibility 0s linear 0.4s;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
 }
 
 /* بوابة الـ 24 ساعة: السكربت beforeInteractive حطّ data-splash="skip"
@@ -1096,7 +1106,7 @@ html[data-splash="skip"] .splash {
   display: block;
   filter: drop-shadow(0 14px 28px color-mix(in srgb, var(--logo-blue) 20%, transparent));
   animation: splash-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 1.4s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .splash[data-phase="fill"] .splash-logo,
