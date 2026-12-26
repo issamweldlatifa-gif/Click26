@@ -11,10 +11,10 @@ import { useLang } from "../providers";
 // connectée (`userName`) est prête et s'activera quand l'écran de
 // connexion sera construit. En attendant, le lien « se connecter ? »
 // mène à la destination compte actuelle (/orders, l'onglet personne).
-// À la fin de l'en-tête : l'icône fournie par le fondateur le
-// 26 déc. 2026, en visuel seulement pour l'instant. Sa page sera
-// construite plus tard; elle n'ouvre donc rien maintenant. Quand
-// la connexion sera prête, le modèle de l'en-tête connecté changera.
+// À la fin de l'en-tête : l'icône « 26lens » fournie par le
+// fondateur le 26 déc. 2026. Elle mène à la page /26lens
+// (recherche visuelle + mot-clé). Quand la connexion sera
+// prête, le modèle de l'en-tête connecté changera.
 export function TopHeader({ userName = null }: { userName?: string | null }) {
   const { t } = useLang();
 
@@ -33,9 +33,9 @@ export function TopHeader({ userName = null }: { userName?: string | null }) {
           </Link>
         </p>
       )}
-      <span className="top-header-lens" aria-hidden="true">
+      <Link className="top-header-lens" href="/26lens" aria-label={t("26lens — بحث بصري وبالكلمات", "26lens — recherche visuelle et par mot-clé")}>
         <img src="/icons/header-lens.svg" alt="" width={28} height={28} />
-      </span>
+      </Link>
     </header>
   );
 }
