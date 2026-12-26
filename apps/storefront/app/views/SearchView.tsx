@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "../providers";
 
-// صفحة البحث — على نموذج بار المتصفح في صورة المؤسس (26 ديسمبر 2026):
-// شعار «26» على الجنب يرجّع للواجهة الرئيسية، بار Rechercher في الوسط،
-// وأيقونة lens على الجنب الآخر. الكلمة المكتوبة تتحول لبحث في الكتالوج.
-// الأيقونة visual توّة؛ وظيفتها تجي في مرحلة لاحقة بأمر المؤسس.
+// صفحة البحث — على نموذج البار النحيف في صورة المؤسس (26 ديسمبر 2026):
+// أيقونة بحث في بداية البار (بلاصة شعار 26)، حقل Rechercher في الوسط،
+// وأيقونة lens الرسمية الجديدة في النهاية. الكلمة المكتوبة تتحول
+// لبحث في الكتالوج. الأيقونة في النهاية بصرية توّة.
 export function SearchView() {
   const { t } = useLang();
   const router = useRouter();
@@ -25,10 +24,10 @@ export function SearchView() {
           router.push(q ? `/products?q=${encodeURIComponent(q)}` : "/products");
         }}
       >
-        <Link className="searchbar-home" href="/" aria-label={t("الرجوع للرئيسية", "Retour à l’accueil")}>
+        <span className="searchbar-search" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.jpg" alt="" width={28} height={28} />
-        </Link>
+          <img src="/icons/search-bold.svg" alt="" width={22} height={22} />
+        </span>
         <input
           value={term}
           onChange={(event) => setTerm(event.target.value)}
@@ -38,7 +37,7 @@ export function SearchView() {
         />
         <span className="searchbar-lens" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/header-lens.svg" alt="" width={26} height={26} />
+          <img src="/icons/header-lens.svg" alt="" width={24} height={24} />
         </span>
       </form>
     </div>

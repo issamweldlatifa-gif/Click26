@@ -965,8 +965,8 @@ label.radio input {
   border-radius: 4px;
 }
 
-/* صفحة البحث (/search): بار كيف بار المتصفح — شعار 26 يرجّع للرئيسية،
-   حقل Rechercher في الوسط، وأيقونة lens على الجنب الآخر */
+/* صفحة البحث (/search): بار نحيف كيف النموذج — أيقونة بحث في البداية،
+   حقل Rechercher في الوسط، وأيقونة lens الرسمية في النهاية */
 .searchbar-page {
   display: flex;
   justify-content: center;
@@ -979,9 +979,10 @@ label.radio input {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 54px;
-  padding: 5px;
-  background: var(--paper);
+  min-height: 46px;
+  padding: 4px 6px;
+  background: #ffffff;
+  border: 1px solid var(--line);
   border-radius: 999px;
 }
 
@@ -989,26 +990,16 @@ label.radio input {
   box-shadow: 0 0 0 2px var(--brand);
 }
 
-.searchbar-home {
+.searchbar-search {
   flex: none;
-  width: var(--min-target);
-  height: var(--min-target);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: #ffffff;
-  border-radius: 999px;
-  -webkit-tap-highlight-color: transparent;
+  padding-inline-start: 10px;
+  padding-inline-end: 2px;
 }
 
-.searchbar-home img {
+.searchbar-search img {
   display: block;
-  border-radius: 8px;
-}
-
-.searchbar-home:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
 }
 
 .searchbar input {

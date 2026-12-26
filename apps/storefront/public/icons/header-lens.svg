@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
   <g transform="translate(12 12) scale(0.94) translate(-12 -12)">
-    <path d="M12 23.38H4.42Q.62 23.38.62 19.58V4.42Q.62.62 4.42.62h15.16q3.8 0 3.8 3.8V12" stroke="#0a0a0a" stroke-width="1.24" stroke-linecap="butt"/>
-    <circle cx="12" cy="12" r="4.95" fill="#4587f7"/>
-    <circle cx="19.45" cy="19.45" r="2.3" fill="#0a0a0a"/>
+    <path d="M1.29 13.29V7.96Q1.29 3.96 5.29 3.96h13.42q4 0 4 4v5.33" stroke="#0a0a0a" stroke-width="2.6" stroke-linecap="butt"/>
+    <path d="M1.29 16v2.71q0 4 4 4H12" stroke="#0a0a0a" stroke-width="2.6" stroke-linecap="butt"/>
+    <polygon points="7.75,2.7 9.33,0.05 14.67,0.05 16.25,2.7" fill="#0a0a0a"/>
+    <circle cx="11.96" cy="13.29" r="4" fill="#4587f7"/>
+    <circle cx="19.98" cy="19.98" r="2.67" fill="#0a0a0a"/>
   </g>
 </svg>
