@@ -963,8 +963,10 @@ label.radio input {
 /* Splash — نفس منهج الفيديو المرجعي، بلمسة أنظف: اللوغو على الأبيض
    (wordmark يدخل حرف بحرف)، وبعدين قرص أزرق (أزرق الأيقونة الرسمية
    --logo-blue) يكبر من مركز اللوغو حتى يغطّي الشاشة — أزرق الأيقونة
-   يذوب في القرص — وبعدين الواجهة تظهر. يُعرض عند التحميل الكامل برك
-   (layout)، ونقرة/لمسة تخطّيه. بلا JS يختفي وحده بالاحتياطي تحت. */
+   يذوب في القرص — وبعدين اللوحة تنزلق للفوق وتتنحّى. يُعرض عند التحميل
+   الكامل برك (layout)، ولأول زيارة على الجهاز/جهاز غير معروف/بعد 24 ساعة
+   غياب (بوابة `c26.splashSeenAt`)، ونقرة/لمسة تخطّيه. بلا JS يختفي وحده
+   بالاحتياطي تحت. */
 .splash {
   position: fixed;
   inset: 0;
@@ -1004,10 +1006,18 @@ label.radio input {
   transform: translate(-50%, -50%) scale(1);
 }
 
+/* الخروج: انزلاق للفوق بلا تلاشي — حتى لون ما يصبغ على الصفحة اللي تحت،
+   وبعد الـ 480ms المكوّن يتنحّى من الـ DOM بالكامل. */
 .splash[data-phase="out"] {
-  opacity: 0;
+  transform: translateY(-100%);
   visibility: hidden;
-  transition: opacity 0.32s ease, visibility 0s linear 0.32s;
+  transition: transform 0.48s cubic-bezier(0.76, 0, 0.24, 1), visibility 0s linear 0.48s;
+}
+
+/* بوابة الـ 24 ساعة: السكربت beforeInteractive حطّ data-splash="skip"
+   قبل أول رسم، فالـ Splash ما يبانش أصلاً عند الحريف الراجع. */
+html[data-splash="skip"] .splash {
+  display: none;
 }
 
 .splash-stage {
@@ -1103,11 +1113,6 @@ label.radio input {
   border-radius: inherit;
   background: var(--logo-blue);
   animation: splash-load 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-.splash-version {
-  font-size: var(--fs-caption);
-  color: var(--ink-soft);
 }
 
 @keyframes splash-rise {
