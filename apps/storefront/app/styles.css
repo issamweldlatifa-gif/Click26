@@ -902,6 +902,8 @@ label.radio input {
 }
 
 .bottom-bar .bar-icon {
+  /* أسود صريح، مو موروث من لون النص الكحلي */
+  color: var(--ink-strong);
   position: relative;
   display: inline-flex;
   align-items: center;

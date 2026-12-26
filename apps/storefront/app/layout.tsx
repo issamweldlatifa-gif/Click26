@@ -6,6 +6,8 @@ import { AiOrb } from "./components/AiOrb";
 import { StoreProvider } from "./providers";
 
 export const metadata: Metadata = {
+  // ختم البناء: منو نعرفو أش من commit يخدم فعلاً على Render.
+  other: { "c26-build": (process.env.RENDER_GIT_COMMIT ?? "dev").slice(0, 7) },
   title: "Click26 | Boutique",
   description: "Click26 — boutique tunisienne : livraison dans tous les gouvernorats, paiement à la livraison, retour 7 jours.",
   // Not launched: keep the development deployment out of search results.
