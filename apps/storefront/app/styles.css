@@ -1065,6 +1065,8 @@ label.radio input {
   text-align: center;
   font-size: var(--fs-h3);
   font-weight: var(--fw-regular);
+  /* تباعد خفيف في الحروف كيف «Google Lens» — مش مضغوطة */
+  letter-spacing: 0.04em;
 }
 
 .lens-top-spacer,

@@ -95,7 +95,7 @@ export function LensView() {
         >
           <Icon name="Back" size={24} />
         </button>
-        <span className="lens-title">26lens</span>
+        <span className="lens-title">26 lens</span>
         <span className="lens-top-spacer" aria-hidden="true" />
       </header>
 
