@@ -121,7 +121,7 @@
 | **الأداء** | SSR/Prerender للصفحة الأولى، Code Splitting + Lazy Loading، صور AVIF/WebP بـ `srcset` responsive، Prefetch، Skeleton + Optimistic UI | القوائم الطويلة (كتالوج) بـ Virtualization حتى ما يكبرش الـ DOM بلا حدّ |
 | **CSS موبايل حديث** | `dvh/svh/lvh`، ‏`env(safe-area-inset-*)` للنوتش، Container Queries، ‏`:has()`، Subgrid، View Transitions بين الشاشات، Popover للـ sheets/القوائم، Scroll Snap | كلها Baseline في المتصفحات الحديثة؛ تُقبل كـ progressive enhancement (بلا ما يخسر المتصفح القديم المحتوى) |
 | **Web APIs الهاتف** | Web Share API، كاميرا `getUserMedia`، BarcodeDetector (Android)، Payment Request | مرشّحات فقط: كل وحدة تحتاج قراراً منفصلاً + مراعاة قيود iOS (الـ push مثلاً كان بعد التثبيت على الشاشة الرئيسية)؛ والدفع يبقى تحت HOLD (§6) |
-| **UX الإبهام** | Bottom bar وحيدة، أهداف لمس ≥44px (`identity.json`)، حالات ضغط فورية، `prefers-reduced-motion`، `focus-visible` | عقد الشريط الحالي (28px/56px، مؤشّر 12×2) يبقى هو المرجع |
+| **UX الإبهام** | Bottom bar وحيدة، أهداف لمس ≥44px (`identity.json`)، حالات ضغط فورية، `prefers-reduced-motion`، `focus-visible` | عقد الشريط الحالي (28px/56px، النشط باللون برك بلا خط تحت الأيقونة) يبقى هو المرجع |
 
 ### 7.3 · شنو ما يتبدّلش بهذا القرار
 

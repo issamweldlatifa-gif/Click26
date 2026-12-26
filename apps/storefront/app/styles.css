@@ -914,7 +914,6 @@ label.radio input {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
   min-height: 56px;
   min-width: 44px;
   padding: 6px 2px;
@@ -924,8 +923,8 @@ label.radio input {
 }
 
 /* النشط بالأزرق بحصّة صغيرة (قرار المؤسس، 26 ديسمبر 2026): الأيقونة
-   خط برك بلون الـ Action، والمؤشّر تحته بنفس اللون. اللوغو والقلب
-   استثناءان مثبّتان أسفلهما. */
+   خط برك بلون الـ Action — بلا أي خط تحتها: تبديل اللون وحده يلفت
+   انتباه الحريف لوين هو. اللوغو والقلب استثناءان مثبّتان أسفلهما. */
 .bottom-bar a[data-active="true"],
 .bottom-bar a:active {
   color: var(--brand);
@@ -954,12 +953,12 @@ label.radio input {
   display: block;
 }
 
-/* اللوغو في الشريط: أبيض بخط أسود في الراحة، ووقت النشاط/الضغط يتعبّى
-   بأزرق اللوغو الرسمي ويولّي خطه أبيض. */
+/* اللوغو في الشريط: في الراحة النسخة السوداء بلا أزرق نهائياً —
+   غليف أسود على شفاف (كيما صورة المؤسس) — ووقت النشاط/الضغط يتعبّى
+   المربع بأزرق اللوغو الرسمي ويولّي الغليف أبيض. */
 .bottom-bar .logo-squircle {
-  fill: #ffffff;
-  stroke: var(--ink-strong);
-  stroke-width: 1.4;
+  fill: none;
+  stroke: none;
 }
 
 .bottom-bar .logo-frame {
@@ -997,7 +996,7 @@ label.radio input {
   fill: #ffffff;
 }
 
-/* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28) + نفس فراغ المؤشّر. */
+/* كل خانات الشريط على سطر واحد: نفس علبة الأيقونة (28). */
 .bottom-bar .bar-icon {
   /* أسود صريح، مو موروث من لون النص الكحلي */
   color: var(--ink-strong);
@@ -1012,19 +1011,6 @@ label.radio input {
 
 .bottom-bar .bar-icon--logo {
   color: var(--ink-strong);
-}
-
-/* المؤشّر: 12×2 نصف قطر 1، يبان غير كي تكون الخانة نشطة. */
-.bottom-bar .bar-mark {
-  margin-top: 4px;
-  width: var(--nav-indicator-width);
-  height: var(--nav-indicator-height);
-  border-radius: 1px;
-  background: transparent;
-}
-
-.bottom-bar a[data-active="true"] .bar-mark {
-  background: currentColor;
 }
 
 .bottom-bar .bar-count {

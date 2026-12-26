@@ -75,8 +75,6 @@
     "iconStroke": 1.5,
     "contentMax": 1080,
     "navIcon": 28,
-    "navBar": 56,
-    "navIndicatorWidth": 12,
-    "navIndicatorHeight": 2
+    "navBar": 56
   }
 }

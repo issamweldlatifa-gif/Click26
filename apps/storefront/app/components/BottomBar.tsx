@@ -11,9 +11,11 @@ import type { NavGlyphName } from "../../lib/nav-icons";
 // (outline, 28 px), aucun libellé visible. Décision du fondateur
 // (26 déc. 2026) : ordre logo · catégories · cœur · panier · compte ;
 // la destination active passe en bleu (≤ 5 %) — contour seul pour les
-// icônes, cœur rempli bleu quand il est actif, et le logo, blanc à
-// contour noir au repos, se remplit de son bleu quand on revient à
-// l'accueil. Le compteur du panier est noir à chiffre blanc, jamais bleu.
+// icônes, cœur rempli bleu quand il est actif, et le logo, en version
+// noire sans bleu au repos (glyphe noir sur blanc), se remplit de son
+// bleu quand on revient à l'accueil. Aucun trait sous l'icône : le
+// seul changement de couleur signale où se trouve le client. Le
+// compteur du panier est noir à chiffre blanc, jamais bleu.
 type Item = { href: string; fr: string; ar: string; icon: NavGlyphName };
 
 const ITEMS: Item[] = [
@@ -38,9 +40,10 @@ export function BottomBar() {
         data-active={pathname === "/" ? "true" : undefined}
       >
         <span className="bar-icon bar-icon--logo">
-          {/* Logo de la barre, tracé du logo officiel : au repos fond blanc
-              et contour noir ; actif, le fond se remplit du bleu du logo
-              et le tracé passe en blanc (voir styles.css). */}
+          {/* Logo de la barre, tracé du logo officiel : au repos, version
+              noire sans aucun bleu (glyphe noir sur blanc) ; actif, le
+              fond se remplit du bleu du logo et le tracé passe en blanc
+              (voir styles.css). */}
           <svg className="bar-logo-svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
             <rect className="logo-squircle" x="1.3" y="1.3" width="21.4" height="21.4" rx="5.4" />
             <path
@@ -51,7 +54,6 @@ export function BottomBar() {
             <line className="logo-arrow-tail" x1="10.7" y1="13.1" x2="4.4" y2="19.7" />
           </svg>
         </span>
-        <span className="bar-mark" aria-hidden="true" />
       </Link>
 
       {ITEMS.map((item) => {
@@ -68,7 +70,6 @@ export function BottomBar() {
               <NavIcon name={item.icon} />
               {item.href === "/cart" && ready && count > 0 ? <span className="bar-count">{count}</span> : null}
             </span>
-            <span className="bar-mark" aria-hidden="true" />
           </Link>
         );
       })}
