@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "../providers";
 
 // صفحة البحث — على نموذج البار النحيف في صورة المؤسس (26 ديسمبر 2026):
 // أيقونة بحث في بداية البار (بلاصة شعار 26)، حقل Rechercher في الوسط،
 // وأيقونة lens الرسمية الجديدة في النهاية. الكلمة المكتوبة تتحول
-// لبحث في الكتالوج. الأيقونة في النهاية بصرية توّة.
+// لبحث في الكتالوج. أيقونة lens في النهاية تفتح صفحة التصوير /26lens.
 export function SearchView() {
   const { t } = useLang();
   const router = useRouter();
@@ -35,10 +36,10 @@ export function SearchView() {
           aria-label={t("البحث في المتجر", "Rechercher dans la boutique")}
           autoFocus
         />
-        <span className="searchbar-lens" aria-hidden="true">
+        <Link className="searchbar-lens" href="/26lens" aria-label={t("26lens — بحث بالصورة", "26lens — recherche par image")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/header-lens.svg" alt="" width={24} height={24} />
-        </span>
+        </Link>
       </form>
     </div>
   );
