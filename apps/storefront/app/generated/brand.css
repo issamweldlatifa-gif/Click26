@@ -2,8 +2,8 @@
 /* أعِد التوليد بـ: node scripts/build-brand.mjs */
 
 @font-face {
-  font-family: "C26 Sans";
-  src: url(/fonts/c26-sans.woff2) format("woff2");
+  font-family: "Zayrovi Extracted Sans";
+  src: url(/fonts/zayrovi-extracted-sans.woff2) format("woff2");
   font-weight: 200 900;
   font-stretch: 75% 125%;
   font-style: normal;
@@ -21,7 +21,7 @@
 :root {
   /* الهوية */
   --brand-name: "Click26";
-  --font-stack: "C26 Sans", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-stack: "Zayrovi Extracted Sans", "Noto Sans Arabic", system-ui, sans-serif;
 
   /* الألوان — أدوار، مو ألوان */
   --card: #ffffff;

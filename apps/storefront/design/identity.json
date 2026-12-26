@@ -1,16 +1,19 @@
 {
   "version": "1.0.0",
   "name": "Click26",
-  "updated": "2026-12-24",
+  "updated": "2026-12-26",
   "fonts": [
     {
-      "family": "C26 Sans",
-      "file": "/fonts/c26-sans.woff2",
+      "family": "Zayrovi Extracted Sans",
+      "file": "/fonts/zayrovi-extracted-sans.woff2",
       "weight": "200 900",
       "stretch": "75% 125%",
       "style": "normal",
       "role": "latin-ui-and-numbers",
-      "license": "/fonts/c26-sans-OFL.txt"
+      "license": "/fonts/zayrovi-extracted-OFL.txt",
+      "notice": "/fonts/zayrovi-extracted-NOTICE.txt",
+      "derivedFrom": "ayrovi_beta1 @ arena/e328c2d5-ayrovi-beta1 — client/public/fonts/editorial/zayrovi-extracted-sans.woff2 (verified identical SHA-256; the shared official font, 2026-12-26)",
+      "sha256": "9d72f105d768be45cb51b223099485b713615f6847df911fab573be0e33d12e3"
     },
     {
       "family": "Noto Sans Arabic",
