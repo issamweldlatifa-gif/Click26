@@ -5,13 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "../providers";
 
-// Footer — نموذج Amazon المختار من المؤسس (26 ديسمبر 2026):
-// شريط «العودة للأعلى» (يطلّع لبداية الصفحة) + منطقة داكنة بأعمدة
-// (براند + تنقل + مساعدة وتوصيل + Click26) + أزرار لغة/دولة/عملة
-// + شريط قانوني سفلي. زر اللغة يخدم فعلياً (يبدّل fr/ar بالكوكي)؛
-// الدولة والعملة مؤشرات حتى تتعدد (تونس/TND فقط توّة). روابط
-// السوشيال مؤقتة (#) حتى تتوفر الحسابات الرسمية. يختفي في
-// الصفحات المركّزة (/26lens و/search) كيما الشريط السفلي.
+// Footer — النموذج الأبيض اللي اختارو المؤسس (26 ديسمبر 2026، خيار 2 من
+// صورتين): صفحة بيضاء، حبر أسود، وحدود رمادية رقيقة (نموذج Amazon
+// الداكن تنحّى). من فوق لتحت: «العودة للأعلى» سطر بسيط، اللوغو «26»
+// وحدو في الوسط (بلا جملة تحته — قرار المؤسس) وتحته أربع أيقونات
+// اجتماعية دائرية outline، أعمدة التنقل/المساعدة/Click26، حبّات
+// لغة/دولة/عملة رمادية فاتحة، خط فاصل، والسطر القانوني.
+// زر اللغة يخدم فعلياً (يبدّل fr/ar بالكوكي)؛ الدولة والعملة مؤشرات
+// حتى تتعدد (تونس/TND فقط توّة). روابط السوشيال مؤقتة (#) حتى تتوفر
+// الحسابات الرسمية. يختفي في الصفحات المركّزة (/26lens و/search).
 type FooterLink = { href: string; label: string };
 
 function FacebookIcon() {
@@ -52,23 +54,6 @@ function InstagramIcon() {
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function GlobeIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z" />
     </svg>
   );
 }
@@ -134,7 +119,7 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <Link href="/" className="footer-logo" aria-label="Click26 — accueil">
-              <Image src="/logo-26-active.png" width={44} height={44} alt="" />
+              <Image src="/logo-26-active.png" width={56} height={56} alt="" />
             </Link>
             {/* الجملة التعريفية تحت الشعار تنحّات (قرار المؤسس، 26 ديسمبر
                 2026): الشعار وحدو، وتحته الأيقونات الاجتماعية مباشرة. */}
@@ -188,7 +173,6 @@ export function Footer() {
             onClick={() => setLang(lang === "fr" ? "ar" : "fr")}
             aria-label={t("تبديل اللغة", "Changer de langue")}
           >
-            <GlobeIcon />
             {lang === "fr" ? "Français" : "العربية"}
           </button>
           <span className="footer-pill">{t("تونس", "Tunisie")}</span>

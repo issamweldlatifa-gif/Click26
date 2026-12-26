@@ -829,45 +829,57 @@ label.radio input {
 
 /* ---------- footer ---------- */
 
-/* الفوتر (نموذج Amazon المختار من المؤسس، 26 ديسمبر 2026):
-   شريط رجوع للأعلى + منطقة داكنة بأعمدة + أزرار لغة/دولة/عملة +
-   شريط قانوني. التدرج اللوني من التوكن: charcoal (شريط) ← ink
-   (رئيسي) ← ink-strong (قانوني). الأزرق للـ hover برك. */
+/* الفوتر — النموذج الأبيض اللي اختارو المؤسس (26 ديسمبر 2026، خيار 2
+   من الصور). عكس نموذج Amazon الداكن اللي كان: صفحة بيضاء، حبر أسود،
+   حدود رمادية رقيقة، وبلا أزرق تقريباً (الأزرق يبقى للـ Action برك).
+   الترتيب من فوق لتحت: «العودة للأعلى» سطر بسيط على اليسار، اللوغو «26»
+   في الوسط وتحته أربع أيقونات اجتماعية دائرية outline، أعمدة
+   التنقل/المساعدة/Click26، حبّات اللغة/البلد/العملة رمادية فاتحة، خط
+   فاصل رقيق، وآخر شيء السطر القانوني.
+   يختفي في الصفحات المركّزة (/26lens و/search) كيما الشريط السفلي. */
 .site-footer {
-  color: #fff;
+  color: var(--ink);
+  background: var(--card);
+  border-top: 1px solid var(--line);
 }
 
 .footer-top {
   width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 18px clamp(16px, 4vw, 40px);
   border: 0;
-  background: var(--charcoal);
-  color: #fff;
+  background: transparent;
+  color: var(--ink);
   font: inherit;
   font-size: var(--fs-body);
   font-weight: var(--fw-body);
+  text-align: start;
   cursor: pointer;
 }
 
 .footer-top:hover {
-  background: color-mix(in srgb, var(--charcoal), #fff 9%);
+  color: var(--ink-strong);
+  text-decoration: underline;
 }
 
 .footer-top:focus-visible,
 .footer-pill:focus-visible,
 .footer-socials a:focus-visible,
-.footer-logo:focus-visible {
-  outline: 2px solid #fff;
+.footer-logo:focus-visible,
+.footer-col a:focus-visible,
+.footer-legal-links a:focus-visible {
+  outline: 2px solid var(--ink-strong);
   outline-offset: 2px;
+  border-radius: 8px;
 }
 
 .footer-main {
-  background: var(--ink);
-  padding: 40px clamp(16px, 4vw, 40px) 28px;
+  background: var(--card);
+  padding: 4px clamp(16px, 4vw, 40px) 24px;
 }
 
 .footer-grid {
@@ -878,6 +890,15 @@ label.radio input {
   gap: 32px;
 }
 
+/* البراند: اللوغو وحدو (بلا جملة تحته — قرار المؤسس) وتحته الأيقونات
+   الاجتماعية. في الهاتف كل شيء في الوسط كيما النموذج. */
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
 .footer-logo {
   display: inline-flex;
   line-height: 0;
@@ -885,37 +906,40 @@ label.radio input {
 
 .footer-logo img {
   display: block;
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
-/* الجملة التعريفية تحت الشعار تنحّات بقرار المؤسس (26 ديسمبر 2026):
-   الشعار وحدو وتحته الأيقونات الاجتماعية بمسافة 16px. */
 .footer-socials {
   display: flex;
-  gap: 10px;
-  margin-top: 16px;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  max-width: 300px;
 }
 
 .footer-socials a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
 }
 
 .footer-socials a:hover {
-  background: var(--brand);
+  border-color: var(--ink-strong);
+  color: var(--ink-strong);
 }
 
 .footer-col h3 {
   margin: 0 0 14px;
-  color: #fff;
-  font-size: var(--fs-body);
-  font-weight: var(--fw-label);
+  color: var(--ink-strong);
+  font-size: 20px;
+  font-weight: var(--fw-heading);
+  line-height: 1.25;
 }
 
 .footer-col ul {
@@ -923,28 +947,27 @@ label.radio input {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .footer-col a {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: var(--fs-small);
+  color: var(--ink);
+  font-size: var(--fs-body);
   text-decoration: none;
 }
 
 .footer-col a:hover {
-  color: #fff;
+  color: var(--ink-strong);
   text-decoration: underline;
 }
 
 .footer-pills {
   max-width: var(--content-max);
   margin: 32px auto 0;
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0 clamp(16px, 4vw, 40px);
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
 }
 
@@ -952,13 +975,13 @@ label.radio input {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 10px 18px;
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: #fff;
+  background: var(--paper);
+  color: var(--ink);
   font: inherit;
-  font-size: var(--fs-small);
+  font-size: var(--fs-body);
 }
 
 button.footer-pill {
@@ -966,13 +989,15 @@ button.footer-pill {
 }
 
 button.footer-pill:hover {
-  border-color: #fff;
+  background: #e8e8e8;
 }
 
 .footer-legal {
-  background: var(--ink-strong);
-  padding: 18px clamp(16px, 4vw, 40px) calc(18px + env(safe-area-inset-bottom, 0px));
-  text-align: center;
+  max-width: var(--content-max);
+  margin: 24px auto 0;
+  border-top: 1px solid var(--line);
+  padding: 16px clamp(16px, 4vw, 40px) calc(18px + env(safe-area-inset-bottom, 0px));
+  text-align: start;
 }
 
 /* مساحة الشريط السفلي الثابت في الهاتف/التابلت (تحت 1024px):
@@ -985,26 +1010,25 @@ button.footer-pill:hover {
 
 .footer-legal p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: var(--fs-caption);
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
 }
 
 .footer-legal-links {
-  margin-top: 8px;
+  margin-top: 10px;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 18px;
+  gap: 8px 20px;
 }
 
 .footer-legal-links a {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: var(--fs-caption);
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
   text-decoration: none;
 }
 
 .footer-legal-links a:hover {
-  color: #fff;
+  color: var(--ink-strong);
   text-decoration: underline;
 }
 
@@ -1015,6 +1039,12 @@ button.footer-pill:hover {
 
   .footer-brand {
     grid-column: span 2;
+    align-items: flex-start;
+  }
+
+  .footer-socials {
+    justify-content: flex-start;
+    max-width: none;
   }
 }
 
