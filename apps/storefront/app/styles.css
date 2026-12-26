@@ -172,23 +172,9 @@ p {
   color: var(--ink-soft);
 }
 
-.hero {
-  background: linear-gradient(140deg, var(--brand), var(--brand-deep));
-  color: #fff;
-  border-radius: 24px;
-  padding: clamp(22px, 4vw, 40px);
-  margin-bottom: 26px;
-}
-
-.hero h1 {
-  color: #fff;
-  margin: 6px 0 10px;
-}
-
-.hero-text {
-  color: #dce8ff;
-  max-width: 62ch;
-}
+/* (.hero / .hero-text / .hero .badge de l'ancienne accueil ont
+   été supprimés le 26 déc. 2026 : ils coloraient en bleu la nouvelle
+   piste de carrousel, qui utilise maintenant `.hero-rail`.) */
 
 .eyebrow {
   text-transform: uppercase;
@@ -334,11 +320,6 @@ textarea[aria-invalid="true"] {
   gap: 8px;
   flex-wrap: wrap;
   margin: 12px 0 0;
-}
-
-.hero .badge {
-  background: #ffffff22;
-  color: #fff;
 }
 
 .badge-soft {
@@ -1198,9 +1179,11 @@ button.footer-pill:hover {
    يبقى نظيف كيف النموذج).
    آخر خانة تتقصّ شوية على الحافة بفوند أبيض (mask) كي تفهم الحريف إنّ
    فمّة زوز حاجات أخرى تتحرّك — نفس إشارة النموذج. */
+/* الديكور: الشريط **يتحرّك مع المحتوى** (مو لاصق) — أمر المؤسس 26
+   ديسمبر 2026 (مساءً): «كي تمرّر للأسفل يقعد كان هيدر صلب والباقي
+   يتحرّك تحتو». الهيدر وحدو هو الثابت. */
 .subnav {
-  position: sticky;
-  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  position: relative;
   z-index: 24;
   background: var(--card);
   border-bottom: 1px solid var(--line);
@@ -1312,11 +1295,38 @@ button.footer-pill:hover {
    تبان حوافها على الزوز جوانب (dual edge peek) كيما النموذج — الحريف
    يفهم وحدو إنّ فمّة تمرير. سكرول أصلي بـ scroll-snap، بلا مكتبة وبلا
    إزاحة في التخطيط، والأداء سلس على iOS/Android. */
-.hero {
+/* .hero-rail — la section d'accueil (et non `.hero`, nom déjà pris par
+   l'ancienne accueil : il peignait un dégradé bleu arrondi autour du
+   carrousel). Le fond reprend la teinte de la carte active (voir
+   `--hero-tint` plus bas) et s'éteint vers le blanc, pour que le
+   carrousel baigne dans la couleur de la carte. */
+.hero-rail {
+  position: relative;
   padding-top: 6px;
+  background: var(--card);
+}
+
+/* لون البطاقة يتسحّب في خلفية الهيرو (طبقة مموّهة، تتلاشى في 240px) —
+   لون صلب + opacity + mask: الثلاثة يتنقّلو بسلاسة كي نبدّلو البطاقة،
+   عكس تدرّج في `background-image` اللي يتبدّل بضربة. */
+.hero-rail::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 240px;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--hero-tint);
+  opacity: 0.08;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  transition: background-color 0.55s ease;
 }
 
 .hero-track {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 12px;
   padding: 8px 24px 20px;
@@ -2156,10 +2166,56 @@ html[data-splash="skip"] .splash {
   .top-header {
     top: 64px;
   }
+}
 
-  /* في الحاسوب: الهيدر الفوقي تحت هيدر الحاسوب (64px)، والشريط
-     الفرعي يلزق تحتهم بالضبط. */
-  .subnav {
-    top: calc(64px + var(--header-h) + env(safe-area-inset-top, 0px));
+/* ---------- صبغة الهيرو (Tinte d'ambiance) ---------- */
+/* أمر المؤسس (26 ديسمبر 2026، مساءً): الهيدر + الشريط اللي تحتو +
+   خلفية الهيرو ياخذو **تدرّج في لون مشتق من لون خلفية البطاقة** اللي
+   في الوسط؛ وكي تمرّر للأسفل يقعد **كان هيدر صلب** والباقي يمرّ تحتو.
+   التنفيذ: البطاقة القريبة من الوسط تكتب لونها (dominante du dégradé)
+   في `--hero-tint` على <html>، والهنا نخلطو مع الأبيض بنسب مختلفة
+   (هيدر 17% ← شريط 10% ← هيرو 10% يتلاشى) باش يتكوّن تدرّج واحد
+   متواصل. `background-color` يتبدّل بسلاسة (transition) كي نبدّلو
+   البطاقة، وما نستعملش تدرّج في `background-image` حاشا في الهيرو
+   نفسه (يتبدّل بضربة بلا انتقال). */
+:root {
+  /* fallback = لون أول بطاقة، حتى الرسمة الأولى (بلا JS) تكون صحيحة */
+  --hero-tint: #24306e;
+}
+
+.top-header,
+.subnav {
+  transition:
+    background-color 0.55s ease,
+    border-color 0.55s ease,
+    box-shadow 0.25s ease;
+}
+
+/* فوق الصفحة: تدرّج مشتق من لون البطاقة (هيدر أغمق شوية → شريط أفتح) */
+html:not([data-hero-scrolled="true"]) .top-header {
+  background-color: color-mix(in srgb, var(--hero-tint) 17%, var(--card));
+}
+
+html:not([data-hero-scrolled="true"]) .subnav {
+  background-color: color-mix(in srgb, var(--hero-tint) 10%, var(--card));
+  border-bottom-color: color-mix(in srgb, var(--hero-tint) 18%, var(--line));
+}
+
+/* كي تمرّر: الهيدر **صلب** أبيض بخط شعرة تحتو، والباقي يمرّ من تحتو */
+html[data-hero-scrolled="true"] .top-header {
+  background-color: var(--card);
+  box-shadow: 0 1px 0 0 var(--line);
+}
+
+html[data-hero-scrolled="true"] .subnav {
+  background-color: var(--card);
+  border-bottom-color: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-header,
+  .subnav,
+  .hero-rail {
+    transition: none;
   }
 }
