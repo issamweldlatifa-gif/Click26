@@ -44,12 +44,13 @@ h1 {
   font-size: clamp(26px, 4vw, 40px);
 }
 
+/* عناوين fluid (خطة الـ responsive P3): تتدرّج مع عرض الشاشة بدل قفزات */
 h2 {
-  font-size: 21px;
+  font-size: clamp(21px, 2.6vw, 27px);
 }
 
 h3 {
-  font-size: 17px;
+  font-size: clamp(17px, 2vw, 20px);
 }
 
 p {
@@ -156,7 +157,7 @@ p {
 
 .page {
   width: 100%;
-  max-width: 1080px;
+  max-width: var(--content-max);
   margin: 0 auto;
   padding: 20px clamp(14px, 4vw, 32px) 40px;
   flex: 1;
@@ -347,10 +348,31 @@ textarea[aria-invalid="true"] {
 
 /* ---------- catalogue ---------- */
 
+/* شبكة المنتجات: عدد الأعمدة يتبع صنف الجهاز (خطة الـ responsive P1،
+   موافقة المؤسس 26 ديسمبر 2026) — base للهاتف، و min-width يكبّر */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 .card {
@@ -814,7 +836,7 @@ label.radio input {
 }
 
 .footer-cols {
-  max-width: 1080px;
+  max-width: var(--content-max);
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
@@ -841,7 +863,7 @@ label.radio input {
 }
 
 .draft-note {
-  max-width: 1080px;
+  max-width: var(--content-max);
   margin: 20px auto 0;
   font-size: 12.5px;
   color: var(--ink-soft);
@@ -1481,5 +1503,132 @@ html[data-splash="skip"] .splash {
   }
   .lens-video {
     transition: none;
+  }
+}
+
+/* ---------- هيدر الحاسوب (≥1024px) — خطة الـ responsive P2 ----------
+   في الحاسوب شريط التنقّل السفلي متاع الهاتف يتحيّى ويظهر هيدر علوي
+   دائم (لوجو + روابط + بحث/lens/سلة). تحت 1024 ما يظهر شيء: الهاتف
+   والتابلت يبقاو بالشريط السفلي. (موافقة المؤسس، 26 ديسمبر 2026) */
+.desktop-header {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .desktop-header {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .desktop-header-inner {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding-inline: clamp(16px, 3vw, 32px);
+  }
+
+  .desktop-logo {
+    flex: none;
+    display: inline-flex;
+    line-height: 0;
+  }
+
+  .desktop-logo img {
+    display: block;
+    border-radius: 12px;
+  }
+
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .desktop-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: var(--fs-body);
+    font-weight: var(--fw-body);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .desktop-link[data-active="true"] {
+    color: var(--brand);
+  }
+
+  .desktop-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+  }
+
+  .desktop-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--ink);
+  }
+
+  .desktop-link:focus-visible,
+  .desktop-icon-btn:focus-visible,
+  .desktop-logo:focus-visible {
+    outline: 2px solid var(--ink-strong);
+    outline-offset: 2px;
+  }
+
+  .desk-icon {
+    position: relative;
+    display: inline-flex;
+    line-height: 0;
+  }
+
+  .desk-count {
+    position: absolute;
+    inset-inline-end: -10px;
+    top: -8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    /* العدّادات أسود برقم أبيض حتى على الحاسوب — الأزرق ما يدخلش */
+    background: var(--ink-strong);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  /* الشريط السفلي متاع الهاتف/التابلت يختفي على الحاسوب، ومساحة
+     فراغو في الـ stage تتنحّى، وتحية الرئيسية تلصق تحت الهيدر */
+  .bottom-bar {
+    display: none;
+  }
+
+  .stage {
+    padding-bottom: 0;
+  }
+
+  .top-header {
+    top: 64px;
   }
 }

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import "./generated/brand.css";
 import "./styles.css";
 import { BottomBar } from "./components/BottomBar";
+import { DesktopHeader } from "./components/DesktopHeader";
 import { Splash } from "./components/Splash";
 import { StoreProvider } from "./providers";
 
@@ -28,6 +29,8 @@ export const viewport: Viewport = {
 // Refonte de l'interface client : page blanche + une seule barre
 // inférieure. L'en-tête supérieur ne vit que sur l'accueil (décision
 // du fondateur, 26 déc. 2026) — il est monté par la page elle-même.
+// Sur desktop (≥1024px), DesktopHeader prend le relais en haut et le
+// CSS masque la barre inférieure (plan responsive P2, approuvé).
 // Chaque écran sera reconstruit un par un, et relié seulement une fois complet.
 // خانة @lens (parallel route): التنقل الناعم لـ /26lens يتعرض فيها
 // كطبقة فوق الصفحة الحالية اللي تبقى مركّبة تحتها (intercepting
@@ -49,6 +52,7 @@ export default async function Layout({
       <body>
         <StoreProvider initialLang={initialLang}>
           <Splash />
+          <DesktopHeader />
           <main className="stage">{children}</main>
           {lens}
         <BottomBar />
