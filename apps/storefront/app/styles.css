@@ -1191,6 +1191,122 @@ button.footer-pill:hover {
   font-weight: var(--fw-regular);
 }
 
+/* ---------- شريط التنقل الفرعي (Quick Nav) ---------- */
+/* الشريط الفرعي الأفقي تحت الهيدر (نموذج أمازون، أمر المؤسس 26 ديسمبر
+   2026 مع فيديو مرجعي في Drive). لاصق تحت الهيدر بالضبط، أبيض بخط رمادي
+   رقيق، والتنقل فيه أفقي باللمس — بلا سكرول بار مرئي (تنحّى باش الشريط
+   يبقى نظيف كيف النموذج).
+   آخر خانة تتقصّ شوية على الحافة بفوند أبيض (mask) كي تفهم الحريف إنّ
+   فمّة زوز حاجات أخرى تتحرّك — نفس إشارة النموذج. */
+.subnav {
+  position: sticky;
+  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  z-index: 24;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.subnav-scroll {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px clamp(13px, 3.6vw, 32px) 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* سلس في اللمس وفي العجلة */
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  /* السكرول بار يتخبّى (كل المتصفحات) */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.subnav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.subnav-scroll:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: -2px;
+}
+
+/* فوند على الحافة اللي فيها المزيد (LTR) — يتقادى في RTL */
+.subnav[data-end="false"] .subnav-scroll {
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
+}
+
+[dir="rtl"] .subnav[data-end="false"] .subnav-scroll {
+  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent 100%);
+}
+
+.subnav-link {
+  position: relative;
+  flex: none;
+  padding-block: 4px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: var(--fw-body);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 120ms ease, opacity 120ms ease;
+}
+
+.subnav-link:hover {
+  color: var(--ink-strong);
+  text-decoration: none;
+}
+
+/* رد فعل اللمس في الهاتف */
+.subnav-link:active {
+  opacity: 0.75;
+}
+
+.subnav-link[data-active="true"] {
+  color: var(--ink-strong);
+  font-weight: var(--fw-label);
+}
+
+/* الوجهة النشطة: خط 2px تحتها (بلا أزرق — الأزرق للـ Action برك) */
+.subnav-link[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -9px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink-strong);
+}
+
+/* الخط اللي يجي وقت التحريك ويختفي: يتبع موضع السكرول في نفس الوقت */
+.subnav-line {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, width 90ms linear;
+}
+
+.subnav-line[data-visible="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subnav-scroll {
+    scroll-behavior: auto;
+  }
+
+  .subnav-line {
+    transition: none;
+  }
+}
+
 /* صفحة البحث (/search): زر رجوع + بار نحيف — أيقونة البحث تفسخت من
    البار (قرار المؤسس)، والتركيز في الحقل ما يعمل حتى خط أزرق حولو */
 .searchbar-page {
@@ -1838,5 +1954,11 @@ html[data-splash="skip"] .splash {
 
   .top-header {
     top: 64px;
+  }
+
+  /* في الحاسوب: الهيدر الفوقي تحت هيدر الحاسوب (64px)، والشريط
+     الفرعي يلزق تحتهم بالضبط. */
+  .subnav {
+    top: calc(64px + var(--header-h) + env(safe-area-inset-top, 0px));
   }
 }
