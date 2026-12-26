@@ -965,6 +965,80 @@ label.radio input {
   border-radius: 4px;
 }
 
+/* صفحة البحث (/search): بار كيف بار المتصفح — شعار 26 يرجّع للرئيسية،
+   حقل Rechercher في الوسط، وأيقونة lens على الجنب الآخر */
+.searchbar-page {
+  display: flex;
+  justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(12px, 4vw, 24px) 12px;
+}
+
+.searchbar {
+  flex: 1;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 54px;
+  padding: 5px;
+  background: var(--paper);
+  border-radius: 999px;
+}
+
+.searchbar:focus-within {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+
+.searchbar-home {
+  flex: none;
+  width: var(--min-target);
+  height: var(--min-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.searchbar-home img {
+  display: block;
+  border-radius: 8px;
+}
+
+.searchbar-home:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.searchbar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--ink);
+  padding-inline-start: 8px;
+}
+
+.searchbar input::placeholder {
+  color: var(--ink-soft);
+}
+
+.searchbar-lens {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding-inline-start: 4px;
+  padding-inline-end: 12px;
+}
+
+.searchbar-lens img {
+  display: block;
+}
+
 /* شريط سفلي معتم بعرض الشاشة: خمس خانات، أيقونات فقط، ومؤشّر 2px للنشط. */
 .bottom-bar {
   color: var(--ink-strong);
