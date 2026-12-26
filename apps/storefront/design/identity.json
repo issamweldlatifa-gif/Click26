@@ -26,6 +26,7 @@
     "paper": "#f4f8ff",
     "ink": "#18314b",
     "inkSoft": "#5b7393",
+    "inkStrong": "#0b0d10",
     "brand": "#1455b2",
     "brandDeep": "#103269",
     "line": "#dbe6f6",
@@ -45,8 +46,18 @@
     "button": 14,
     "price": 18
   },
-  "lineHeight": { "latin": 1.4, "arabic": 1.55, "heading": 1.18, "headingArabic": 1.42 },
-  "weight": { "body": 500, "heading": 650, "label": 700, "price": 600 },
+  "lineHeight": {
+    "latin": 1.4,
+    "arabic": 1.55,
+    "heading": 1.18,
+    "headingArabic": 1.42
+  },
+  "weight": {
+    "body": 500,
+    "heading": 650,
+    "label": 700,
+    "price": 600
+  },
   "geometry": {
     "ctaRadius": 999,
     "controlRadius": 12,

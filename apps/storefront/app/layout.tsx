@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./generated/brand.css";
 import "./styles.css";
 import { BottomBar } from "./components/BottomBar";
+import { AiOrb } from "./components/AiOrb";
 import { StoreProvider } from "./providers";
 
 export const metadata: Metadata = {
@@ -26,7 +27,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <StoreProvider>
           <main className="stage">{children}</main>
-          <BottomBar />
+          <AiOrb />
+        <BottomBar />
         </StoreProvider>
       </body>
     </html>

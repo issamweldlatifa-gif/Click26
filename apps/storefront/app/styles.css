@@ -855,6 +855,7 @@ label.radio input {
 
 /* شريط سفلي معتم بعرض الشاشة: خمس خانات، أيقونات فقط، ومؤشّر 2px للنشط. */
 .bottom-bar {
+  color: var(--ink-strong);
   position: fixed;
   inset-inline: 0;
   bottom: 0;
@@ -883,11 +884,11 @@ label.radio input {
 
 /* لا تلوين للنشط: التمييز بالشكل والمؤشّر، مثل تطبيق ZAYROVI. */
 .bottom-bar a[data-active="true"] {
-  color: var(--ink);
+  color: var(--ink-strong);
 }
 
 .bottom-bar a:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--ink-strong);
   outline-offset: -2px;
   border-radius: 8px;
 }
@@ -944,5 +945,41 @@ label.radio input {
 @media (prefers-reduced-motion: no-preference) {
   .bottom-bar a {
     transition: color 120ms ease;
+  }
+}
+
+/* زر المساعد — شفاف وانت تهبط، يرجع لونه كي تحبس */
+.ai-orb {
+  position: fixed;
+  inset-inline-start: 16px;
+  bottom: calc(var(--nav-bar) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cta-radius);
+  background: var(--ink-strong);
+  color: var(--card);
+  box-shadow: 0 6px 20px rgb(11 13 16 / 22%);
+  cursor: pointer;
+  transition: opacity 240ms ease;
+}
+
+.ai-orb[data-faded="true"] {
+  opacity: 0.18;
+}
+
+.ai-orb:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-orb {
+    transition: none;
   }
 }
