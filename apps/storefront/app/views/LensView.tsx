@@ -105,10 +105,6 @@ export function LensView() {
           // eslint-disable-next-line @next/next/no-img-element
           <img className="lens-current" src={current} alt={t("صورة مختارة", "Photo sélectionnée")} />
         ) : null}
-        <span className="lens-corner lens-corner--tl" aria-hidden="true" />
-        <span className="lens-corner lens-corner--tr" aria-hidden="true" />
-        <span className="lens-corner lens-corner--bl" aria-hidden="true" />
-        <span className="lens-corner lens-corner--br" aria-hidden="true" />
         {camFailed && !current ? (
           <button type="button" className="lens-open-cam" onClick={() => captureRef.current?.click()}>
             <Icon name="Camera" size={18} />
