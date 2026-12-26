@@ -1047,18 +1047,30 @@ label.radio input {
   overscroll-behavior: none;
   background: #000000;
   color: #ffffff;
-  /* دخول سلس كيف النموذج: تلاشٍ خفيف وانزلاق عند الفتح */
-  animation: lens-in 0.3s ease-out;
+  /* حركة النموذج في الفيديو: صفحة جانبية تنزلق من اليمين عند الفتح */
+  animation: lens-in 0.3s ease-out both;
+}
+
+/* عند الرجوع: نفس الصفحة تنزلق لليسار وتختفي قبل التنقل */
+.lens-page.is-exiting {
+  animation: lens-out 0.3s ease-in both;
 }
 
 @keyframes lens-in {
   from {
-    opacity: 0;
-    transform: translateY(14px);
+    transform: translateX(100%);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0);
+  }
+}
+
+@keyframes lens-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
   }
 }
 
@@ -1453,7 +1465,8 @@ html[data-splash="skip"] .splash {
   .splash {
     display: none;
   }
-  .lens-page {
+  .lens-page,
+  .lens-page.is-exiting {
     animation: none;
   }
   .lens-video {

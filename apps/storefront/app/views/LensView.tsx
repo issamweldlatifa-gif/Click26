@@ -24,6 +24,7 @@ export function LensView() {
   const [streamOn, setStreamOn] = useState(false);
   const [camReady, setCamReady] = useState(false);
   const [camFailed, setCamFailed] = useState(false);
+  const [exiting, setExiting] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -119,16 +120,29 @@ export function LensView() {
     else void startCamera();
   };
 
-  const goBack = () => {
+  const navigateBack = useCallback(() => {
     stopStream();
     // الدخول المباشر بلا تاريخ: الرجوع يمشي لصفحة البحث بدل ما يخرج من الموقع
     if (window.history.length > 1) router.back();
     else router.push("/search");
+  }, [router, stopStream]);
+
+  // كيف النموذج في الفيديو: زر الرجوع يخلّي الصفحة تنزلق لليسار
+  // وتختفي (is-exiting) وبعد ما تكمل الحركة يصير التنقل — بلا
+  // اختفاء مفاجئ وبلا رمش. مع تقليل الحركة: تنقل فوري.
+  const goBack = () => {
+    if (exiting) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      navigateBack();
+      return;
+    }
+    setExiting(true);
+    window.setTimeout(navigateBack, 300);
   };
 
   return (
     <div
-      className="lens-page"
+      className={exiting ? "lens-page is-exiting" : "lens-page"}
       onPointerDown={(event) => {
         nudgePlay();
         // تكة على الكاميرا (مش على زر): دخول ملء الشاشة الاحتياطي
