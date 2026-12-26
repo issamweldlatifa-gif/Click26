@@ -1,10 +1,5 @@
-import { listProducts } from "../lib/catalog";
-import { HomeView } from "./views/HomeView";
-
-// Live catalogue: never prerendered.
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const result = await listProducts({ limit: 6 });
-  return <HomeView products={result.ok ? result.items : []} />;
+// صفحة بيضاء — الواجهة القديمة انسحبت كاملة (24 ديسمبر 2026).
+// تُبنى من جديد شاشة بشاشة، كل واحدة بقرار مكتوب.
+export default function Home() {
+  return null;
 }

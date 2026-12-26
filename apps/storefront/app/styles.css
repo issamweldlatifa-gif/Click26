@@ -856,3 +856,93 @@ label.radio input {
     grid-column: 2;
   }
 }
+
+/* ---------- إعادة بناء واجهة الحريف (24 ديسمبر 2026) ---------- */
+/* صفحة بيضاء + شريط سفلي. لا هيدر ولا تذييل حتى تُبنى الشاشات. */
+
+.stage {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--card);
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-bar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  min-width: 44px;
+  padding: 6px 2px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bottom-bar a[data-active="true"] {
+  color: var(--brand);
+}
+
+.bottom-bar a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.bottom-bar .bar-logo img {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+}
+
+.bottom-bar .bar-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottom-bar .bar-label {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.bottom-bar .bar-count {
+  position: absolute;
+  inset-inline-end: -9px;
+  top: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-bar a {
+    transition: color 120ms ease;
+  }
+}

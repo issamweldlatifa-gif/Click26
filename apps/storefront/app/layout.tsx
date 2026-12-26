@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./styles.css";
-import { SiteFooter } from "./components/SiteFooter";
-import { SiteHeader } from "./components/SiteHeader";
+import { BottomBar } from "./components/BottomBar";
 import { StoreProvider } from "./providers";
 
 export const metadata: Metadata = {
@@ -13,21 +12,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1455b2",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
 
+// أثناء إعادة بناء واجهة الحريف: صفحة بيضاء + شريط سفلي فقط.
+// كل شاشة تُعاد واحدة واحدة، وما تترابطش إلا كي تكون كاملة.
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
       <body>
         <StoreProvider>
-          <div className="shell">
-            <SiteHeader />
-            <main className="page">{children}</main>
-            <SiteFooter />
-          </div>
+          <main className="stage">{children}</main>
+          <BottomBar />
         </StoreProvider>
       </body>
     </html>
