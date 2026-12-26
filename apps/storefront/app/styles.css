@@ -960,12 +960,13 @@ label.radio input {
   }
 }
 
-/* Splash — نفس منهج الفيديو المرجعي، بلمسة أنظف: اللوغو على الأبيض
-   (wordmark يدخل حرف بحرف)، وبعدين قرص أزرق (أزرق الأيقونة الرسمية
-   --logo-blue) يكبر من مركز اللوغو حتى يغطّي الشاشة — أزرق الأيقونة
-   يذوب في القرص — وبعدين اللوحة تنزلق للفوق وتتنحّى. يُعرض عند التحميل
-   الكامل برك (layout)، ولأول زيارة على الجهاز/جهاز غير معروف/بعد 24 ساعة
-   غياب (بوابة `c26.splashSeenAt`)، ونقرة/لمسة تخطّيه. بلا JS يختفي وحده
+/* Splash — نفس منهج نموذج الفيديو (Temu)، ببساطة: اللوغو وحده في الوسط
+   على الأبيض، وبعدين قرص أزرق (أزرق الأيقونة الرسمية --logo-blue) يكبر
+   من مركز اللوغو حتى يغطّي الشاشة — أزرق الأيقونة يذوب في القرص — وبعدين
+   اللوحة تنزلق للفوق وتتنحّى من الـ DOM (حتى لون ما يصبغ على الصفحة).
+   بلا wordmark، بلا شريط تحميل، بلا نص نسخة. يُعرض عند التحميل الكامل
+   (layout) ولأول زيارة على الجهاز/جهاز غير معروف/بعد 24 ساعة غياب برك
+   (بوابة `c26.splashSeenAt`)، ونقرة/لمسة تخطّيه. بلا JS يختفي وحده
    بالاحتياطي تحت. */
 .splash {
   position: fixed;
@@ -979,7 +980,7 @@ label.radio input {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  animation: splash-fallback 0.4s ease 2.8s forwards;
+  animation: splash-fallback 0.35s ease 1.9s forwards;
 }
 
 .splash-iconwrap {
@@ -997,7 +998,7 @@ label.radio input {
   border-radius: 50%;
   background: var(--logo-blue);
   transform: translate(-50%, -50%) scale(0);
-  transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
   pointer-events: none;
 }
 
@@ -1007,11 +1008,11 @@ label.radio input {
 }
 
 /* الخروج: انزلاق للفوق بلا تلاشي — حتى لون ما يصبغ على الصفحة اللي تحت،
-   وبعد الـ 480ms المكوّن يتنحّى من الـ DOM بالكامل. */
+   وبعد الـ 400ms المكوّن يتنحّى من الـ DOM بالكامل. */
 .splash[data-phase="out"] {
   transform: translateY(-100%);
   visibility: hidden;
-  transition: transform 0.48s cubic-bezier(0.76, 0, 0.24, 1), visibility 0s linear 0.48s;
+  transition: transform 0.4s cubic-bezier(0.76, 0, 0.24, 1), visibility 0s linear 0.4s;
 }
 
 /* بوابة الـ 24 ساعة: السكربت beforeInteractive حطّ data-splash="skip"
@@ -1020,115 +1021,30 @@ html[data-splash="skip"] .splash {
   display: none;
 }
 
-.splash-stage {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin-top: -6vh;
-  padding: 0 24px;
-}
-
 .splash-logo {
   position: relative;
   z-index: 1;
-  width: clamp(92px, 26vw, 120px);
+  width: clamp(88px, 24vw, 112px);
   height: auto;
   display: block;
-  filter: drop-shadow(0 16px 30px color-mix(in srgb, var(--logo-blue) 22%, transparent));
-  animation: splash-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+  filter: drop-shadow(0 14px 28px color-mix(in srgb, var(--logo-blue) 20%, transparent));
+  animation: splash-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .splash[data-phase="fill"] .splash-logo,
 .splash[data-phase="out"] .splash-logo {
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
-.splash-word {
-  margin: 22px 0 0;
-  font-size: clamp(36px, 10vw, 48px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--ink-strong);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.splash-letter {
-  display: inline-block;
-  animation: splash-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.splash-tag {
-  margin: 10px 0 0;
-  font-size: var(--fs-body);
-  color: var(--ink-soft);
-  animation: splash-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.35s backwards;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.splash-foot {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: max(26px, calc(env(safe-area-inset-bottom) + 10px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.splash[data-phase="fill"] .splash-word,
-.splash[data-phase="fill"] .splash-tag,
-.splash[data-phase="out"] .splash-word,
-.splash[data-phase="out"] .splash-tag {
-  opacity: 0;
-  transform: translateY(-8px);
-}
-
-.splash[data-phase="fill"] .splash-foot,
-.splash[data-phase="out"] .splash-foot {
-  opacity: 0;
-  transform: translate(-50%, -8px);
-}
-
-.splash-track {
-  display: block;
-  width: 168px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.splash-bar {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: inherit;
-  background: var(--logo-blue);
-  animation: splash-load 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-@keyframes splash-rise {
+@keyframes splash-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes splash-load {
-  to {
-    width: 100%;
+    transform: scale(1);
   }
 }
 

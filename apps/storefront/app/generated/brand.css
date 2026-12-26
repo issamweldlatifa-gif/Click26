@@ -25,14 +25,15 @@
 
   /* الألوان — أدوار، مو ألوان */
   --card: #ffffff;
-  --paper: #f4f8ff;
-  --ink: #18314b;
-  --ink-soft: #5b7393;
+  --paper: #f2f2f2;
+  --ink: #0a0a0a;
+  --ink-soft: #666666;
   --ink-strong: #000000;
+  --charcoal: #171717;
   --brand: #1455b2;
   --brand-deep: #103269;
   --logo-blue: #1c58ec;
-  --line: #dbe6f6;
+  --line: #e5e5e5;
   --success: #1b6b4a;
   --danger: #a52d2d;
   --focus: #1455b2;

@@ -3,12 +3,12 @@
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Splash — écran de lancement, même méthode que la vidéo de référence :
-// le logo paraît sur fond blanc (wordmark en entrée lettre par lettre),
-// puis un disque bleu (--logo-blue, celui de l'icône officielle) grandit
-// depuis le centre du logo jusqu'à remplir l'écran — le bleu de l'icône
-// se fond dans le disque — puis le panneau glisse vers le haut et disparaît
-// entièrement (aucune teinte ne reste sur la page).
+// Splash — même méthode que le modèle de la vidéo (Temu), en simple :
+// le logo seul paraît au centre sur fond blanc, puis un disque bleu
+// (--logo-blue, celui de l'icône officielle) grandit depuis le centre du
+// logo jusqu'à remplir l'écran — le bleu de l'icône se fond dans le disque —
+// puis le panneau glisse vers le haut et disparaît entièrement
+// (aucune teinte ne reste sur la page). Ni wordmark, ni barre, ni version.
 //
 // Quand il paraît (décision du fondateur, 2026-12-26) : seulement pour une
 // première visite sur cet appareil/navigateur (device inconnu) ou après
@@ -23,9 +23,9 @@ type Phase = "show" | "fill" | "out";
 const SEEN_KEY = "c26.splashSeenAt";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-const SHOW_MS = 850; // logo + wordmark + barre de progression
-const FILL_MS = 700; // le disque bleu grandit puis couvre l'écran
-const OUT_MS = 480; // le panneau glisse vers le haut
+const SHOW_MS = 500; // le logo paraît au centre
+const FILL_MS = 550; // le disque bleu grandit puis couvre l'écran
+const OUT_MS = 400; // le panneau glisse vers le haut
 
 const GATE_SCRIPT = `try{var k='c26.splashSeenAt';var t=parseInt(window.localStorage.getItem(k)||'',10);var now=Date.now();var fresh=!isNaN(t)&&now-t>=0&&now-t<86400000;document.documentElement.dataset.splash=fresh?'skip':'show';}catch(e){document.documentElement.dataset.splash='show';}`;
 
@@ -99,26 +99,11 @@ export function Splash() {
         aria-hidden="true"
         onPointerDown={phase === "show" ? finish : undefined}
       >
-        <div className="splash-stage">
-          <span className="splash-iconwrap">
-            <span className="splash-water" />
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo local, pas d'optimisation requise */}
-            <img className="splash-logo" src="/splash-logo.png" alt="" width={112} height={112} />
-          </span>
-          <p className="splash-word">
-            {"click26".split("").map((letter, index) => (
-              <span key={index} className="splash-letter" style={{ animationDelay: `${index * 35}ms` }}>
-                {letter}
-              </span>
-            ))}
-          </p>
-          <p className="splash-tag">Your world in one click</p>
-        </div>
-        <div className="splash-foot">
-          <span className="splash-track">
-            <span className="splash-bar" />
-          </span>
-        </div>
+        <span className="splash-iconwrap">
+          <span className="splash-water" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo local, pas d'optimisation requise */}
+          <img className="splash-logo" src="/splash-logo.png" alt="" width={112} height={112} />
+        </span>
       </div>
     </>
   );
