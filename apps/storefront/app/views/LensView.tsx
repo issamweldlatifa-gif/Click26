@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "../components/Icon";
+import {
+  enterFullscreenSilently,
+  exitFullscreenSilently,
+} from "../components/fullscreen";
 import { useLang } from "../providers";
 
 // 26lens — صفحة التصوير (اعتماد المؤسس، 26 ديسمبر 2026): على نموذج
@@ -79,11 +83,14 @@ export function LensView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ملاحظة استقرار: طلب Fullscreen API بأول تكة (كان مجرّباً)
-  // يسبب رمش وإغلاقاً مفاجئاً على Firefox Android (يتعارك مع
-  // منتقي الصور ومع الرجوع)، فالصفحة ترجع للثبات: ارتفاع كامل
-  // بـ 100dvh داخل المتصفح، وحافة-لحافة في التطبيق المثبّت
-  // بـ viewport-fit cover + الثيم الأسود.
+  // ملء الشاشة كيف النموذج (يغطي شريط المتصفح): الطلب الأساسي
+  // يصير من تكة أيقونة الـ lens في صفحة البحث، وهنا محاولة
+  // احتياطية عند الفتح وتكة على الكاميرا (خارج الأزرار باش ما
+  // يتعاركش مع الرجوع/المعرض/الزر)، والخروج عند المغادرة.
+  useEffect(() => {
+    enterFullscreenSilently();
+    return exitFullscreenSilently;
+  }, []);
 
   const captureFrame = () => {
     const video = videoRef.current;
@@ -120,7 +127,16 @@ export function LensView() {
   };
 
   return (
-    <div className="lens-page" onPointerDown={nudgePlay}>
+    <div
+      className="lens-page"
+      onPointerDown={(event) => {
+        nudgePlay();
+        // تكة على الكاميرا (مش على زر): دخول ملء الشاشة الاحتياطي
+        if (!(event.target as HTMLElement).closest("button")) {
+          enterFullscreenSilently();
+        }
+      }}
+    >
       <header className="lens-topbar">
         <button
           type="button"
