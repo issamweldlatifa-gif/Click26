@@ -871,7 +871,7 @@ label.radio input {
 }
 
 /* ---------- إعادة بناء واجهة الحريف (24 ديسمبر 2026) ---------- */
-/* صفحة بيضاء + شريط سفلي. لا هيدر ولا تذييل حتى تُبنى الشاشات. */
+/* صفحة بيضاء + شريط سفلي واحد. لا هيدر ولا تذييل حتى تُبنى الشاشات. */
 
 .stage {
   min-height: 100vh;
@@ -880,6 +880,7 @@ label.radio input {
   padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
+/* شريط سفلي معتم بعرض الشاشة: خمس خانات، أيقونات فقط، ومؤشّر 2px للنشط. */
 .bottom-bar {
   position: fixed;
   inset-inline: 0;
@@ -898,29 +899,30 @@ label.radio input {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   min-height: 56px;
   min-width: 44px;
   padding: 6px 2px;
-  color: var(--ink-soft);
+  color: var(--ink);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* لا تلوين للنشط: التمييز بالشكل والمؤشّر، مثل تطبيق ZAYROVI. */
 .bottom-bar a[data-active="true"] {
-  color: var(--brand);
+  color: var(--ink);
 }
 
 .bottom-bar a:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--ink);
   outline-offset: -2px;
   border-radius: 8px;
 }
 
 .bottom-bar .bar-logo img {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   object-fit: cover;
   display: block;
 }
@@ -930,18 +932,25 @@ label.radio input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  height: 30px;
 }
 
-.bottom-bar .bar-label {
-  font-size: 11px;
-  line-height: 1.2;
-  font-weight: 600;
+/* المؤشّر: 12×2 نصف قطر 1، يبان غير كي تكون الخانة نشطة. */
+.bottom-bar .bar-mark {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: transparent;
+}
+
+.bottom-bar a[data-active="true"] .bar-mark {
+  background: currentColor;
 }
 
 .bottom-bar .bar-count {
   position: absolute;
-  inset-inline-end: -9px;
-  top: -4px;
+  inset-inline-end: -10px;
+  top: -6px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
@@ -952,6 +961,11 @@ label.radio input {
   font-weight: 700;
   line-height: 16px;
   text-align: center;
+}
+
+/* الأيقونات المعكوسة في RTL تنعكس بالـ CSS فقط. */
+[dir="rtl"] .icon--mirrored {
+  transform: scaleX(-1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
