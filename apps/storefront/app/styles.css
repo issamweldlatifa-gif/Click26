@@ -965,40 +965,52 @@ label.radio input {
   border-radius: 4px;
 }
 
-/* صفحة البحث (/search): بار نحيف كيف النموذج — أيقونة بحث في البداية،
-   حقل Rechercher في الوسط، وأيقونة lens الرسمية في النهاية */
+/* صفحة البحث (/search): زر رجوع + بار نحيف — أيقونة البحث تفسخت من
+   البار (قرار المؤسس)، والتركيز في الحقل ما يعمل حتى خط أزرق حولو */
 .searchbar-page {
   /* العرض الكامل بحواف قليلة كيف بار المتصفح (قرار المؤسس) */
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 12px;
 }
 
+.searchbar-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.searchbar-back:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 2px;
+}
+
+/* الرجوع يشوف على جهة البداية: في RTL السهم يتقلب لليمين */
+[dir="rtl"] .searchbar-back svg {
+  transform: scaleX(-1);
+}
+
 .searchbar {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
-  padding: 3px 5px;
+  min-height: 38px;
+  padding: 2px 4px;
   /* رمادي كيف حالة الفراغ متاع قوقل مازال ما تكتبش */
   background: var(--paper);
   border: 0;
   border-radius: 999px;
-}
-
-.searchbar:focus-within {
-  box-shadow: 0 0 0 2px var(--brand);
-}
-
-.searchbar-search {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  padding-inline-start: 10px;
-  padding-inline-end: 2px;
-}
-
-.searchbar-search img {
-  display: block;
 }
 
 .searchbar input {
@@ -1010,7 +1022,7 @@ label.radio input {
   font: inherit;
   font-size: var(--fs-body);
   color: var(--ink);
-  padding-inline-start: 8px;
+  padding-inline-start: 12px;
 }
 
 .searchbar input::placeholder {
@@ -1022,7 +1034,7 @@ label.radio input {
   display: inline-flex;
   align-items: center;
   padding-inline-start: 4px;
-  padding-inline-end: 12px;
+  padding-inline-end: 10px;
 }
 
 .searchbar-lens img {
@@ -1030,7 +1042,7 @@ label.radio input {
 }
 
 .searchbar-lens:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--ink-soft);
   outline-offset: 2px;
   border-radius: 8px;
 }

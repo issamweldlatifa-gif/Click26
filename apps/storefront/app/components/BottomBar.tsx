@@ -50,8 +50,9 @@ export function BottomBar() {
     return () => window.removeEventListener("c26:splash-done", onSplashDone);
   }, []);
 
-  // صفحة 26lens تتحلّ ملء الشاشة: شريط التنقل يتحيّى فيها باش الكاميرا تكبر (قرار المؤسس).
-  if (pathname === "/26lens") return null;
+  // صفحتا البحث والـ 26lens صفحات مركّزة: شريط التنقل يتحيّى فيهم
+  // (الرجوع موجود بجنب بار البحث نفسه، قرار المؤسس).
+  if (pathname === "/26lens" || pathname === "/search") return null;
 
   return (
     <nav className="bottom-bar" aria-label={lang === "fr" ? "Navigation" : "التنقّل"}>

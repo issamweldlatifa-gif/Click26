@@ -6,17 +6,46 @@ import { useRouter } from "next/navigation";
 import { useLang } from "../providers";
 import { enterFullscreenSilently } from "../components/fullscreen";
 
-// صفحة البحث — على نموذج البار النحيف في صورة المؤسس (26 ديسمبر 2026):
-// أيقونة بحث في بداية البار (بلاصة شعار 26)، حقل Rechercher في الوسط،
-// وأيقونة lens الرسمية الجديدة في النهاية. الكلمة المكتوبة تتحول
-// لبحث في الكتالوج. أيقونة lens في النهاية تفتح صفحة التصوير /26lens.
+// صفحة البحث (/search): زر رجوع بجنب بار نحيف (قرار المؤسس، 26 ديسمبر 2026):
+// أيقونة البحث تفسخت من بداية البار، وزر الرجوع ولّى هو اللي بجنبو —
+// خاطر شريط التنقل السفلي يتحيّى من الصفحة هذي كيما الـ /26lens.
+// الكلمة المكتوبة تتحول لبحث في الكتالوج، وأيقونة lens في نهاية البار
+// تفتح صفحة التصوير /26lens. التركيز في الحقل ما يعمل حتى خط أزرق حولو.
 export function SearchView() {
   const { t } = useLang();
   const router = useRouter();
   const [term, setTerm] = useState("");
 
+  const goBack = () => {
+    // رجوع فعلي كان جينا من داخل الموقع، وإلا الرئيسة (دخول مباشر للرابط)
+    const fromInside = document.referrer.startsWith(window.location.origin);
+    if (fromInside && window.history.length > 1) router.back();
+    else router.push("/");
+  };
+
   return (
     <div className="searchbar-page">
+      <button
+        type="button"
+        className="searchbar-back"
+        onClick={goBack}
+        aria-label={t("رجوع", "Retour")}
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 12H4" />
+          <path d="M10 6l-6 6 6 6" />
+        </svg>
+      </button>
       <form
         className="searchbar"
         role="search"
@@ -26,10 +55,6 @@ export function SearchView() {
           router.push(q ? `/products?q=${encodeURIComponent(q)}` : "/products");
         }}
       >
-        <span className="searchbar-search" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/search-bold.svg" alt="" width={22} height={22} />
-        </span>
         <input
           value={term}
           onChange={(event) => setTerm(event.target.value)}
